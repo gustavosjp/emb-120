@@ -4,20 +4,22 @@ import { Sim } from './sim';
 
 /** Navigation drawings shared by the EHSI and the MFD. Every position is relative to the aircraft symbol, heading up: x right, y up, in NM. */
 export interface Pt { ident: string; lat: number; lon: number }
-/** The FMC's route and its unread message, written by units/fmc.ts: the points after the active one, and the MSG annunciator of the EHSI. */
-export const fmc: { pts: Pt[]; msg: boolean } = { pts: [], msg: false };
+/** The FMC's route and its unread message, written by units/fmc.ts: the points from the active one on, the path with its turns, leg by leg (both empty without a route), and the MSG annunciator of the EHSI. */
+export const fmc: { pts: Pt[]; path: { lat: number; lon: number }[][]; msg: boolean } = { pts: [], path: [], msg: false };
 
 /** From, TO and up to four more points of the active flight plan; the later ones only while the FMC flies to the same TO point as the sim's GPS. */
 export function waypoints(sim: Sim): { from: Pt | null; to: Pt[] } {
   if (sim.get('GPS IS ACTIVE FLIGHT PLAN', 'bool') <= 0) return { from: null, to: [] };
   const g = (n: string): Pt => ({ ident: sim.getString(`GPS WP ${n} ID`), lat: sim.get(`GPS WP ${n} LAT`, 'degrees'), lon: sim.get(`GPS WP ${n} LON`, 'degrees') });
-  const to = g('NEXT'), from = g('PREV'), k = fmc.pts.findIndex((p) => p.ident === to.ident);
+  const to = g('NEXT'), from = g('PREV'), k = fmc.path.length ? 0 : fmc.pts.findIndex((p) => p.ident === to.ident);
   return { from: from.lat || from.lon ? from : null, to: [to, ...(k >= 0 ? fmc.pts.slice(k + 1, k + 5) : [])] };
 }
 /** Place of a point on the map (flat earth, good for the ranges of the screens). */
-export function place(sim: Sim, p: Pt): [number, number] {
+export const place = (sim: Sim, p: Pt): [number, number] => placer(sim)(p);
+/** The same for many points at once. */
+export function placer(sim: Sim): (p: { lat: number; lon: number }) => [number, number] {
   const lat = sim.get('PLANE LATITUDE', 'degrees'), lon = sim.get('PLANE LONGITUDE', 'degrees'), a = rad(sim.get('PLANE HEADING DEGREES TRUE', 'degrees'));
-  const e = (p.lon - lon) * 60 * Math.cos(rad(lat)), n = (p.lat - lat) * 60; return [e * Math.cos(a) - n * Math.sin(a), e * Math.sin(a) + n * Math.cos(a)];
+  const k = 60 * Math.cos(rad(lat)), ca = Math.cos(a), sa = Math.sin(a); return (p) => { const e = (p.lon - lon) * k, n = (p.lat - lat) * 60; return [e * ca - n * sa, e * sa + n * ca]; };
 }
 
 /** Symbols by sensor: octagon VOR, star VLF / LRN, cross ADF, runway LOC. */
@@ -53,7 +55,8 @@ export function drawSource(c: Ctx, sim: Sim, n: Nav, g: Geo, hdg: number, col: s
     }
   } else {
     const w = waypoints(sim), P = w.to.map((p) => place(sim, p)), f: [number, number] = w.from ? place(sim, w.from) : [0, 0]; if (dashed) dash(c, [8, 6]);
-    let q = f; for (const p of P) { line(c, X(q[0]), Y(q[1]), X(p[0]), Y(p[1]), col, 2); q = p; } dash(c, []);
+    if (fmc.path.length) { const at = placer(sim); c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); for (const L of fmc.path) L.forEach((p, i) => { const [x, y] = at(p); if (i) c.lineTo(X(x), Y(y)); else c.moveTo(X(x), Y(y)); }); c.stroke(); }   // the FMC's path, turns and arcs included
+    else { let q = f; for (const p of P) { line(c, X(q[0]), Y(q[1]), X(p[0]), Y(p[1]), col, 2); q = p; } } dash(c, []);
     if (w.from && inside(g, f[0], f[1])) symbol(c, 'LRN', X(f[0]), Y(f[1]), 10, col);
     const near = sim.get('GROUND VELOCITY', 'knots') > 30 && (n.dme / sim.get('GROUND VELOCITY', 'knots')) * 3600 < 60;   // waypoint alert: the TO star flashes for the last minute [time EST]
     P.forEach((p, i) => { if (inside(g, p[0], p[1]) && (i || !near || sim.now() % 800 < 500)) { symbol(c, 'LRN', X(p[0]), Y(p[1]), 10, col); text(c, w.to[i].ident, X(p[0]) + 13, Y(p[1]) - 9, col, 15); } });

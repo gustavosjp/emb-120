@@ -64,13 +64,19 @@ export interface Nav {
   /** Receiver behind it, 0 = GPS. */
   rx: 0 | 1 | 2;
 }
+/** NM off the active leg, + = right of it. The FMC gives it with its sign; for the sim's own flight plan the side comes from the two points of the leg. */
+export function crossTrack(sim: Sim): number {
+  if (sim.get('L:EMB120_FMS_ACT', 'number') > 0) return sim.get('L:EMB120_FMS_XTK', 'number');
+  const g = (n: string): number => sim.get(n, 'degrees'), size = Math.abs(sim.get('GPS WP CROSS TRK', 'nautical miles')), la = g('GPS WP PREV LAT'), lo = g('GPS WP PREV LON'), k = Math.cos(rad(la)); if (!la && !lo) return size;
+  const e = (g('GPS WP NEXT LON') - lo) * k, n = g('GPS WP NEXT LAT') - la, x = (g('PLANE LONGITUDE') - lo) * k, y = g('PLANE LATITUDE') - la; return n * x - e * y < 0 ? -size : size;
+}
 /** Receiver behind a source of this side: 0 on-side, 1 cross-side, 2 LRN. */
 export const receiver = (side: number, src: number): 0 | 1 | 2 => (src === 2 ? 0 : ((src === 1 ? 3 - side : side) as 1 | 2));
 
 export function nav(sim: Sim, side: number, source?: number): Nav {   // source: another one than the active (the preselected course)
   const sel = source ?? sim.get(`L:${LV.navSource(side)}`, 'number'), hdg = heading(sim);
   if (sel === 2) {
-    const xtk = sim.get('GPS WP CROSS TRK', 'nautical miles');
+    const xtk = crossTrack(sim);
     const valid = sim.get('GPS IS ACTIVE FLIGHT PLAN', 'bool') > 0;
     return {
       label: 'LRN', kind: 'LRN', color: side === 2 ? C.yellow : C.white, course: sim.get('GPS WP DESIRED TRACK', 'degrees'), valid, loc: false, lin: true, bc: false, rx: 0,

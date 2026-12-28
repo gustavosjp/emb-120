@@ -76,6 +76,7 @@ As pastas `build`, `out`, `_preview`, `_cockpit` e `_texcache` são criadas pelo
 | Medidas do avião | `tools/dims.mjs` |
 | Motor, peso, sistemas, câmeras e luzes | `tools/make-cfgs.mjs` |
 | Telas e lógica dos instrumentos | `instruments/src/` |
+| FMC: rota, páginas e o que o EFB troca com ele | `instruments/src/fms.ts`, `units/fmc.ts` e `route-bus.ts` (`node tools/test-fmc.mjs` voa uma rota fora do simulador) |
 | Modelo externo | `tools/apply-tripo-model.mjs` e `tools/lib/` |
 | Cabine | `tools/make-cockpit.mjs`, `tools/cockpit-layout.mjs` e `tools/overhead.mjs` |
 | Pintura | `tools/generate-livery.mjs` |

@@ -76,6 +76,7 @@ The `build`, `out`, `_preview`, `_cockpit` and `_texcache` folders are created b
 | Aircraft dimensions | `tools/dims.mjs` |
 | Engine, weight, systems, cameras and lights | `tools/make-cfgs.mjs` |
 | Instrument displays and logic | `instruments/src/` |
+| FMC: route, pages and what the EFB shares with it | `instruments/src/fms.ts`, `units/fmc.ts` and `route-bus.ts` (`node tools/test-fmc.mjs` flies a route outside the simulator) |
 | Exterior model | `tools/apply-tripo-model.mjs` and `tools/lib/` |
 | Cockpit | `tools/make-cockpit.mjs`, `tools/cockpit-layout.mjs` and `tools/overhead.mjs` |
 | Livery | `tools/generate-livery.mjs` |

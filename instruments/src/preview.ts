@@ -1,6 +1,9 @@
+import './fake-globals';
+import { EventBus } from '@microsoft/msfs-sdk';
 import { setCrt } from './draw';
+import { fakeClient } from './fake-db';
 import { Sim } from './sim';
-import { NavDb, Wpt } from './units/fmc';
+import { NavDb } from './units/fmc';
 import { createUnit } from './units/index';
 
 /**
@@ -46,7 +49,7 @@ const V: Record<string, number> = {
   'COM ACTIVE FREQUENCY:1': 118.2, 'COM STANDBY FREQUENCY:1': 121.7, 'COM ACTIVE FREQUENCY:2': 131.4, 'COM STANDBY FREQUENCY:2': 121.95,
   'NAV ACTIVE FREQUENCY:1': 111.3, 'NAV STANDBY FREQUENCY:1': 112.9, 'NAV ACTIVE FREQUENCY:2': 111.8, 'NAV STANDBY FREQUENCY:2': 112.9,
   'ADF ACTIVE FREQUENCY:1': 266, 'ADF STANDBY FREQUENCY:1': 350, 'TRANSPONDER CODE:1': 5211,
-  'INDICATED ALTITUDE': appr ? 1460 : 25010, 'PRESSURE ALTITUDE': appr ? 1460 : 25000, 'TOTAL WEIGHT': 24650, 'AMBIENT TEMPERATURE': appr ? 22 : -34, 'E:ZULU TIME': 52335, 'GPS GROUND MAGNETIC TRACK': 139,
+  'INDICATED ALTITUDE': appr ? 1460 : 25010, 'PRESSURE ALTITUDE': appr ? 1460 : 25000, 'TOTAL WEIGHT': 24650, 'AMBIENT TEMPERATURE': appr ? 22 : -34, 'E:ZULU TIME': 52335, MAGVAR: -21.5, 'GPS GROUND MAGNETIC TRACK': 139,
 };
 const fixed = new Set<string>();   // the systems logic does not write over them
 // ?o=NAME:value;... overrides any variable, e.g. ?o=L:EMB120_LAMPTEST_T=1
@@ -58,16 +61,16 @@ const t0 = Date.now(), sky = new URLSearchParams(location.search).get('t') ? () 
 const sim: Sim = {
   get: (n) => sky && n === 'E:SIMULATION TIME' ? ((Date.now() - t0) * 8) / 1000 : V[n.replace(/^A:/, '')] ?? 0,
   getString: (n) => S[n] ?? '',
+  setA: (n, _u, v) => { if (!fixed.has(n)) V[n] = /TRACK|BEARING|COURSE|HEADING/.test(n) && !/CROSS/.test(n) ? v * 180 / Math.PI : /DISTANCE|CROSS/.test(n) ? v / 1852 : v; },   // the units it is read in
+  setS: (n, v) => { S[n] = v; },
   setL: (n, v) => { if (!fixed.has(`L:${n}`)) V[`L:${n}`] = v; },
   key: (n, v) => console.log('key', n, v ?? ''),
   now: () => (sky ? Date.now() * 8 : Date.now()),
   traffic: () => Promise.resolve(sky ? sky() : null),
 };
-const pt = (ident: string, lat: number, lon: number, via = ''): Wpt => ({ ident, lat, lon, via });
-const DB = [pt('SBGR', -23.4356, -46.4731), pt('SBRJ', -22.9105, -43.1631), pt('BUREV', -23.62, -46.0), pt('TOKAL', -23.3, -45.2, 'UZ21'), pt('NAXOP', -23.05, -44.1, 'UZ21'), pt('SCB', -23.49, -47.43)];
 const db: NavDb = {
-  find: (id) => Promise.resolve(DB.find((w) => w.ident === id) ?? null),
-  planned: () => Promise.resolve({ orig: DB[0], dest: DB[1], legs: [DB[2], DB[3], DB[4]], cruise: 17000, dep: 'UKBEV1A', arr: 'ILMA2B' }),
+  client: fakeClient, bus: new EventBus(),
+  planned: () => Promise.resolve({ orig: 'SBGR', dest: 'SBGL', altn: 'SBKP', cruiseFt: 17000, flight: 'BRB120', depRwy: '10L', sid: 'UKBE1A', sidTrans: 'BUREV', star: 'ILMA2B', starTrans: '', arrRwy: '10', appr: 'ILS 10', apprTrans: 'EDPOT', legs: [{ ident: 'NAXOP', lat: 0, lon: 0, via: 'UZ21' }] }),
 };
 const units: [string, number, number, number][] = [
   ['EADI', 1, 512, 400], ['EHSI', 1, 512, 400], ['EADI', 2, 512, 400], ['EHSI', 2, 512, 400], ['MFD', 0, 512, 400], ['ENG', 0, 416, 1024], ['FUEL', 0, 424, 424], ['RAD', 0, 512, 336], ['AUX', 0, 1024, 1024], ['OVH', 0, 1024, 1200], ['FMC', 0, 512, 372],
@@ -81,12 +84,16 @@ for (const [name, side, w, h] of units) {
   const l = document.createElement('div'); l.textContent = `${name}${side || ''}`; box.appendChild(l);
   root.appendChild(box);
   const u = createUnit(name, side, sim, db);
-  // keys to press on the FMC for pictures and checks: ?k=FPL,LSK_L4
+  const ctx = c.getContext('2d') as CanvasRenderingContext2D;
+  // keys to press on the FMC for pictures and checks: ?k=FPL,LSK_L4,'SBGR,ENTER,SNAP ('... types it, SNAP keeps a copy of the page as it is)
   if (name === 'FMC') void (async () => {
-    for (const k of (new URLSearchParams(location.search).get('k') ?? '').split(',').filter(Boolean)) { u.key?.(k); for (let i = 0; i < 9; i++) await null; }
+    let n = 0; for (const k of (new URLSearchParams(location.search).get('k') ?? '').split(',').filter(Boolean)) {
+      if (k === 'SNAP') { const b = document.createElement('div'), d = document.createElement('canvas'), t = document.createElement('div'); b.className = 'u'; d.width = w; d.height = h; d.getContext('2d')?.drawImage(c, 0, 0); t.textContent = `FMC_${String(++n).padStart(2, '0')}`; b.append(d, t); root.appendChild(b); continue; }
+      for (const x of k[0] === "'" ? [...k.slice(1)].map((q) => ({ '/': 'HASH', '.': 'STAR', '-': 'SIGN', ' ': 'SP' } as Record<string, string>)[q] ?? q) : [k]) u.key?.(x);
+      for (let i = 0; i < 6; i++) { await new Promise((r) => setTimeout(r, 0)); u.draw(ctx, w, h); }
+    }
   })();
   if (name === 'MFD') for (const k of (new URLSearchParams(location.search).get('m') ?? '').split(',').filter(Boolean)) u.key?.(k);   // ?m=PGE,LS1,DN
-  const ctx = c.getContext('2d') as CanvasRenderingContext2D;
   c.addEventListener('mousedown', (e) => { u.click?.(e.offsetX, e.offsetY); });
   const once = new URLSearchParams(location.search).get('once');   // ?once=EADI,EHSI: only these, drawn three times, for quick pictures
   if (once !== null) { if (once && !once.split(',').includes(name)) { box.remove(); continue; } setCrt(/^E(ADI|HSI)/.test(name)); for (let i = 0; i < 3; i++) u.draw(ctx, w, h); setCrt(false); continue; }

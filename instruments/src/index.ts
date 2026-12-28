@@ -7,7 +7,7 @@ import { createUnit } from './units/index';
 import { PAGEMAP } from './units/pagemap';
 
 /** Milliseconds between redraws of each kind of screen. The attitude needs to be smooth; the rest saves time for it. */
-const PERIOD: Record<string, number> = { EADI: 33, EHSI: 50, MFD: 66, ASI: 50, ALT: 50, VSI: 50, AUX: 66, ENG: 100, FUEL: 200, RAD: 150, AP: 150, WXP: 5000, DCP: 5000, FMC: 150, OVH: 200 };
+const PERIOD: Record<string, number> = { EADI: 33, EHSI: 50, MFD: 66, ASI: 50, ALT: 50, VSI: 50, AUX: 66, ENG: 100, FUEL: 200, RAD: 150, AP: 150, WXP: 5000, DCP: 5000, FMC: 100, OVH: 200 };
 
 /** One screen of the cockpit: a canvas at its place on the page, its unit, and its own errors. */
 class Screen {

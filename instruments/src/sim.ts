@@ -8,6 +8,8 @@ export interface Sim {
   setL(name: string, value: number): void;
   /** A settable A: variable (name without the "A:"). */
   setA?(name: string, unit: string, value: number): void;
+  /** A settable text variable. */
+  setS?(name: string, value: string): void;
   /** A key event (K:...), with an optional value. */
   key(name: string, value?: number): void;
   /** Calls f when one of these key events comes (from a switch or the pilot's own controls); the event still reaches the sim. */
@@ -24,6 +26,7 @@ export const realSim: Sim = {
   getString: (name) => String(SimVar.GetSimVarValue(name, 'string') ?? ''),
   setL: (name, value) => { void SimVar.SetSimVarValue(`L:${name}`, 'number', value); },
   setA: (name, unit, value) => { void SimVar.SetSimVarValue(name, unit, value); },
+  setS: (name, value) => { void SimVar.SetSimVarValue(name, 'string', value); },
   key: (name, value = 0) => { void SimVar.SetSimVarValue(`K:${name}`, 'number', value); },
   onKey: (names, f) => {   // the way of KeyEventManager in @microsoft/msfs-sdk; 0 = the event is passed on
     const g = (typeof globalThis !== 'undefined' ? globalThis : window) as unknown as { RegisterViewListener?: (n: string, ready: () => void) => void; Coherent?: { on(n: string, h: (k: string) => void): void; call(n: string, ...a: unknown[]): unknown } };
