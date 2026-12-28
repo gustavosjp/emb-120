@@ -24,6 +24,13 @@ export const tx = (x: number, y: number, s: string | number, cls = '', anchor = 
 export const box = (x: number, y: number, w: number, ht: number, cls: string, a: Record<string, unknown> = {}): VNode => h('rect', { x, y, width: Math.max(0, w), height: Math.max(0, ht), class: cls, ...a });
 export const PLANE = 'M0 -13L4 -4L15 3V7L4 4L3 11L7 14V16L0 14L-7 16V14L-3 11L-4 4L-15 7V3L-4 -4Z';
 
+/** The report of an airport, where it came from and its time when that is far from the sim's clock. */
+export function wxLine(a: App, id: string): VNode {
+  const m = a.metar[id]; if (!m) return h('p.mono.wx', null, `${id}: ${a.t('sem METAR', 'no METAR')}`);
+  const q = a.wxTime(m), more = [m.from ? a.t('do SimBrief', 'from SimBrief') : '', q.far ? a.t('das {0}, longe da hora do simulador', "of {0}, far from the sim's time", q.at) : ''].filter(Boolean).join(', ');
+  return h('p.mono.wx', null, m.raw, more ? h('span.warnt', null, ` (${more})`) : null);
+}
+
 /** Runway seen from above with the part a takeoff or landing takes. */
 export function runwayBar(a: App, need: number | undefined, there: number, name: string): VNode {
   const x = need && there ? Math.min(760, (need / there) * 760) : 0;
@@ -31,5 +38,5 @@ export function runwayBar(a: App, need: number | undefined, there: number, name:
     need ? [box(0, 40, x, 62, 'f-accent half'), p(`M${x.toFixed(0)} 28V108`, 's-mag'), tx(Math.max(40, Math.min(720, x)), 20, `${a.n(Math.round(need / 10) * 10)} m`, 'bold', 'middle', 20)] : null, tx(760, 130, there ? `${name}, ${a.n(there)} m` : name, '', 'end', 18));
 }
 /** Is there room? */
-export const room = (a: App, need: number | undefined, there: number): VNode | null => (need && there ? (need <= there ? tag(a.t(`Sobram ${a.n(Math.floor((there - need) / 10) * 10)} m`, `${a.n(Math.floor((there - need) / 10) * 10)} m to spare`), 'ok') : tag(a.t('Não cabe', 'Too short'), 'bad')) : null);
+export const room = (a: App, need: number | undefined, there: number): VNode | null => (need && there ? (need <= there ? tag(a.t('Sobram {0} m', '{0} m to spare', a.n(Math.floor((there - need) / 10) * 10)), 'ok') : tag(a.t('Não cabe', 'Too short'), 'bad')) : null);
 export const offText = (a: App, off: 'alt' | 'temp' | 'weight'): string => (off === 'alt' ? a.t('Altitude acima da tabela', 'Altitude above the table') : off === 'temp' ? a.t('Temperatura acima da tabela', 'Temperature above the table') : a.t('Peso acima da tabela', 'Weight above the table'));

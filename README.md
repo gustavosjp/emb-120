@@ -10,6 +10,7 @@ Current version: **0.9.1** (prototype). It has passed the checks we run outside 
 
 - 11 more liveries, each one its own option in the aircraft selection, with its registration on the instrument panel.
 - A [paintkit](docs/paintkit/README.md) to make your own: template in layers, white example and a converter that does not need the SDK.
+- Tablet in English, Portuguese, French, German, Italian and Spanish, with the systems in tabs, METAR and SimBrief weights on buttons, and clicks that no longer reach the controls behind it.
 
 ### New in 0.9.0, since 0.8.40
 

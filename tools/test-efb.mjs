@@ -1,7 +1,8 @@
 // The tablet: its figures against known points, and its pages run in headless Chrome with a made-up sim (instruments/dist/efb-preview.js).
 // Usage: node tools/test-efb.mjs     (after npm run build in instruments; proves the script, not what MSFS draws)
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -9,11 +10,24 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 let bad = 0;
 const ok = (name, pass, got = '') => { if (!pass) bad++; console.log(`${pass ? 'ok  ' : 'FAIL'} ${name} ${pass ? '' : got}`); };
 
+// every t('...', '...') of the source, to look up in the page's dictionary; a sentence with a value inside must use {0}
+const ts = createRequire(join(root, 'instruments/package.json'))('typescript'), src = join(root, 'instruments/src/efb'), said = [], odd = [];
+for (const f of readdirSync(src, { recursive: true }).filter((x) => x.endsWith('.ts') && !x.endsWith('preview.ts'))) { const sf = ts.createSourceFile(f, readFileSync(join(src, f), 'utf8'), ts.ScriptTarget.Latest, true), visit = (n) => {
+  if (ts.isCallExpression(n) && /(^|\.)t$/.test(n.expression.getText()) && n.arguments.length > 1) { const [p, e] = n.arguments; if (ts.isStringLiteral(p) && ts.isStringLiteral(e)) said.push([p.text, e.text, n.arguments.length - 2]); else if (ts.isTemplateExpression(p) || ts.isTemplateExpression(e)) odd.push(n.getText().slice(0, 80)); } ts.forEachChild(n, visit); }; visit(sf); }
+ok(`words read from the source (${said.length})`, said.length > 600 && !odd.length, odd.join(' | '));
+
 const tmp = mkdtempSync(join(tmpdir(), 'emb120-efb-')), page = join(tmp, 'p.html');
 writeFileSync(page, `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(join(root, 'instruments/html/efb/EMB120Efb.css'))}"><div id="root"></div><pre id="out"></pre><script>const errs = []; onerror = (m) => { errs.push(String(m)); };</script>
 <script src="${pathToFileURL(join(root, 'instruments/dist/efb-preview.js'))}"></script><script>
 const R = [], T = (n, p, g) => R.push([n, !!p, String(g ?? '')]), wait = (ms) => new Promise((r) => setTimeout(r, ms)), text = () => document.querySelector('.efb').textContent, tapOn = (s) => { const e = [...document.querySelectorAll('.tap')].filter((x) => x.textContent.trim() === s).pop(); if (!e) throw new Error('no button ' + s); for (const t of ['mousedown', 'mouseup', 'click']) e.dispatchEvent(new MouseEvent(t, { bubbles: true, clientX: 5, clientY: 5 })); };
+const SAID = ${JSON.stringify(said).replace(/</g, '\\u003c')};
 (async () => { try {
+{ const all = [...SAID, ...LISTED.map(([p, e]) => [p, e, 0])], word = (p, e) => WORDS[e + '#' + p] ?? WORDS[e], marks = (x) => (x.match(/\\{\\d\\}/g) ?? []).sort().join('');
+  const none = all.filter(([p, e]) => !word(p, e) || word(p, e).length !== 4 || word(p, e).some((x) => !x)), off = all.filter(([p, e, n]) => [p, ...(word(p, e) ?? [])].some((x) => marks(x) !== marks(e)) || new Set(marks(e).match(/\\d/g)).size !== n);
+  T('every word in six languages', !none.length, JSON.stringify(none)); T('the same values in every language', !off.length, JSON.stringify(off));
+  const used = new Set(all.map(([p, e]) => (WORDS[e + '#' + p] ? e + '#' + p : e))), idle = Object.keys(WORDS).filter((k) => !used.has(k)); T('no word left over', !idle.length, idle.join(' | '));
+  T('English unless chosen', DEFAULTS.lang === 'en'); T('six languages', LANGS.map((q) => q[0]).join() === 'en,pt,fr,de,it,es');
+  const n = (l) => { efb.change('lang', l); return efb.n(12345.6, 1); }; T('figures as each language writes them', [n('en'), n('pt'), n('fr'), n('de')].join('|') === '12,345.6|12.345,6|12\\u00a0345,6|12.345,6', [n('en'), n('pt'), n('fr'), n('de')].join('|')); efb.change('lang', 'pt'); }
 { const C = calc, near = (name, v, want, tol) => T(name, Math.abs(v - want) <= tol, v + ', wanted ' + want);
 near('takeoff 11,000 kg, sea level, ISA', C.takeoffRunway(11000, 0, 15).v, 1312, 1);
 near('takeoff 11,000 kg, 8,000 ft, ISA', C.takeoffRunway(11000, 8000, C.isaTemp(8000)).v, 1934, 1);
@@ -32,7 +46,7 @@ near('great circle SBRP to SBGR', C.gc({ lat: -21.1364, lon: -47.7767 }, { lat: 
 }
   efb.importOfp(); await wait(30); efb.poll(); await wait(30); efb.poll(); show();
   T('plan read', efb.ofp && efb.ofp.orig === 'SBRP' && efb.pax === 25, efb.pax);
-  for (const lang of ['pt', 'en']) for (const s of ['now', 'flight', 'charts', 'perf', 'load', 'lists', 'tables', 'ground', 'sys', 'set']) { efb.change('lang', lang); efb.go(s); await wait(5); show(); T(s + ' ' + lang + ' draws', text().length > 150 && !/undefined|NaN|Infinity/.test(text()), text().match(/.{20}(undefined|NaN|Infinity).{20}/)); }
+  for (const [lang] of LANGS) for (const s of ['now', 'flight', 'charts', 'perf', 'load', 'lists', 'tables', 'ground', 'sys', 'set']) { efb.change('lang', lang); efb.go(s); await wait(5); show(); T(s + ' ' + lang + ' draws', text().length > 150 && !/undefined|NaN|Infinity/.test(text()), text().match(/.{20}(undefined|NaN|Infinity).{20}/)); }
   for (const id of TABLE_IDS) { efb.go('tables'); efb.table = id; show(); T('table ' + id, !/undefined|NaN|Infinity/.test(text())); }
   efb.change('lang', 'pt');
   route({ orig: 'SBRP', dest: 'SBKP', points: [], legs: [], active: false }); sent.length = 0; efb.go('flight'); show(); tapOn('Mandar a rota ao FMC'); show();
@@ -45,6 +59,19 @@ near('great circle SBRP to SBGR', C.gc({ lat: -21.1364, lon: -47.7767 }, { lat: 
     for (const at of [[0, 0], [-21.5, -47.5]]) { route({ orig: 'SBRP', dest: 'SBGR', act: 3, cruiseFt: 16000, legs: [leg('EDMUR', -21.45, -47.6), leg('', at[0], at[1], true), leg('PPOS', V['PLANE LATITUDE'], V['PLANE LONGITUDE']), leg('ISOPA', -22.45, -46.95), leg('SBGR', -23.4356, -46.4731)] });
       const pts = efb.points(), d = efb.toDest(); T('direct-to from the FMC', pts.length === 4 && pts.find((q) => q.act).ident === 'ISOPA' && d > 155 && d < 165, d + JSON.stringify(pts)); for (const s of ['now', 'flight', 'charts']) { efb.go(s); show(); T('direct-to, ' + s, !/undefined|NaN/.test(text())); } }
     route({ orig: 'SBRP', dest: 'SBGR', act: 0, cruiseFt: 0, legs: [leg('', 0, 0, true)] }); efb.go('flight'); show(); T('a route of gaps only', !/undefined|NaN/.test(text())); }
+  for (const [lang] of LANGS) for (const id of SYSTEMS) { efb.change('lang', lang); efb.go('sys'); efb.sysTab = id; show(); T('system ' + id + ' ' + lang, text().length > 200 && !/undefined|NaN|Infinity/.test(text()), text().match(/.{20}(undefined|NaN|Infinity).{0,20}/)); }
+  efb.go('set'); show(); tapOn('Deutsch'); show(); T('a tap changes the language', efb.set.lang === 'de' && /Einstellungen/.test(text()));
+  efb.change('lang', 'pt'); efb.go('sys'); efb.sysTab = 'eng'; show(); tapOn('Trem'); show(); T('a tap changes the system', efb.sysTab === 'gear' && /Trem de pouso/.test(text()));
+  { const m = parseMetar('METAR LFPG 281230Z 24015G27KT 210V270 9999 M02/M05 Q0998 NOSIG'), u = parseMetar('KJFK 281251Z VRB03KT 10SM FEW250 07/M04 A3012 RMK AO2 T00721039'), r = parseMetar('UUEE 281230Z 27005MPS CAVOK 01/M01 Q1009'); T('METAR read', m.dir === 240 && m.kt === 15 && m.gust === 12 && m.temp === -2 && m.qnh === 998 && u.dir === null && u.kt === 3 && u.temp === 7 && u.qnh === 1020 && r.kt === 10, JSON.stringify([m, u, r])); T('not a METAR', parseMetar('hello') === null); }
+  { const real = services.metar; efb.over = { depT: 3, depQ: 990, wind: 9 }; efb.go('perf'); efb.perfTab = 'to'; show(); tapOn('Importar METAR'); await wait(40); show(); T('METAR into the takeoff figures', efb.field('dep').oat === 21 && efb.field('dep').qnh === 1021 && efb.over.wind === 9, JSON.stringify(efb.over));
+    services.metar = () => Promise.resolve(null); efb.ofp.metars = { SBGR: 'SBGR 281100Z 09008KT 9999 19/12 Q1016' }; efb.importMetar(['dep', 'arr']); await wait(40); show(); T('no METAR in the sim: the SimBrief one, and a warning for the other', efb.metar.SBGR.from === 'SimBrief' && efb.field('arr').qnh === 1016 && efb.over.wind === undefined && /SBRP não tem METAR/.test(efb.note.text), JSON.stringify([efb.metar.SBGR, efb.note])); T('the report before stays', efb.metar.SBRP && efb.metar.SBRP.qnh === 1021);
+    services.metar = real; V['E:ZULU TIME'] = 3600 * 20; efb.poll(); efb.go('now'); show(); T('says when the report is of another hour', /longe da hora/.test(text())); V['E:ZULU TIME'] = 45720; efb.over = {}; }
+  { const real = services.ofp, o = efb.ofp; let next = { ...o, pax: 34, bagLb: 2000, block: 7000, paxLb: 190 }; services.ofp = () => Promise.resolve(next); efb.go('load'); efb.note = null; efb.report = null; show(); const before = V['FUELSYSTEM TANK QUANTITY:1']; tapOn('Trazer do SimBrief'); await wait(40); show();
+    T('weights from SimBrief, held to the limits', efb.pax === 30 && Math.abs(efb.bagRear - 550 * 2.204623) < 1 && efb.bagFwd === 100 && Math.abs(efb.fuelWant - 2600 * 2.204623) < 1, [efb.pax, efb.bagRear, efb.bagFwd, efb.fuelWant].join()); T('says what did not fit', efb.report && efb.report.lines.filter((l) => l.warn).length >= 4 && /cabem 30/.test(text()), JSON.stringify(efb.report)); T('nothing on board before it is asked', V['FUELSYSTEM TANK QUANTITY:1'] === before);
+    efb.report = null; next = { ...o, orig: 'SBKP' }; efb.importLoad(); await wait(40); T('another flight in SimBrief is asked first', efb.ask && efb.ofp.orig === 'SBRP'); efb.ask = null; services.ofp = real; efb.importLoad(); await wait(40); efb.report = null; T('weights again', efb.pax === 25); }
+  { efb.phase = 'fly'; efb.wasGround = false; efb.flew = false; efb.poll(); T('a moment airborne while loading is not a flight', efb.phase === 'prep', efb.phase);
+    V['SIM ON GROUND'] = 0; V['AIRSPEED INDICATED'] = 180; V['GENERAL ENG COMBUSTION:1'] = 1; pass(70); T('in flight', efb.phase === 'fly' || efb.phase === 'down', efb.phase); V['SIM ON GROUND'] = 1; V['AIRSPEED INDICATED'] = 40; pass(1); T('arrives after a flight', efb.phase === 'in', efb.phase); V['GENERAL ENG COMBUSTION:1'] = 0; V['AIRSPEED INDICATED'] = 0; pass(1); T('stays there after shutdown', efb.phase === 'in');
+    const plan = efb.ofp; efb.ticks['n0:1'] = true; V['PLANE LATITUDE'] -= 1; pass(1); T('a flight loaded elsewhere starts over', efb.phase === 'prep' && !efb.ofp && !efb.ticks['n0:1'], efb.phase); V['PLANE LATITUDE'] += 1; pass(1); efb.importOfp(); await wait(40); efb.report = null; }
   V['SIM ON GROUND'] = 0; V['GROUND VELOCITY'] = 150; efb.poll(); const f = V['FUELSYSTEM TANK QUANTITY:1']; efb.refuel(false); pass(3); T('no refuelling in flight', V['FUELSYSTEM TANK QUANTITY:1'] === f); efb.toggleGpu(); T('no power unit in flight', !sent.some((x) => /EXTERNAL_POWER/.test(x)), sent.join());
 } catch (e) { errs.push(String(e && e.stack || e)); } T('no script error', !errs.length, errs.join(' | ')); document.getElementById('out').textContent = 'RESULT' + JSON.stringify(R) + 'END'; })();
 </script>`);

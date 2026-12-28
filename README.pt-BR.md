@@ -10,6 +10,7 @@ Versão atual: **0.9.1** (protótipo). Ela passou nas verificações feitas fora
 
 - Mais 11 pinturas, cada uma como opção separada na escolha de aeronaves, com a matrícula dela no painel.
 - Um [paintkit](docs/paintkit/README.pt-BR.md) para fazer a sua: modelo em camadas, exemplo branco e um conversor que não precisa do SDK.
+- Tablet em inglês, português, francês, alemão, italiano e espanhol, com os sistemas em abas, METAR e pesos do SimBrief em botões, e cliques que não chegam mais aos comandos atrás dele.
 
 ### Novidades da 0.9.0, desde a 0.8.40
 

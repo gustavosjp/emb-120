@@ -5,17 +5,23 @@ import { Sim } from '../sim';
 import { Balance, balance, descentNm, gc, kgOf, lbOf, pressureAlt, windOn } from './calc';
 import { BALANCE, LIMIT } from './data';
 import { measured } from './measured';
+import { metarTime, parseMetar } from './metar';
 import { Ofp, OfpError } from './ofp';
+import type { SysTab } from './screens/sys';
 import { AirportInfo, Chart, ChartGroup, ChartPage, ChartProvider, Metar, Runway, Services, within } from './services';
+import { WORDS } from './words';
 
 export type Screen = 'now' | 'flight' | 'charts' | 'perf' | 'load' | 'lists' | 'tables' | 'ground' | 'sys' | 'set';
 export const PHASES = ['prep', 'board', 'out', 'fly', 'down', 'in'] as const;
 export type Phase = (typeof PHASES)[number];
-export type Lang = 'pt' | 'en';
+export type Lang = 'en' | 'pt' | 'fr' | 'de' | 'it' | 'es';
+/** Languages of the tablet, by their own names. Those after Portuguese are columns of WORDS. */
+export const LANGS: [Lang, string][] = [['en', 'English'], ['pt', 'Português'], ['fr', 'Français'], ['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Español']];
+const THOUSANDS: Record<Lang, string> = { en: ',', pt: '.', fr: '\u00a0', de: '.', it: '.', es: '.' };
 
 /** What the pilot chose and stays from one flight to the next. */
-interface Settings { theme: 'day' | 'night'; autoNight: boolean; unit: 'kg' | 'lb'; lang: Lang; user: string; autoPhase: boolean; todWarn: boolean; autoTick: boolean; gsx: boolean; dim: number; realTime: boolean }
-const DEFAULTS: Settings = { theme: 'day', autoNight: true, unit: 'kg', lang: 'pt', user: '', autoPhase: true, todWarn: true, autoTick: true, gsx: true, dim: 0, realTime: true };
+export interface Settings { theme: 'day' | 'night'; autoNight: boolean; unit: 'kg' | 'lb'; lang: Lang; user: string; autoPhase: boolean; todWarn: boolean; autoTick: boolean; gsx: boolean; dim: number; realTime: boolean }
+export const DEFAULTS: Settings = { theme: 'day', autoNight: true, unit: 'kg', lang: 'en', user: '', autoPhase: true, todWarn: true, autoTick: true, gsx: true, dim: 0, realTime: true };
 
 /** The aircraft as read four times a second. */
 export interface Live {
@@ -26,9 +32,11 @@ export interface Live {
 /** The on-screen keyboard: `num` shows digits only. */
 export interface Keys { title: string; value: string; num: boolean; done: (v: string) => void }
 export interface Ask { text: string; yes: string; go: () => void }
+/** What came with an import: each line is a name, what it was, what it is and, if something is wrong, why. */
+export interface Report { title: string; lines: { name: string; was: string; now: string; warn?: string }[]; foot: string }
 
 export const RATE = { pax: 5, off: 8, bagKg: 150, fuelKg: 320 };   // passengers and kilograms a minute, at a small stand with one truck
-const SEATS = 30, STOP_KT = 0.5;
+const SEATS = 30, STOP_KT = 0.5, SETTLE_MS = 10000, JUMP_NM = 5;
 /** Seat 0..29 = row * 3 + column (A alone, then B and C across the aisle) to payload station 1-based. */
 export const stationOf = (seat: number): number => { const r = Math.floor(seat / 3); return r < 3 ? 4 : r < 7 ? 5 : 6; };
 
@@ -39,13 +47,14 @@ export class App {
   public live!: Live;
   public keys: Keys | null = null;
   public ask: Ask | null = null;
+  public report: Report | null = null;
   /** Message at the foot of the screen and when it goes. */
   public note: { text: string; warn: boolean; until: number } | null = null;
 
   // flight
   public ofp: Ofp | null = null; public ofpBusy = false; public ofpPage = -1; public ofpScroll = 0;
   public orig: AirportInfo | null = null; public dest: AirportInfo | null = null; public altn: AirportInfo | null = null;
-  public metar: Record<string, Metar | null> = {};
+  public metar: Record<string, Metar | null> = {}; public wxBusy = false;
   public fmc: RouteState | null = null; public sent: 'no' | 'wait' | 'ok' | 'part' | 'mute' = 'no'; public missing: string[] = [];
   public rwyDep = ''; public rwyArr = '';
   /** Typed speeds, kept by weight in steps of 250 kg: "to" and "ld" + kg. */
@@ -53,6 +62,8 @@ export class App {
   public perfTab: 'to' | 'des' | 'ld' = 'to';
   public over: Record<string, number> = {};   // figures typed over the sim's on the performance screen
   public offAt = 0; public offFuel = 0; public onAt = 0; public touch = NaN; private wasGround = true; private warned = false;
+  /** In the air long enough and fast enough to be a flight; the first moments of a load can look airborne. */ private flew = false; private upFor = 0;
+  private settle = 0; private polled = 0;
 
   // charts
   public ch = { apt: '', group: 'apt' as ChartGroup, from: 'LIDO' as ChartProvider, list: [] as Chart[], state: 'idle' as 'idle' | 'busy' | 'ok' | 'none' | 'fail', open: null as Chart | null, pages: [] as ChartPage[], page: 0,
@@ -69,7 +80,7 @@ export class App {
 
   // checklists: "n0:3" = normal list 0, item 3
   public list = { emerg: false, i: 0, page: 0 }; public ticks: Record<string, boolean> = {};
-  public table = 'eng'; public tv: Record<string, number> = { nose: 45, stick: 3, read: 3, nm: 300, pay: 2500, fl: 250, zoom: 0 };
+  public sysTab: SysTab = 'eng'; public table = 'eng'; public tv: Record<string, number> = { nose: 45, stick: 3, read: 3, nm: 300, pay: 2500, fl: 250, zoom: 0 };
   public push: '' | 'back' | 'left' | 'right' = '';
   private nextWx = 0; private nextNear = 0; private nearest = '';
 
@@ -79,18 +90,30 @@ export class App {
     this.sample(); this.syncLoad();
     sv.onRoute((r) => { this.fmc = r; }); sv.askRoute();
     sv.onRouteResult((r) => { if (r.id !== this.asked) return; this.missing = r.missing; this.sent = r.ok && !r.missing.length ? 'ok' : 'part'; });
-    // a tablet started in flight, or on the ground with the engines running, begins at that phase
-    this.phase = !this.live.ground ? 'fly' : this.live.run.some(Boolean) ? 'out' : 'prep'; this.wasGround = this.live.ground;
-    if (!this.live.ground) { this.offAt = this.live.sim; this.offFuel = this.live.fuel; }
+    this.settle = sim.now() + SETTLE_MS; this.begin();
+  }
+  /** A tablet started in flight, or on the ground with the engines running, begins at that phase. */
+  private begin(): void {
+    const l = this.live; this.phase = !l.ground ? 'fly' : l.run.some(Boolean) ? 'out' : 'prep'; this.wasGround = l.ground; this.flew = false; this.upFor = 0;
+    this.offAt = l.ground ? 0 : l.sim; this.offFuel = l.ground ? 0 : l.fuel; this.onAt = 0; this.touch = NaN; this.warned = false;
+  }
+  /** Forgets the flight that ended: plan, places, ticks and typed figures. What is on board and the settings stay. */
+  public newFlight(): void {
+    this.ofp = null; this.orig = this.dest = this.altn = null; this.rwyDep = this.rwyArr = ''; this.sent = 'no'; this.missing = []; this.over = {}; this.ticks = {}; this.ofpPage = -1; this.metar = {}; this.stopLoad();
+    this.begin(); this.syncLoad(); this.nextNear = 0; this.screen = 'now';
   }
 
   // ---- words and numbers ----
-  public t = (pt: string, en: string): string => (this.set.lang === 'pt' ? pt : en);
+  /** The words in the chosen language, {0}, {1}... replaced by the values. English stands in for a missing one. */
+  public t = (pt: string, en: string, ...v: (string | number)[]): string => {
+    const l = this.set.lang, w = l === 'en' ? en : l === 'pt' ? pt : (WORDS[`${en}#${pt}`] ?? WORDS[en])?.[LANGS.findIndex((q) => q[0] === l) - 2] ?? en;
+    return v.length ? w.replace(/\{(\d)\}/g, (_, i) => String(v[Number(i)])) : w;
+  };
   /** 12345 as 12.345 or 12,345. */
   public n = (v: number, d = 0): string => {
     if (!isFinite(v)) return '---';
-    const [a, b] = Math.abs(v).toFixed(d).split('.'), pt = this.set.lang === 'pt', s = a.replace(/\B(?=(\d{3})+$)/g, pt ? '.' : ',');
-    return (v < 0 && Number(v.toFixed(d)) !== 0 ? '-' : '') + s + (b ? (pt ? ',' : '.') + b : '');
+    const [a, b] = Math.abs(v).toFixed(d).split('.'), s = a.replace(/\B(?=(\d{3})+$)/g, THOUSANDS[this.set.lang]);
+    return (v < 0 && Number(v.toFixed(d)) !== 0 ? '-' : '') + s + (b ? (this.set.lang === 'en' ? '.' : ',') + b : '');
   };
   /** Pounds in the chosen unit, to 10. */
   public w = (lb: number, unit = true): string => this.n(Math.round((this.set.unit === 'kg' ? kgOf(lb) : lb) / 10) * 10) + (unit ? ' ' + this.set.unit : '');
@@ -127,8 +150,14 @@ export class App {
     if (this.note && now > this.note.until) this.note = null;
     if (this.set.autoNight && was.tod !== l.tod) this.set.theme = l.tod === 1 ? 'day' : 'night';
     this.load(this.lastSim < 0 ? 0 : Math.max(0, Math.min(5, l.sim - this.lastSim))); this.lastSim = l.sim;
+    // a new flight loaded without starting the tablet again: the aircraft is suddenly somewhere else
+    if (l.ground && this.polled && now - this.polled < SETTLE_MS && gc(was, l).nm > JUMP_NM) { this.newFlight(); this.settle = now + SETTLE_MS; }
+    this.polled = now;
+    // while a flight loads the sim's figures come in pieces
+    if (now < this.settle && !this.ofp && !this.loading.pax && !this.loading.fuel) { this.begin(); this.syncLoad(); }
+    this.upFor = l.ground ? 0 : this.upFor + Math.max(0, Math.min(5, l.sim - was.sim)); if (this.upFor > 60 && l.ias > 60) this.flew = true;
     if (this.wasGround && !l.ground) { this.offAt = l.sim; this.offFuel = l.fuel; this.onAt = 0; this.warned = false; }
-    if (!this.wasGround && l.ground) { this.onAt = l.sim; this.touch = this.sim.get('PLANE TOUCHDOWN NORMAL VELOCITY', 'feet per second') * 60; }
+    if (!this.wasGround && l.ground && this.flew) { this.onAt = l.sim; this.touch = this.sim.get('PLANE TOUCHDOWN NORMAL VELOCITY', 'feet per second') * 60; }
     this.wasGround = l.ground;
     if (this.set.autoPhase) this.follow();
     const d = this.toDest(), tod = this.tod();
@@ -144,12 +173,12 @@ export class App {
     const l = this.live, run = l.run.some(Boolean), p = this.phase, d = this.toDest(), tod = this.tod();
     let n: Phase = p;
     if (!l.ground) { if (p !== 'down') n = (tod > 0 && d > 0 && d < tod + 1 && (l.vs < -300 || this.offAt + 600 < l.sim)) || (l.vs < -700 && l.sim - this.offAt > 600) ? 'down' : 'fly'; }
-    else if (p === 'fly' || p === 'down') n = 'in';
+    else if (p === 'fly' || p === 'down') n = this.flew ? 'in' : run ? 'out' : 'prep';
+    else if (p === 'in' && this.pushing()) n = 'out';
     else if ((p === 'prep' || p === 'board') && (run || this.pushing())) n = 'out';
     else if (p === 'prep' && (this.loading.pax || this.loading.fuel)) n = 'board';
     if (n !== p) { this.phase = n; }
   }
-  /** A tap on a phase; the last one, once at rest, starts a new flight. */
   public pick(p: Phase): void { this.phase = p; this.screen = 'now'; }
 
   // ---- places ----
@@ -159,10 +188,47 @@ export class App {
   public async airport(id: string, as: 'orig' | 'dest' | 'altn'): Promise<void> {
     if (!id) { this[as] = null; return; }
     const a = await within(this.sv.airport(id)).catch(() => null);
-    if (!a) { this.tell(this.t(`${id} não está no banco do simulador`, `${id} is not in the sim's database`), true); return; }
+    if (!a) { this.tell(this.t('{0} não está no banco do simulador', "{0} is not in the sim's database", id), true); return; }
     this[as] = a; void this.wx(id);
   }
-  private async wx(id: string): Promise<void> { this.metar[id] = await within(this.sv.metar(id)).catch(() => this.metar[id] ?? null); }
+  /** The latest report: the sim's, else the one in the SimBrief plan. */
+  private async wx(id: string): Promise<Metar | null> {
+    const m = await within(this.sv.metar(id)).catch(() => null), raw = this.ofp?.metars[id], old = !m && raw ? parseMetar(raw) : null;
+    return (this.metar[id] = m ?? (old ? { ...old, from: 'SimBrief' } : this.metar[id] ?? null));
+  }
+  /** "12:00Z", and a warning when that is more than two hours from the sim's clock. */
+  public wxTime(m: Metar): { at: string; far: boolean } {
+    const v = metarTime(m.raw); if (v === null) return { at: '', far: false };
+    const d = Math.abs(v - this.live.utc / 60) % 1440; return { at: `${this.hm(v * 60)}Z`, far: Math.min(d, 1440 - d) > 120 };
+  }
+  /** Asks for an airport on the keyboard. */
+  public askAirport(as: 'orig' | 'dest', then?: () => void): void {
+    this.keys = { title: as === 'orig' ? this.t('Aeroporto de saída (código ICAO)', 'Departure airport (ICAO code)') : this.t('Aeroporto de chegada (código ICAO)', 'Arrival airport (ICAO code)'), value: '', num: false, done: (v) => { const id = v.trim(); if (id) void this.airport(id, as).then(() => { if (this[as]?.id !== id) return; if (as === 'orig') this.rwyDep = ''; else this.rwyArr = ''; then?.(); }); } };
+  }
+  /** The button: brings the report now and puts its temperature, QNH and wind in the runway figures of that end, over what was typed. */
+  public importMetar(ends: ('dep' | 'arr')[]): void {
+    const has = ends.filter((e) => (e === 'dep' ? this.orig : this.dest));
+    if (!has.length) { const e = ends[0]; this.askAirport(e === 'dep' ? 'orig' : 'dest', () => this.importMetar([e])); return; }
+    if (this.wxBusy) return;
+    this.wxBusy = true;
+    Promise.all(has.map(async (e) => {
+      const id = ((e === 'dep' ? this.orig : this.dest) as AirportInfo).id, before = this.metar[id]; this.metar[id] = null;
+      const m = await this.wx(id); if (!m) { this.metar[id] = before ?? null; return { id, ok: false }; }
+      for (const [k, v] of [['T', m.temp], ['Q', m.qnh]] as const) { if (v !== null) this.over[e + k] = v; else delete this.over[e + k]; }
+      if (e === 'arr') { delete this.over.wind; delete this.over.gust; }
+      return { id, ok: true };
+    })).then((r) => {
+      const good = r.filter((x) => x.ok).map((x) => x.id), none = r.filter((x) => !x.ok).map((x) => x.id), and = this.t(' e ', ' and ');
+      this.tell([good.length ? this.t('METAR de {0} aplicado', '{0} METAR applied', good.join(and)) : '', none.length ? this.t('{0} não tem METAR agora', 'No METAR for {0} now', none.join(and)) : ''].filter(Boolean).join('. '), none.length > 0);
+    }).then(() => { this.wxBusy = false; }, () => { this.wxBusy = false; });
+  }
+  /** Standing at the departure airport, or at one not chosen yet: the air around the aircraft is the air of the runway. */
+  public atOrigin(): boolean { return this.live.ground && (!this.orig || gc(this.live, this.orig).nm < JUMP_NM); }
+  /** Weather around the aircraft, straight from the sim: only for the airport it stands on. */
+  public weatherHere(): void {
+    const l = this.live; this.over.depT = Math.round(l.oat); this.over.depQ = Math.round(l.qnh);
+    this.tell(this.t('Tempo do simulador: {0} °C, QNH {1}, vento {2}/{3} kt', 'Weather in the sim: {0} °C, QNH {1}, wind {2}/{3} kt', this.n(l.oat), this.n(l.qnh), String(Math.round(l.windDir) % 360).padStart(3, '0'), Math.round(l.windKt)));
+  }
   private weather(): void { for (const a of [this.orig, this.dest, this.altn]) if (a) void this.wx(a.id); }
   /** The runway chosen, else the plan's, else the one most into the wind among the paved ones. */
   public runway(which: 'dep' | 'arr'): Runway | null {
@@ -192,15 +258,45 @@ export class App {
   // ---- the plan ----
   public importOfp(): void {
     if (!this.set.user) { this.keys = { title: this.t('Usuário ou número do SimBrief', 'SimBrief name or number'), value: '', num: false, done: (v) => { this.change('user', v.trim()); if (v.trim()) this.importOfp(); } }; return; }
+    this.fetchPlan((o) => { this.takePlan(o); this.report = this.takeLoad(o); });
+  }
+  /** Weights only, from the latest plan. When that plan is another flight, asks before it takes the whole of it. */
+  public importLoad(): void {
+    if (!this.set.user) { this.keys = { title: this.t('Usuário ou número do SimBrief', 'SimBrief name or number'), value: '', num: false, done: (v) => { this.change('user', v.trim()); if (v.trim()) this.importLoad(); } }; return; }
+    this.fetchPlan((o) => {
+      const old = this.ofp, whole = (): void => { this.takePlan(o); this.report = this.takeLoad(o); };
+      if (!old) whole();
+      else if (old.orig === o.orig && old.dest === o.dest) { this.ofp = { ...o, fixes: old.fixes, route: old.route, sid: old.sid, sidTrans: old.sidTrans, star: old.star, starTrans: old.starTrans }; delete this.over.toKg; delete this.over.ldKg; this.report = this.takeLoad(o); }
+      else this.ask = { text: this.t('O plano mais novo do SimBrief é {0} a {1}, e aqui está {2} a {3}. Trocar o voo todo?', 'The latest SimBrief plan is {0} to {1}, and this is {2} to {3}. Change the whole flight?', o.orig, o.dest, old.orig, old.dest), yes: this.t('Trocar o voo', 'Change it'), go: whole };
+    });
+  }
+  private fetchPlan(use: (o: Ofp) => void): void {
     if (this.ofpBusy) return;
     this.ofpBusy = true;
-    within(this.sv.ofp(this.set.user), 30000).then((o) => {
-      this.ofp = o; this.rwyDep = o.origRwy; this.rwyArr = o.destRwy; this.sent = 'no'; this.over = {}; this.fuelWant = Math.min(lbOf(LIMIT.fuel), o.block);
-      this.seats = this.spread(Math.min(SEATS, o.pax)); if (o.paxLb > 0) this.paxLb = o.paxLb;
-      const max = lbOf(LIMIT.bagRear); this.bagRear = Math.min(max, o.bagLb); this.bagFwd = Math.min(100, o.bagLb - this.bagRear);
-      void this.airport(o.orig, 'orig'); void this.airport(o.dest, 'dest'); void this.airport(o.altn, 'altn');
-      this.tell(this.t(`Voo ${o.orig} a ${o.dest} importado`, `Flight ${o.orig} to ${o.dest} imported`));
-    }, (e) => this.tell(e instanceof OfpError && e.message !== 'net' ? `SimBrief: ${e.message}` : this.t('Sem resposta do SimBrief', 'No answer from SimBrief'), true)).then(() => { this.ofpBusy = false; });
+    within(this.sv.ofp(this.set.user), 30000).then(use).catch((e) => this.tell(e instanceof OfpError && e.message !== 'net' ? `SimBrief: ${e.message}` : this.t('Sem resposta do SimBrief', 'No answer from SimBrief'), true)).then(() => { this.ofpBusy = false; });
+  }
+  private takePlan(o: Ofp): void {
+    if (this.phase === 'in' && this.still && !this.live.run.some(Boolean)) { this.ticks = {}; this.begin(); }   // the next flight of the day
+    this.ofp = o; this.rwyDep = o.origRwy; this.rwyArr = o.destRwy; this.sent = 'no'; this.over = {};
+    void this.airport(o.orig, 'orig'); void this.airport(o.dest, 'dest'); void this.airport(o.altn, 'altn');
+  }
+  /** Passengers, baggage and fuel of the plan into the weights screen, as far as they fit. Nothing goes on board yet. */
+  private takeLoad(o: Ofp): Report {
+    const { t, w } = this, pax = this.pax, bag = this.bagRear + this.bagFwd, fuel = this.fuelWant, max = lbOf(LIMIT.bagRear), top = lbOf(LIMIT.fuel);
+    this.seats = this.spread(Math.min(SEATS, o.pax)); if (o.paxLb > 0) this.paxLb = o.paxLb;
+    this.bagRear = Math.min(max, o.bagLb); this.bagFwd = Math.min(100, o.bagLb - this.bagRear); this.fuelWant = Math.min(top, o.block);
+    const b = this.balance(), left = o.bagLb - this.bagRear - this.bagFwd, over = (v: number, kg: number): string | undefined => (v > lbOf(kg) + 1 ? t('Passa {0} do limite de {1}', '{0} over the limit of {1}', w(v - lbOf(kg)), w(lbOf(kg))) : undefined);
+    const off = o.zfw > 0 && Math.abs(o.zfw - b.zfw) > lbOf(100) && left < 1 && o.pax <= SEATS ? t('O SimBrief conta {0}: usa outro peso vazio', 'SimBrief has {0}: another empty weight', w(o.zfw)) : undefined;
+    return {
+      title: t('SimBrief: {0} a {1}', 'SimBrief: {0} to {1}', o.orig, o.dest),
+      lines: [
+        { name: t('Passageiros', 'Passengers'), was: String(pax), now: String(this.pax), warn: o.pax > SEATS ? t('O plano tem {0}, cabem {1}', 'The plan has {0}, {1} fit', o.pax, SEATS) : undefined },
+        { name: t('Bagagem', 'Baggage'), was: w(bag), now: w(this.bagRear + this.bagFwd), warn: left > 1 ? t('{0} do plano não cabem', '{0} of the plan do not fit', w(left)) : undefined },
+        { name: t('Combustível', 'Fuel'), was: w(fuel), now: w(this.fuelWant), warn: o.block > top + 1 ? t('O plano pede {0}, cabem {1}', 'The plan wants {0}, {1} fit', w(o.block), w(top)) : undefined },
+        { name: t('Zero combustível', 'Zero fuel'), was: '', now: w(b.zfw), warn: over(b.zfw, LIMIT.mzfw) ?? off }, { name: t('Decolagem', 'Takeoff'), was: '', now: w(b.tow), warn: over(b.tow, LIMIT.mtow) }, { name: t('Pouso', 'Landing'), was: '', now: w(b.ldw), warn: over(b.ldw, LIMIT.mlw) },
+      ],
+      foot: t('Nada subiu no avião ainda. Em Pesos, toque em Embarcar e em Abastecer.', 'Nothing is on board yet. In Weights, tap Board and Fuel.'),
+    };
   }
   /** Reads the route of the sim's own planner (world map). */
   public importSim(): void {
@@ -208,7 +304,7 @@ export class App {
       if (!r) { this.tell(this.t('O simulador não tem rota planejada', 'The sim has no planned route'), true); return; }
       const all = r.legs; let nm = 0; for (let i = 1; i < all.length; i++) nm += gc(all[i - 1], all[i]).nm;
       this.ofp = { orig: r.orig, origName: '', origRwy: '', dest: r.dest, destName: '', destRwy: '', altn: '', route: all.map((x) => (x.via ? x.via + ' ' : '') + x.ident).join(' '), cruise: r.cruiseFt, nm, ete: 0, flight: '', made: 0,
-        block: 0, trip: 0, taxi: 0, reserve: 0, altnFuel: 0, zfw: 0, tow: 0, ldw: 0, pax: 0, paxLb: 0, bagLb: 0, sid: r.sid, sidTrans: '', star: r.star, starTrans: '',
+        block: 0, trip: 0, taxi: 0, reserve: 0, altnFuel: 0, zfw: 0, tow: 0, ldw: 0, pax: 0, paxLb: 0, bagLb: 0, metars: {}, sid: r.sid, sidTrans: '', star: r.star, starTrans: '',
         fixes: all.map((x) => ({ ident: x.ident, type: 'wpt', via: x.via, lat: x.lat, lon: x.lon, sidStar: false, alt: r.cruiseFt, nm: 0, sec: 0, fuel: 0, windDir: 0, windKt: 0 })), pages: [] };
       this.sent = 'no'; this.over = {}; void this.airport(r.orig, 'orig'); void this.airport(r.dest, 'dest'); this.altn = null;
       this.tell(this.t('Rota do simulador lida', "The sim's route was read"));
@@ -219,7 +315,7 @@ export class App {
     const o = this.ofp; if (!o) return;
     if (this.fmc && (this.fmc.legs.length > 0 || this.fmc.orig || this.fmc.dest) && !sure) {
       const f = this.fmc;
-      this.ask = { text: this.t(`O FMC já tem uma rota${f.orig ? `, ${f.orig} a ${f.dest || '----'}` : ''}. A nova apaga essa.`, `The FMC already holds a route${f.orig ? `, ${f.orig} to ${f.dest || '----'}` : ''}. The new one replaces it.`), yes: this.t('Trocar a rota', 'Replace it'), go: () => this.sendRoute(true) };
+      this.ask = { text: f.orig ? this.t('O FMC já tem uma rota, {0} a {1}. A nova apaga essa.', 'The FMC already holds a route, {0} to {1}. The new one replaces it.', f.orig, f.dest || '----') : this.t('O FMC já tem uma rota. A nova apaga essa.', 'The FMC already holds a route. The new one replaces it.'), yes: this.t('Trocar a rota', 'Replace it'), go: () => this.sendRoute(true) };
       return;
     }
     const id = (this.asked = Date.now());
@@ -364,7 +460,7 @@ export class App {
 
   // ---- figures for the runway ----
   public field(which: 'dep' | 'arr'): { oat: number; qnh: number; elev: number; pa: number } {
-    const a = which === 'dep' ? this.orig : this.dest, m = a ? this.metar[a.id] : null, here = which === 'dep' && this.live.ground, k = which, elev = a?.elev ?? 0;
+    const a = which === 'dep' ? this.orig : this.dest, m = a ? this.metar[a.id] : null, here = which === 'dep' && this.atOrigin(), k = which, elev = a?.elev ?? 0;
     const oat = this.over[k + 'T'] ?? (here ? Math.round(this.live.oat) : m?.temp ?? 15), qnh = this.over[k + 'Q'] ?? m?.qnh ?? Math.round(this.live.qnh);
     return { oat, qnh, elev, pa: pressureAlt(elev, qnh) };
   }

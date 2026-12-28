@@ -7,6 +7,7 @@ export interface AirportInfo { id: string; name: string; elev: number; lat: numb
 
 export interface Metar {
   raw: string; dir: number | null; kt: number; gust: number; temp: number | null; qnh: number | null;
+  /** Where it came from, when not from the sim. */ from?: 'SimBrief';
 }
 
 export type ChartGroup = 'apt' | 'dep' | 'arr' | 'app';

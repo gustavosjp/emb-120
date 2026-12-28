@@ -93,8 +93,8 @@ for x in (-.074, -.052): body.slab(.0085, .0011, .0010, -.0012, .0012, .0004, (x
 body.slab(.0011, .0070, .0010, -.0012, .0012, .0004, (W2 + .0004, H2 - .026))   # power
 s4 = Solid(); s4.P, s4.N = [A([[-SW, -SH, 0], [SW, -SH, 0], [SW, SH, 0], [-SW, SH, 0]]) + [0, 0, T2 + .0004]], [A([[0, 0, 1.]] * 4)]; s4.J = [[0, 1, 2], [0, 2, 3]]
 scr = node('SCREEN_EFB', [s4.put(SCREEN, A([[0, 1], [1, 1], [1, 0], [0, 0]]))], root=False)
-hits = Solid(); e = .008   # the frame is what is clicked, never the screen
-for a, b in (((-W2 - e, SH + .001, -T2), (W2 + e, H2 + e, T2 + .002)), ((-W2 - e, -H2 - e, -T2), (W2 + e, -SH - .001, T2 + .002)), ((-W2 - e, -SH - .001, -T2), (-SW - .001, SH + .001, T2 + .002)), ((SW + .001, -SH - .001, -T2), (W2 + e, SH + .001, T2 + .002))): hits.box(a, b)
+hits = Solid(); e = .008   # the frame is what is clicked, never the screen; it meets the screen, so nothing behind the tablet shows between them
+for a, b in (((-W2 - e, SH, -T2), (W2 + e, H2 + e, T2 + .002)), ((-W2 - e, -H2 - e, -T2), (W2 + e, -SH, T2 + .002)), ((-W2 - e, -SH, -T2), (-SW, SH, T2 + .002)), ((SW, -SH, -T2), (W2 + e, SH, T2 + .002))): hits.box(a, b)
 hit = node('EFB_FRAME_HIT', [hits.put(HIT)], root=False)
 Q0, Q1 = quat(B_ON), quat(B_OFF); Q1 = Q1 if Q0 @ Q1 > 0 else -Q1
 tab = node('EFB_TABLET', [body.put(BODY), glass.put(GLASS), rub.put(RUBBER)], ON, Q0, [scr, hit])
@@ -128,6 +128,7 @@ prims = [arm.put(BODY), alu.put(ALU), world(C).put(BODY), world(S).put(RUBBER)];
 comp = lambda i, tpl, body: f'\t\t<Component ID="{i}" Node="{i}">\n\t\t\t<UseTemplate Name="{tpl}">\n' + ''.join(f'\t\t\t\t<{k}>{v}</{k}>\n' for k, v in body) + '\t\t\t</UseTemplate>\n\t\t</Component>\n'
 xml = comp('EFB_TABLET', 'ASOBO_GT_Anim_Code', [('ANIM_NAME', 'EFB_TABLET'), ('ANIM_CODE', '(L:EMB120_EFB_STOW, number) 100 *'), ('ANIM_LENGTH', 100), ('ANIM_LAG', 60)])
 xml += comp('EFB_FRAME_HIT', 'ASOBO_GT_Interaction_LeftSingle_Code', [('TOOLTIPID', 'TABLET: ON THE ARM / ON THE CONSOLE'), ('TOOLTIP_TITLE', 'TABLET: ON THE ARM / ON THE CONSOLE'), ('LEFT_SINGLE_CODE', '1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_EFB_STOW, number) 0 &gt; ! (&gt;L:EMB120_EFB_STOW, number)')])
-xml += comp('SCREEN_EFB', 'ASOBO_GT_Material_Emissive_Code', [('EMISSIVE_CODE', '(E:TIME OF DAY, enum) 3 == if{ 0.5 } els{ (E:TIME OF DAY, enum) 2 == if{ 0.75 } els{ 1 } }')])
+# INTERCEPT_INTERACTIONS: the screen keeps the mouse, so the controls behind the tablet get neither the click nor the tooltip
+xml += comp('SCREEN_EFB', 'ASOBO_GT_Material_Emissive_Code', [('INTERCEPT_INTERACTIONS', 'True'), ('EMISSIVE_CODE', '(E:TIME OF DAY, enum) 3 == if{ 0.5 } els{ (E:TIME OF DAY, enum) 2 == if{ 0.75 } els{ 1 } }')])
 k = '\t\t<Component ID="Dim_LT_MAP_L" Node="LT_MAP_L">'; assert X.count(k) == 1; X = X.replace(k, xml + k)
 g.save(F); open(F + '.xml', 'w', encoding='utf-8', newline='').write(X.replace('\n', NL)); print('tablet:', points, 'points')
