@@ -14,8 +14,8 @@ export function lists(a: App): VNode {
   const show = items.slice(from, from + PER);
   return h('div.page', null, h('div.cols.whole', null, h('div.stack.w250', null, seg([['n', t('Normais', 'Normal')], ['e', t('Pane', 'Trouble')]], L.emerg ? 'e' : 'n', (v) => { a.list = { emerg: v === 'e', i: 0, page: 0 }; }, 'two'),
     all.map((x, i) => btn(x.title, () => { L.i = i; L.page = 0; }, { on: i === L.i, cls: 'line fill' }))),
-    h('div.card.grow.col', null, title(c.title, h('span.dim', null, t(`${n} de ${real.length}`, `${n} of ${real.length}`))),
+    h('div.card.grow.col', null, title(c.title, h('span.dim', null, t('{0} de {1}', '{0} of {1}', n, real.length))),
       h('div.cols.items', { key: `${L.emerg}${L.i}${L.page}` }, h('div.half', null, show.slice(0, PER / 2).map(cell)), h('div.half.l', null, show.slice(PER / 2).map(cell))), h('span.grow', null),
       h('div.bar', null, h('span.dim.grow', null, L.emerg ? t('Só os casos que têm procedimento conhecido.', 'Only the cases with a known procedure.') : t('Os itens com "mede" o avião marca sozinho. Tocar marca os outros.', 'Items with "auto" are ticked by the aircraft. Tap the others.')),
-        btn(t('Limpar', 'Clear'), () => c.lines.forEach((_, i) => delete a.ticks[a.tickKey(i)])), pages > 1 ? btn(t(`Página ${L.page + 1} de ${pages}`, `Page ${L.page + 1} of ${pages}`), () => { L.page = (L.page + 1) % pages; }) : null, btn(L.page < pages - 1 ? t('Continuar', 'Go on') : t('Próxima lista', 'Next list'), next, { main: true })))));
+        btn(t('Limpar', 'Clear'), () => c.lines.forEach((_, i) => delete a.ticks[a.tickKey(i)])), pages > 1 ? btn(t('Página {0} de {1}', 'Page {0} of {1}', L.page + 1, pages), () => { L.page = (L.page + 1) % pages; }) : null, btn(L.page < pages - 1 ? t('Continuar', 'Go on') : t('Próxima lista', 'Next list'), next, { main: true })))));
 }

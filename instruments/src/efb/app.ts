@@ -9,15 +9,19 @@ import { metarTime, parseMetar } from './metar';
 import { Ofp, OfpError } from './ofp';
 import type { SysTab } from './screens/sys';
 import { AirportInfo, Chart, ChartGroup, ChartPage, ChartProvider, Metar, Runway, Services, within } from './services';
+import { WORDS } from './words';
 
 export type Screen = 'now' | 'flight' | 'charts' | 'perf' | 'load' | 'lists' | 'tables' | 'ground' | 'sys' | 'set';
 export const PHASES = ['prep', 'board', 'out', 'fly', 'down', 'in'] as const;
 export type Phase = (typeof PHASES)[number];
-export type Lang = 'pt' | 'en';
+export type Lang = 'en' | 'pt' | 'fr' | 'de' | 'it' | 'es';
+/** Languages of the tablet, by their own names. Those after Portuguese are columns of WORDS. */
+export const LANGS: [Lang, string][] = [['en', 'English'], ['pt', 'Português'], ['fr', 'Français'], ['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Español']];
+const THOUSANDS: Record<Lang, string> = { en: ',', pt: '.', fr: '\u00a0', de: '.', it: '.', es: '.' };
 
 /** What the pilot chose and stays from one flight to the next. */
-interface Settings { theme: 'day' | 'night'; autoNight: boolean; unit: 'kg' | 'lb'; lang: Lang; user: string; autoPhase: boolean; todWarn: boolean; autoTick: boolean; gsx: boolean; dim: number; realTime: boolean }
-const DEFAULTS: Settings = { theme: 'day', autoNight: true, unit: 'kg', lang: 'pt', user: '', autoPhase: true, todWarn: true, autoTick: true, gsx: true, dim: 0, realTime: true };
+export interface Settings { theme: 'day' | 'night'; autoNight: boolean; unit: 'kg' | 'lb'; lang: Lang; user: string; autoPhase: boolean; todWarn: boolean; autoTick: boolean; gsx: boolean; dim: number; realTime: boolean }
+export const DEFAULTS: Settings = { theme: 'day', autoNight: true, unit: 'kg', lang: 'en', user: '', autoPhase: true, todWarn: true, autoTick: true, gsx: true, dim: 0, realTime: true };
 
 /** The aircraft as read four times a second. */
 export interface Live {
@@ -100,12 +104,16 @@ export class App {
   }
 
   // ---- words and numbers ----
-  public t = (pt: string, en: string): string => (this.set.lang === 'pt' ? pt : en);
+  /** The words in the chosen language, {0}, {1}... replaced by the values. English stands in for a missing one. */
+  public t = (pt: string, en: string, ...v: (string | number)[]): string => {
+    const l = this.set.lang, w = l === 'en' ? en : l === 'pt' ? pt : (WORDS[`${en}#${pt}`] ?? WORDS[en])?.[LANGS.findIndex((q) => q[0] === l) - 2] ?? en;
+    return v.length ? w.replace(/\{(\d)\}/g, (_, i) => String(v[Number(i)])) : w;
+  };
   /** 12345 as 12.345 or 12,345. */
   public n = (v: number, d = 0): string => {
     if (!isFinite(v)) return '---';
-    const [a, b] = Math.abs(v).toFixed(d).split('.'), pt = this.set.lang === 'pt', s = a.replace(/\B(?=(\d{3})+$)/g, pt ? '.' : ',');
-    return (v < 0 && Number(v.toFixed(d)) !== 0 ? '-' : '') + s + (b ? (pt ? ',' : '.') + b : '');
+    const [a, b] = Math.abs(v).toFixed(d).split('.'), s = a.replace(/\B(?=(\d{3})+$)/g, THOUSANDS[this.set.lang]);
+    return (v < 0 && Number(v.toFixed(d)) !== 0 ? '-' : '') + s + (b ? (this.set.lang === 'en' ? '.' : ',') + b : '');
   };
   /** Pounds in the chosen unit, to 10. */
   public w = (lb: number, unit = true): string => this.n(Math.round((this.set.unit === 'kg' ? kgOf(lb) : lb) / 10) * 10) + (unit ? ' ' + this.set.unit : '');
@@ -180,7 +188,7 @@ export class App {
   public async airport(id: string, as: 'orig' | 'dest' | 'altn'): Promise<void> {
     if (!id) { this[as] = null; return; }
     const a = await within(this.sv.airport(id)).catch(() => null);
-    if (!a) { this.tell(this.t(`${id} não está no banco do simulador`, `${id} is not in the sim's database`), true); return; }
+    if (!a) { this.tell(this.t('{0} não está no banco do simulador', "{0} is not in the sim's database", id), true); return; }
     this[as] = a; void this.wx(id);
   }
   /** The latest report: the sim's, else the one in the SimBrief plan. */
@@ -211,7 +219,7 @@ export class App {
       return { id, ok: true };
     })).then((r) => {
       const good = r.filter((x) => x.ok).map((x) => x.id), none = r.filter((x) => !x.ok).map((x) => x.id), and = this.t(' e ', ' and ');
-      this.tell([good.length ? this.t(`METAR de ${good.join(and)} aplicado`, `${good.join(and)} METAR applied`) : '', none.length ? this.t(`${none.join(and)} não tem METAR agora`, `No METAR for ${none.join(and)} now`) : ''].filter(Boolean).join('. '), none.length > 0);
+      this.tell([good.length ? this.t('METAR de {0} aplicado', '{0} METAR applied', good.join(and)) : '', none.length ? this.t('{0} não tem METAR agora', 'No METAR for {0} now', none.join(and)) : ''].filter(Boolean).join('. '), none.length > 0);
     }).then(() => { this.wxBusy = false; }, () => { this.wxBusy = false; });
   }
   /** Standing at the departure airport, or at one not chosen yet: the air around the aircraft is the air of the runway. */
@@ -219,7 +227,7 @@ export class App {
   /** Weather around the aircraft, straight from the sim: only for the airport it stands on. */
   public weatherHere(): void {
     const l = this.live; this.over.depT = Math.round(l.oat); this.over.depQ = Math.round(l.qnh);
-    this.tell(this.t(`Tempo do simulador: ${this.n(l.oat)} °C, QNH ${this.n(l.qnh)}, vento ${String(Math.round(l.windDir) % 360).padStart(3, '0')}/${Math.round(l.windKt)} kt`, `Weather in the sim: ${this.n(l.oat)} °C, QNH ${this.n(l.qnh)}, wind ${String(Math.round(l.windDir) % 360).padStart(3, '0')}/${Math.round(l.windKt)} kt`));
+    this.tell(this.t('Tempo do simulador: {0} °C, QNH {1}, vento {2}/{3} kt', 'Weather in the sim: {0} °C, QNH {1}, wind {2}/{3} kt', this.n(l.oat), this.n(l.qnh), String(Math.round(l.windDir) % 360).padStart(3, '0'), Math.round(l.windKt)));
   }
   private weather(): void { for (const a of [this.orig, this.dest, this.altn]) if (a) void this.wx(a.id); }
   /** The runway chosen, else the plan's, else the one most into the wind among the paved ones. */
@@ -259,7 +267,7 @@ export class App {
       const old = this.ofp, whole = (): void => { this.takePlan(o); this.report = this.takeLoad(o); };
       if (!old) whole();
       else if (old.orig === o.orig && old.dest === o.dest) { this.ofp = { ...o, fixes: old.fixes, route: old.route, sid: old.sid, sidTrans: old.sidTrans, star: old.star, starTrans: old.starTrans }; delete this.over.toKg; delete this.over.ldKg; this.report = this.takeLoad(o); }
-      else this.ask = { text: this.t(`O plano mais novo do SimBrief é ${o.orig} a ${o.dest}, e aqui está ${old.orig} a ${old.dest}. Trocar o voo todo?`, `The latest SimBrief plan is ${o.orig} to ${o.dest}, and this is ${old.orig} to ${old.dest}. Change the whole flight?`), yes: this.t('Trocar o voo', 'Change it'), go: whole };
+      else this.ask = { text: this.t('O plano mais novo do SimBrief é {0} a {1}, e aqui está {2} a {3}. Trocar o voo todo?', 'The latest SimBrief plan is {0} to {1}, and this is {2} to {3}. Change the whole flight?', o.orig, o.dest, old.orig, old.dest), yes: this.t('Trocar o voo', 'Change it'), go: whole };
     });
   }
   private fetchPlan(use: (o: Ofp) => void): void {
@@ -277,14 +285,14 @@ export class App {
     const { t, w } = this, pax = this.pax, bag = this.bagRear + this.bagFwd, fuel = this.fuelWant, max = lbOf(LIMIT.bagRear), top = lbOf(LIMIT.fuel);
     this.seats = this.spread(Math.min(SEATS, o.pax)); if (o.paxLb > 0) this.paxLb = o.paxLb;
     this.bagRear = Math.min(max, o.bagLb); this.bagFwd = Math.min(100, o.bagLb - this.bagRear); this.fuelWant = Math.min(top, o.block);
-    const b = this.balance(), left = o.bagLb - this.bagRear - this.bagFwd, over = (v: number, kg: number): string | undefined => (v > lbOf(kg) + 1 ? t(`Passa ${w(v - lbOf(kg))} do limite de ${w(lbOf(kg))}`, `${w(v - lbOf(kg))} over the limit of ${w(lbOf(kg))}`) : undefined);
-    const off = o.zfw > 0 && Math.abs(o.zfw - b.zfw) > lbOf(100) && left < 1 && o.pax <= SEATS ? t(`O SimBrief conta ${w(o.zfw)}: usa outro peso vazio`, `SimBrief has ${w(o.zfw)}: another empty weight`) : undefined;
+    const b = this.balance(), left = o.bagLb - this.bagRear - this.bagFwd, over = (v: number, kg: number): string | undefined => (v > lbOf(kg) + 1 ? t('Passa {0} do limite de {1}', '{0} over the limit of {1}', w(v - lbOf(kg)), w(lbOf(kg))) : undefined);
+    const off = o.zfw > 0 && Math.abs(o.zfw - b.zfw) > lbOf(100) && left < 1 && o.pax <= SEATS ? t('O SimBrief conta {0}: usa outro peso vazio', 'SimBrief has {0}: another empty weight', w(o.zfw)) : undefined;
     return {
-      title: t(`SimBrief: ${o.orig} a ${o.dest}`, `SimBrief: ${o.orig} to ${o.dest}`),
+      title: t('SimBrief: {0} a {1}', 'SimBrief: {0} to {1}', o.orig, o.dest),
       lines: [
-        { name: t('Passageiros', 'Passengers'), was: String(pax), now: String(this.pax), warn: o.pax > SEATS ? t(`O plano tem ${o.pax}, cabem ${SEATS}`, `The plan has ${o.pax}, ${SEATS} fit`) : undefined },
-        { name: t('Bagagem', 'Baggage'), was: w(bag), now: w(this.bagRear + this.bagFwd), warn: left > 1 ? t(`${w(left)} do plano não cabem`, `${w(left)} of the plan do not fit`) : undefined },
-        { name: t('Combustível', 'Fuel'), was: w(fuel), now: w(this.fuelWant), warn: o.block > top + 1 ? t(`O plano pede ${w(o.block)}, cabem ${w(top)}`, `The plan wants ${w(o.block)}, ${w(top)} fit`) : undefined },
+        { name: t('Passageiros', 'Passengers'), was: String(pax), now: String(this.pax), warn: o.pax > SEATS ? t('O plano tem {0}, cabem {1}', 'The plan has {0}, {1} fit', o.pax, SEATS) : undefined },
+        { name: t('Bagagem', 'Baggage'), was: w(bag), now: w(this.bagRear + this.bagFwd), warn: left > 1 ? t('{0} do plano não cabem', '{0} of the plan do not fit', w(left)) : undefined },
+        { name: t('Combustível', 'Fuel'), was: w(fuel), now: w(this.fuelWant), warn: o.block > top + 1 ? t('O plano pede {0}, cabem {1}', 'The plan wants {0}, {1} fit', w(o.block), w(top)) : undefined },
         { name: t('Zero combustível', 'Zero fuel'), was: '', now: w(b.zfw), warn: over(b.zfw, LIMIT.mzfw) ?? off }, { name: t('Decolagem', 'Takeoff'), was: '', now: w(b.tow), warn: over(b.tow, LIMIT.mtow) }, { name: t('Pouso', 'Landing'), was: '', now: w(b.ldw), warn: over(b.ldw, LIMIT.mlw) },
       ],
       foot: t('Nada subiu no avião ainda. Em Pesos, toque em Embarcar e em Abastecer.', 'Nothing is on board yet. In Weights, tap Board and Fuel.'),
@@ -307,7 +315,7 @@ export class App {
     const o = this.ofp; if (!o) return;
     if (this.fmc && (this.fmc.legs.length > 0 || this.fmc.orig || this.fmc.dest) && !sure) {
       const f = this.fmc;
-      this.ask = { text: this.t(`O FMC já tem uma rota${f.orig ? `, ${f.orig} a ${f.dest || '----'}` : ''}. A nova apaga essa.`, `The FMC already holds a route${f.orig ? `, ${f.orig} to ${f.dest || '----'}` : ''}. The new one replaces it.`), yes: this.t('Trocar a rota', 'Replace it'), go: () => this.sendRoute(true) };
+      this.ask = { text: f.orig ? this.t('O FMC já tem uma rota, {0} a {1}. A nova apaga essa.', 'The FMC already holds a route, {0} to {1}. The new one replaces it.', f.orig, f.dest || '----') : this.t('O FMC já tem uma rota. A nova apaga essa.', 'The FMC already holds a route. The new one replaces it.'), yes: this.t('Trocar a rota', 'Replace it'), go: () => this.sendRoute(true) };
       return;
     }
     const id = (this.asked = Date.now());

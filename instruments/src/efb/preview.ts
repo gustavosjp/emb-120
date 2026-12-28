@@ -1,12 +1,15 @@
 import { EMERGENCY, NORMAL } from '../units/checklists';
 import { Sim } from '../sim';
-import { App } from './app';
+import { App, DEFAULTS, LANGS } from './app';
 import { AirportInfo, ChartPage, Services } from './services';
 import { Ofp } from './ofp';
 import * as calc from './calc';
 import { parseMetar } from './metar';
-import { TABLES } from './screens/tables';
-import { SYSTEMS } from './screens/sys';
+import { DIALS, SERVICE, TURNAROUND } from './data';
+import { ALL, BUSES, TABLES } from './screens/tables';
+import { SYSTEMS, TABS } from './screens/sys';
+import { NAV, PH } from './shell';
+import { WORDS } from './words';
 import { shell } from './shell';
 import { View } from './vdom';
 
@@ -59,5 +62,10 @@ const sv: Services = {
   map: { attach: (el) => { el.textContent = 'Mapa do simulador'; }, size: () => { /**/ }, range: () => { /**/ }, route: () => { /**/ }, awake: () => { /**/ }, update: () => { /**/ } },
 };
 const app = new App(sim, sv), view = new View(document.getElementById('root') as HTMLElement, () => show()), show = (): void => view.show(shell(app));
-Object.assign(window, { efb: app, calc, V, sent, show, NORMAL, EMERGENCY, TABLE_IDS: TABLES, SYSTEMS, services: sv, parseMetar, route: (r: never) => route?.(r), /** Lets s seconds of sim pass. */ pass: (s: number) => { for (let i = 0; i < s * 4; i++) { V['E:SIMULATION TIME'] += 0.25; skew += 250; app.poll(); } show(); } });
+/** Words kept in lists, Portuguese and English, for the test that none lacks a translation. The others are read from the source. */
+const LISTED: [string, string][] = [];
+const list = (pt = '', en = ''): void => { if (en) LISTED.push([pt, en]); };
+NAV.forEach((q) => list(q[1], q[2])); Object.values(PH).forEach((q) => list(...q)); ALL.forEach((q) => list(q[1], q[2])); BUSES.forEach((q) => { list(q[0], q[1]); list(q[3], q[4]); });
+TABS.forEach((q) => { list(q.pt, q.en); q.watch.forEach((w) => list(w[1], w[2])); }); TURNAROUND.forEach((q) => list(q.pt, q.en)); [...DIALS, ...SERVICE].forEach((q) => { list(q.pt, q.en); list(q.notePt, q.noteEn); });
+Object.assign(window, { LISTED, WORDS, LANGS, DEFAULTS, efb: app, calc, V, sent, show, NORMAL, EMERGENCY, TABLE_IDS: TABLES, SYSTEMS, services: sv, parseMetar, route: (r: never) => route?.(r), /** Lets s seconds of sim pass. */ pass: (s: number) => { for (let i = 0; i < s * 4; i++) { V['E:SIMULATION TIME'] += 0.25; skew += 250; app.poll(); } show(); } });
 app.poll(); show();

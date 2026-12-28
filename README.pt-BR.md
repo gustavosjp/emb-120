@@ -9,7 +9,7 @@ Versão atual: **0.9.0** (protótipo). Ela passou nas verificações feitas fora
 ### Novidades desde a 0.8.40
 
 - FMC mais completo: SIDs, STARs, aproximações, aerovias, esperas, limites de altitude e velocidade, e uma rota que o piloto automático segue.
-- Tablet (EFB) na janela do comandante: plano do SimBrief, cartas, mapa, desempenho, carregamento, checklists, serviços de solo e tabelas de consulta. Ele troca a rota com o FMC.
+- Tablet (EFB) na janela do comandante: plano do SimBrief, cartas, mapa, desempenho, carregamento, checklists, serviços de solo e tabelas de consulta. Em inglês, português, francês, alemão, italiano e espanhol. Ele troca a rota com o FMC.
 - Climbs digitais que também mostram o tráfego do TCAS, com o painel do TCAS e os avisos de voz.
 - Rádios e painéis de áudio que funcionam, e teclas e botões que se mexem.
 - Rosa do EHSI redesenhada, com as teclas abaixo dela e o painel de modos do piloto automático em peças sólidas.

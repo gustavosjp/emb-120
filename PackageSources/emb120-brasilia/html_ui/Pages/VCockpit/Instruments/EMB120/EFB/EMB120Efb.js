@@ -611,8 +611,840 @@
         p.then((v) => { window.clearTimeout(t); ok(v); }, (e) => { window.clearTimeout(t); no(e); });
     });
 
+    /** The tablet's words in French, German, Italian and Spanish, by the English ones. Where one English word stands for two things, the Portuguese one follows after a '#'. {0} is the first value. tools/test-efb.mjs checks that none is missing. */
+    const WORDS = {
+        'Descent in 5 NM. Prepare the approach.': ["Descente dans 5 NM. Pr\u00e9parez l'approche.", 'Sinkflug in 5 NM. Anflug vorbereiten.', "Discesa tra 5 NM. Prepara l'avvicinamento.", 'Descenso en 5 NM. Prepare la aproximaci\u00f3n.'],
+        "{0} is not in the sim's database": ["{0} n'est pas dans la base du simulateur", '{0} fehlt in der Datenbank des Simulators', '{0} non \u00e8 nel database del simulatore', '{0} no est\u00e1 en la base del simulador'],
+        'Departure airport (ICAO code)': ['A\u00e9roport de d\u00e9part (code OACI)', 'Startflughafen (ICAO-Code)', 'Aeroporto di partenza (codice ICAO)', 'Aeropuerto de salida (c\u00f3digo OACI)'],
+        'Arrival airport (ICAO code)': ["A\u00e9roport d'arriv\u00e9e (code OACI)", 'Zielflughafen (ICAO-Code)', 'Aeroporto di arrivo (codice ICAO)', 'Aeropuerto de llegada (c\u00f3digo OACI)'],
+        ' and ': [' et ', ' und ', ' e ', ' y '],
+        '{0} METAR applied': ['METAR de {0} appliqu\u00e9', 'METAR von {0} \u00fcbernommen', 'METAR di {0} applicato', 'METAR de {0} aplicado'],
+        'No METAR for {0} now': ['Pas de METAR pour {0}', 'Kein METAR f\u00fcr {0}', 'Nessun METAR per {0}', 'No hay METAR de {0}'],
+        'Weather in the sim: {0} \u00b0C, QNH {1}, wind {2}/{3} kt': ['M\u00e9t\u00e9o du simulateur\u00a0: {0} \u00b0C, QNH {1}, vent {2}/{3} kt', 'Wetter im Simulator: {0} \u00b0C, QNH {1}, Wind {2}/{3} kt', 'Meteo del simulatore: {0} \u00b0C, QNH {1}, vento {2}/{3} kt', 'Tiempo del simulador: {0} \u00b0C, QNH {1}, viento {2}/{3} kt'],
+        'SimBrief name or number': ['Nom ou num\u00e9ro SimBrief', 'SimBrief-Name oder -Nummer', 'Nome o numero SimBrief', 'Usuario o n\u00famero de SimBrief'],
+        'The latest SimBrief plan is {0} to {1}, and this is {2} to {3}. Change the whole flight?': ["Le dernier plan SimBrief va de {0} \u00e0 {1}, et ici c'est {2} \u00e0 {3}. Changer tout le vol\u00a0?", 'Der neueste SimBrief-Plan ist {0} nach {1}, hier steht {2} nach {3}. Den ganzen Flug wechseln?', "L'ultimo piano SimBrief \u00e8 {0} - {1}, qui c'\u00e8 {2} - {3}. Cambiare tutto il volo?", 'El \u00faltimo plan de SimBrief es {0} a {1}, y aqu\u00ed est\u00e1 {2} a {3}. \u00bfCambiar todo el vuelo?'],
+        'Change it': ['Changer', 'Wechseln', 'Cambia volo', 'Cambiar'],
+        'No answer from SimBrief': ['Pas de r\u00e9ponse de SimBrief', 'Keine Antwort von SimBrief', 'Nessuna risposta da SimBrief', 'SimBrief no responde'],
+        '{0} over the limit of {1}': ['{0} de plus que la limite de {1}', '{0} \u00fcber der Grenze von {1}', '{0} oltre il limite di {1}', '{0} por encima del l\u00edmite de {1}'],
+        'SimBrief has {0}: another empty weight': ['SimBrief compte {0}\u00a0: autre masse \u00e0 vide', 'SimBrief rechnet {0}: andere Leermasse', 'SimBrief conta {0}: altro peso a vuoto', 'SimBrief cuenta {0}: otro peso vac\u00edo'],
+        'SimBrief: {0} to {1}': ['SimBrief\u00a0: {0} \u00e0 {1}', 'SimBrief: {0} nach {1}', 'SimBrief: {0} - {1}', 'SimBrief: {0} a {1}'],
+        'Passengers': ['Passagers', 'Passagiere', 'Passeggeri', 'Pasajeros'],
+        'The plan has {0}, {1} fit': ['Le plan en a {0}, il y a {1} places', 'Der Plan hat {0}, Platz ist f\u00fcr {1}', 'Il piano ne ha {0}, ce ne stanno {1}', 'El plan tiene {0}, caben {1}'],
+        'Baggage': ['Bagages', 'Gep\u00e4ck', 'Bagagli', 'Equipaje'],
+        '{0} of the plan do not fit': ['{0} du plan ne rentrent pas', '{0} aus dem Plan passen nicht', '{0} del piano non ci stanno', '{0} del plan no caben'],
+        'Fuel': ['Carburant', 'Kraftstoff', 'Carburante', 'Combustible'],
+        'The plan wants {0}, {1} fit': ['Le plan demande {0}, il en rentre {1}', 'Der Plan will {0}, es passen {1}', 'Il piano chiede {0}, ci sta {1}', 'El plan pide {0}, caben {1}'],
+        'Zero fuel': ['Sans carburant', 'Ohne Kraftstoff', 'Zero carburante', 'Cero combustible'],
+        'Takeoff': ['D\u00e9collage', 'Start', 'Decollo', 'Despegue'],
+        'Landing': ['Atterrissage', 'Landung', 'Atterraggio', 'Aterrizaje'],
+        'Nothing is on board yet. In Weights, tap Board and Fuel.': ["Rien n'est encore \u00e0 bord. Dans Masses, touchez Embarquer et Remplir.", 'Noch ist nichts an Bord. Unter Massen auf Einsteigen und Tanken tippen.', "A bordo non c'\u00e8 ancora nulla. In Pesi, tocca Imbarca e Rifornisci.", 'A\u00fan no hay nada a bordo. En Pesos, toque Embarcar y Repostar.'],
+        'The sim has no planned route': ["Le simulateur n'a pas de route pr\u00e9vue", 'Der Simulator hat keine geplante Route', 'Il simulatore non ha una rotta pianificata', 'El simulador no tiene ruta planificada'],
+        "The sim's route was read": ['Route du simulateur lue', 'Route des Simulators gelesen', 'Rotta del simulatore letta', 'Ruta del simulador le\u00edda'],
+        'The sim did not answer': ["Le simulateur n'a pas r\u00e9pondu", 'Der Simulator hat nicht geantwortet', 'Il simulatore non ha risposto', 'El simulador no respondi\u00f3'],
+        'Replace it': ['Remplacer', 'Ersetzen', 'Sostituisci', 'Reemplazar'],
+        'Speeds sent to the FMC': ['Vitesses envoy\u00e9es au FMC', 'Geschwindigkeiten an FMC gesendet', "Velocit\u00e0 inviate all'FMC", 'Velocidades enviadas al FMC'],
+        'Only at rest on the ground': ["Seulement \u00e0 l'arr\u00eat au sol", 'Nur im Stand am Boden', 'Solo fermi a terra', 'Solo parado en tierra'],
+        'Shut the left engine down before boarding': ["Coupez le moteur gauche avant d'embarquer", 'Vor dem Einsteigen das linke Triebwerk abstellen', "Spegni il motore sinistro prima dell'imbarco", 'Apague el motor izquierdo antes de embarcar'],
+        'Loading stopped: the aircraft moved': ["Chargement arr\u00eat\u00e9\u00a0: l'avion a boug\u00e9", 'Beladung gestoppt: Flugzeug hat sich bewegt', "Carico interrotto: l'aereo si \u00e8 mosso", 'Carga detenida: el avi\u00f3n se movi\u00f3'],
+        'Boarding complete': ['Embarquement termin\u00e9', 'Einsteigen beendet', 'Imbarco completato', 'Embarque completo'],
+        'Everyone is off': ['D\u00e9barquement termin\u00e9', 'Aussteigen beendet', 'Sbarco completato', 'Desembarque completo'],
+        'Fuelling complete': ['Plein termin\u00e9', 'Betankung beendet', 'Rifornimento completato', 'Repostaje completo'],
+        'No power to shut the door': ['Pas de courant pour fermer la porte', 'Kein Strom zum Schlie\u00dfen der T\u00fcr', 'Manca corrente per chiudere la porta', 'Sin energ\u00eda para cerrar la puerta'],
+        'Power unit requested': ['Groupe de parc demand\u00e9', 'Bodenstrom angefordert', 'Alimentazione esterna richiesta', 'Planta externa solicitada'],
+        'Shut the doors and take the power unit off first': ["Fermez d'abord les portes et retirez le groupe de parc", 'Erst T\u00fcren schlie\u00dfen und Bodenstrom trennen', "Prima chiudi le porte e stacca l'alimentazione", 'Antes cierre las puertas y quite la planta externa'],
+        'Release the parking brake': ['Desserrez le frein de parc', 'Parkbremse l\u00f6sen', 'Rilascia il freno di parcheggio', 'Suelte el freno de estacionamiento'],
+        'The chart did not open': ["La carte ne s'est pas ouverte", 'Die Karte lie\u00df sich nicht \u00f6ffnen', 'La carta non si \u00e8 aperta', 'La carta no se abri\u00f3'],
+        'Cancel': ['Annuler', 'Abbrechen', 'Annulla', 'Cancelar'],
+        'Delete': ['Effacer', 'L\u00f6schen', 'Cancella', 'Borrar'],
+        '{0} (was {1})': ['{0} (avant {1})', '{0} (vorher {1})', '{0} (era {1})', '{0} (era {1})'],
+        'Close': ['Fermer', 'Schlie\u00dfen', 'Chiudi', 'Cerrar'],
+        'Open Weights': ['Ouvrir Masses', 'Massen \u00f6ffnen', 'Apri Pesi', 'Abrir Pesos'],
+        'Night': ['Nuit', 'Nacht', 'Notte', 'Noche'],
+        'Day': ['Jour', 'Tag', 'Giorno', 'D\u00eda'],
+        'no METAR': ['pas de METAR', 'kein METAR', 'nessun METAR', 'sin METAR'],
+        'from SimBrief': ['de SimBrief', 'von SimBrief', 'da SimBrief', 'de SimBrief'],
+        "of {0}, far from the sim's time": ["de {0}, loin de l'heure du simulateur", 'von {0}, weit weg von der Simulatorzeit', "delle {0}, lontano dall'ora del simulatore", 'de las {0}, lejos de la hora del simulador'],
+        '{0} m to spare': ['{0} m de marge', '{0} m Reserve', '{0} m di margine', 'Sobran {0} m'],
+        'Too short': ['Trop courte', 'Zu kurz', 'Troppo corta', 'No alcanza'],
+        'Altitude above the table': ['Altitude hors du tableau', 'H\u00f6he \u00fcber der Tabelle', 'Altitudine oltre la tabella', 'Altitud fuera de la tabla'],
+        'Temperature above the table': ['Temp\u00e9rature hors du tableau', 'Temperatur \u00fcber der Tabelle', 'Temperatura oltre la tabella', 'Temperatura fuera de la tabla'],
+        'Weight above the table': ['Masse hors du tableau', 'Masse \u00fcber der Tabelle', 'Peso oltre la tabella', 'Peso fuera de la tabla'],
+        'Fetching the charts...': ['Recherche des cartes...', 'Karten werden geladen...', 'Ricerca delle carte...', 'Buscando las cartas...'],
+        '{0} has no charts for {1}. Try the other source.': ["{0} n'a pas de cartes pour {1}. Essayez l'autre source.", '{0} hat keine Karten f\u00fcr {1}. Versuchen Sie die andere Quelle.', "{0} non ha carte per {1}. Prova l'altra fonte.", '{0} no tiene cartas de {1}. Pruebe la otra fuente.'],
+        'The sim did not answer.': ["Le simulateur n'a pas r\u00e9pondu.", 'Der Simulator hat nicht geantwortet.', 'Il simulatore non ha risposto.', 'El simulador no respondi\u00f3.'],
+        'Choose a chart from the list.': ['Choisissez une carte dans la liste.', 'Eine Karte aus der Liste w\u00e4hlen.', 'Scegli una carta dalla lista.', 'Elija una carta de la lista.'],
+        'Opening the chart...': ['Ouverture de la carte...', 'Karte wird ge\u00f6ffnet...', 'Apertura della carta...', 'Abriendo la carta...'],
+        'This chart carries no position': ["Cette carte n'a pas de position", 'Diese Karte hat keine Position', 'Questa carta non ha posizione', 'Esta carta no tiene posici\u00f3n'],
+        'The aircraft is off this chart': ["L'avion est hors de cette carte", 'Das Flugzeug ist au\u00dferhalb dieser Karte', "L'aereo \u00e8 fuori da questa carta", 'El avi\u00f3n est\u00e1 fuera de esta carta'],
+        'Airport': ['A\u00e9roport', 'Flughafen', 'Aeroporto', 'Aeropuerto'],
+        'Departure': ['D\u00e9part', 'Abflug', 'Partenza', 'Salida'],
+        'Arrival': ['Arriv\u00e9e', 'Ankunft', 'Arrivo', 'Llegada'],
+        'Approach': ['Approche', 'Anflug', 'Avvicin.', 'Aproxim.'],
+        'Leave full screen': ['Quitter le plein \u00e9cran', 'Vollbild verlassen', 'Esci da schermo intero', 'Salir de pantalla completa'],
+        'Full screen': ['Plein \u00e9cran', 'Vollbild', 'Schermo intero', 'Pantalla completa'],
+        'Map': ['Carte', 'Karte', 'Mappa', 'Mapa'],
+        'Follow': ['Suivre', 'Folgen', 'Segui', 'Seguir'],
+        'Draw': ['Dessiner', 'Zeichnen', 'Disegna', 'Dibujar'],
+        'Erase': ['Effacer', 'L\u00f6schen', 'Cancella', 'Borrar'],
+        'Page': ['Page', 'Seite', 'Pag.', 'P\u00e1g.'],
+        'Unpin': ['D\u00e9tacher', 'L\u00f6sen', 'Stacca', 'Soltar'],
+        'Pin': ['\u00c9pingler', 'Anheften', 'Fissa', 'Fijar'],
+        'Other': ['Autre', 'Andere', 'Altro', 'Otro'],
+        'Airport (ICAO)': ['A\u00e9roport (OACI)', 'Flughafen (ICAO)', 'Aeroporto (ICAO)', 'Aeropuerto (OACI)'],
+        'No charts in this group.': ['Aucune carte dans ce groupe.', 'Keine Karten in dieser Gruppe.', 'Nessuna carta in questo gruppo.', 'No hay cartas en este grupo.'],
+        'more': ['plus', 'mehr', 'altre', 'm\u00e1s'],
+        'Pinned': ['\u00c9pingl\u00e9es', 'Angeheftet', 'Fissate', 'Fijadas'],
+        'Open a chart and tap Pin.': ['Ouvrez une carte et touchez \u00c9pingler.', 'Karte \u00f6ffnen und auf Anheften tippen.', 'Apri una carta e tocca Fissa.', 'Abra una carta y toque Fijar.'],
+        'FAA (US)': ['FAA (\u00c9.-U.)', 'FAA (USA)', 'FAA (USA)', 'FAA (EE. UU.)'],
+        'Descent, {0} NM before': ['Descente, {0} NM avant', 'Sinkflug, {0} NM vorher', 'Discesa, {0} NM prima', 'Descenso, {0} NM antes'],
+        'Top of climb': ['Fin de mont\u00e9e', 'Ende des Steigflugs', 'Fine salita', 'Fin del ascenso'],
+        'Flight': ['Vol', 'Flug', 'Volo', 'Vuelo'],
+        'No plan loaded': ['Aucun plan charg\u00e9', 'Kein Plan geladen', 'Nessun piano caricato', 'Ning\u00fan plan cargado'],
+        'Bring the flight from SimBrief, or read the route planned on the sim map.': ['Importez le vol de SimBrief, ou lisez la route pr\u00e9vue sur la carte du simulateur.', 'Den Flug aus SimBrief holen oder die auf der Simulatorkarte geplante Route lesen.', 'Importa il volo da SimBrief o leggi la rotta pianificata sulla mappa del simulatore.', 'Traiga el vuelo de SimBrief o lea la ruta planificada en el mapa del simulador.'],
+        'Fetching...': ['Recherche...', 'Wird geladen...', 'Ricerca...', 'Buscando...'],
+        'Import from SimBrief': ['Importer de SimBrief', 'Aus SimBrief holen', 'Importa da SimBrief', 'Importar de SimBrief'],
+        "Read the sim's route": ['Lire la route du simulateur', 'Route des Simulators lesen', 'Leggi rotta del simulatore', 'Leer ruta del simulador'],
+        "The tablet fills in the cockpit's FMC. Check the route there before you fly it.": ['La tablette remplit le FMC du cockpit. V\u00e9rifiez-y la route avant de voler.', 'Das Tablet f\u00fcllt das FMC im Cockpit. Die Route dort vor dem Flug pr\u00fcfen.', "Il tablet compila l'FMC di bordo. Controlla l\u00ec la rotta prima di volare.", 'La tableta rellena el FMC de la cabina. Revise all\u00ed la ruta antes de volar.'],
+        'Waiting for the FMC...': ['En attente du FMC...', 'Warten auf das FMC...', "In attesa dell'FMC...", 'Esperando al FMC...'],
+        'The FMC has the whole route.': ['Le FMC a toute la route.', 'Das FMC hat die ganze Route.', "L'FMC ha tutta la rotta.", 'El FMC tiene toda la ruta.'],
+        "Not in the sim's database: {0}. The rest was loaded.": ['Absent de la base du simulateur\u00a0: {0}. Le reste est charg\u00e9.', 'Nicht in der Datenbank: {0}. Der Rest wurde geladen.', 'Non \u00e8 nel database del simulatore: {0}. Il resto \u00e8 caricato.', 'No est\u00e1 en la base del simulador: {0}. El resto se carg\u00f3.'],
+        'The FMC did not answer. It needs power.': ["Le FMC n'a pas r\u00e9pondu. Il lui faut du courant.", 'Das FMC hat nicht geantwortet. Es braucht Strom.', "L'FMC non ha risposto. Ha bisogno di corrente.", 'El FMC no respondi\u00f3. Necesita energ\u00eda.'],
+        'to': ['\u00e0', 'nach', 'a', 'a'],
+        'Read from sim': ['Lire du simulateur', 'Aus Simulator lesen', 'Leggi dal simulatore', 'Leer del simulador'],
+        'Update SimBrief': ['Actualiser SimBrief', 'SimBrief neu laden', 'Aggiorna SimBrief', 'Actualizar SimBrief'],
+        'Flight profile': ['Profil du vol', 'Flugprofil', 'Profilo del volo', 'Perfil del vuelo'],
+        '{0} NM, {1} to go': ['{0} NM, encore {1}', '{0} NM, noch {1}', '{0} NM, mancano {1}', '{0} NM, faltan {1}'],
+        'Plan': ['Plan', 'Plan', 'Piano', 'Plan'],
+        'Open the whole OFP': ["Ouvrir l'OFP complet", 'Ganzen OFP \u00f6ffnen', "Apri l'OFP completo", 'Abrir el OFP completo'],
+        'Alternate': ['D\u00e9gagement', 'Ausweich', 'Alternato', 'Alternativo'],
+        'Wind on the way': ['Vent en route', 'Wind auf Strecke', 'Vento in rotta', 'Viento en ruta'],
+        'Block fuel': ['Carburant bloc', 'Block', 'Blocco', 'Bloque'],
+        'Trip fuel': ['\u00c9tape', 'Strecke', 'Viaggio', 'Viaje'],
+        'Reserve': ['R\u00e9serve', 'Reserve', 'Riserva', 'Reserva'],
+        'Against the plan': ['Par rapport au plan', 'Gegen\u00fcber Plan', 'Rispetto al piano', 'Respecto al plan'],
+        'At destination': ['\u00c0 destination', 'Am Ziel', 'A destinazione', 'En destino'],
+        'Send to the aircraft': ["Envoyer \u00e0 l'avion", 'Ans Flugzeug senden', "Invia all'aereo", 'Enviar al avi\u00f3n'],
+        'Send to the FMC again': ['Renvoyer au FMC', 'Erneut ans FMC senden', "Invia di nuovo all'FMC", 'Enviar de nuevo al FMC'],
+        'Send the route to the FMC': ['Envoyer la route au FMC', 'Route ans FMC senden', "Invia la rotta all'FMC", 'Enviar la ruta al FMC'],
+        'Moving': ['En mouvement', 'In Bewegung', 'In movimento', 'En movimiento'],
+        'Shut': ['Ferm\u00e9e', 'Zu', 'Chiusa', 'Cerrada'],
+        'Ready to call': ['Pr\u00eat \u00e0 appeler', 'Bereit', 'Pronto da chiamare', 'Listo para llamar'],
+        'Not available here': ['Pas disponible ici', 'Hier nicht verf\u00fcgbar', 'Non disponibile qui', 'No disponible aqu\u00ed'],
+        'Skipped': ['Ignor\u00e9', '\u00dcbersprungen', 'Saltato', 'Omitido'],
+        'On its way': ['En chemin', 'Unterwegs', 'In arrivo', 'En camino'],
+        'Pushing': ['Repoussage', 'Schiebt', 'In spinta', 'Empujando'],
+        'Finished': ['Termin\u00e9', 'Fertig', 'Finito', 'Terminado'],
+        'Tail to the left': ['Queue \u00e0 gauche', 'Heck nach links', 'Coda a sinistra', 'Cola a la izquierda'],
+        'Tail to the right': ['Queue \u00e0 droite', 'Heck nach rechts', 'Coda a destra', 'Cola a la derecha'],
+        'Pushing back': ['Repoussage en arri\u00e8re', 'Schiebt zur\u00fcck', 'Spinta indietro', 'Empujando hacia atr\u00e1s'],
+        'In flight': ['En vol', 'Im Flug', 'In volo', 'En vuelo'],
+        'Shut doors, power unit off.': ['Portes ferm\u00e9es, groupe retir\u00e9.', 'T\u00fcren zu, Bodenstrom weg.', 'Porte chiuse, alimentazione staccata.', 'Puertas cerradas, planta quitada.'],
+        'Release the parking brake.': ['Desserrez le frein de parc.', 'Parkbremse l\u00f6sen.', 'Rilascia il freno di parcheggio.', 'Suelte el freno de estacionamiento.'],
+        'Ready.': ['Pr\u00eat.', 'Bereit.', 'Pronto.', 'Listo.'],
+        'door open': ['porte ouverte', 'T\u00fcr offen', 'porta aperta', 'puerta abierta'],
+        'hold open': ['soute ouverte', 'Frachtraum offen', 'stiva aperta', 'bodega abierta'],
+        'power unit on': ['groupe branch\u00e9', 'Bodenstrom an', 'alimentazione collegata', 'planta conectada'],
+        'fuel hatch open': ['trappe carburant ouverte', 'Tankklappe offen', 'sportello carburante aperto', 'tapa de combustible abierta'],
+        'Ground': ['Sol', 'Boden', 'Terra', 'Tierra'],
+        'Aircraft moving: doors and power locked': ['Avion en mouvement\u00a0: portes et courant verrouill\u00e9s', 'Flugzeug rollt: T\u00fcren und Strom gesperrt', 'Aereo in movimento: porte e corrente bloccate', 'Avi\u00f3n en movimiento: puertas y energ\u00eda bloqueadas'],
+        'Only on the ground': ['Seulement au sol', 'Nur am Boden', 'Solo a terra', 'Solo en tierra'],
+        'Door and stairs': ['Porte et escalier', 'T\u00fcr und Treppe', 'Porta e scaletta', 'Puerta y escalera'],
+        'Baggage hold': ['Soute \u00e0 bagages', 'Frachtraum', 'Stiva bagagli', 'Bodega'],
+        'Power unit': ['Groupe de parc', 'Bodenstrom', 'Alimentazione est.', 'Planta externa'],
+        'Standing by': ['En place', 'Steht bereit', 'In posizione', 'En su sitio'],
+        'Away': ['Absent', 'Nicht da', 'Assente', 'Ausente'],
+        'Parking brake': ['Frein de parc', 'Parkbremse', 'Freno di parcheggio', 'Freno de estac.'],
+        'Set': ['Serr\u00e9', 'Gesetzt', 'Inserito', 'Puesto'],
+        'Before leaving': ['Avant de partir', 'Vor dem Abrollen', 'Prima di partire', 'Antes de salir'],
+        'Left: ': ['Reste\u00a0: ', 'Noch: ', 'Manca: ', 'Falta: '],
+        'Nothing is connected.': ["Rien n'est branch\u00e9.", 'Nichts ist angeschlossen.', 'Niente \u00e8 collegato.', 'No hay nada conectado.'],
+        'Chocks, covers and pins do not exist on this aircraft yet.': ["Cales, housses et goupilles n'existent pas encore sur cet avion.", 'Keile, Abdeckungen und Stifte gibt es an diesem Flugzeug noch nicht.', 'Tacchi, coperture e spine non esistono ancora su questo aereo.', 'Calzos, fundas y pasadores a\u00fan no existen en este avi\u00f3n.'],
+        'Door': ['Porte', 'T\u00fcr', 'Porta', 'Puerta'],
+        'Hold': ['Soute', 'Frachtraum', 'Stiva', 'Bodega'],
+        'Power': ['Courant', 'Strom', 'Corrente', 'Energ\u00eda'],
+        'Tug': ['Tracteur', 'Schlepper', 'Trattore', 'Remolcador'],
+        'Open the GSX menu': ['Ouvrir le menu GSX', 'GSX-Men\u00fc \u00f6ffnen', 'Apri il menu GSX', 'Abrir el men\u00fa de GSX'],
+        'Push back': ['Repousser', 'Zur\u00fcckschieben', 'Spingi indietro', 'Empujar'],
+        'Tail left': ['Queue \u00e0 g.', 'Heck links', 'Coda a sin.', 'Cola izq.'],
+        'Tail right': ['Queue \u00e0 dr.', 'Heck rechts', 'Coda a des.', 'Cola der.'],
+        'Stop': ['Arr\u00eater', 'Stopp', 'Ferma', 'Parar'],
+        'Wanted': ['Demand\u00e9', 'Gew\u00fcnscht', 'Richiesto', 'Pedido'],
+        'On board': ['\u00c0 bord', 'An Bord', 'A bordo', 'A bordo'],
+        'Tanks as wanted': ['R\u00e9servoirs au niveau demand\u00e9', 'Tanks wie gew\u00fcnscht', 'Serbatoi come richiesto', 'Tanques seg\u00fan lo pedido'],
+        'Fuel now': ['Remplir maintenant', 'Jetzt tanken', 'Rifornisci ora', 'Repostar ahora'],
+        'Boarding': ['Embarquement', 'Einsteigen', 'Imbarco', 'Embarque'],
+        'On board: {0} of {1}': ['\u00c0 bord\u00a0: {0} sur {1}', 'An Bord: {0} von {1}', 'A bordo: {0} di {1}', 'A bordo: {0} de {1}'],
+        '{0} passengers planned': ['{0} passagers pr\u00e9vus', '{0} Passagiere geplant', '{0} passeggeri previsti', '{0} pasajeros previstos'],
+        'auto': ['auto', 'auto', 'auto', 'auto'],
+        'Trouble': ['Panne', 'St\u00f6rung', 'Avaria', 'Falla'],
+        '{0} of {1}': ['{0} sur {1}', '{0} von {1}', '{0} di {1}', '{0} de {1}'],
+        'Only the cases with a known procedure.': ['Seulement les cas dont la proc\u00e9dure est connue.', 'Nur F\u00e4lle mit bekanntem Verfahren.', 'Solo i casi con procedura nota.', 'Solo los casos con procedimiento conocido.'],
+        'Items with "auto" are ticked by the aircraft. Tap the others.': ["L'avion coche seul les lignes \u00ab\u00a0auto\u00a0\u00bb. Touchez les autres.", 'Punkte mit \u201eauto\u201c hakt das Flugzeug selbst ab. Die anderen antippen.', "Le voci \u00abauto\u00bb le spunta l'aereo. Tocca le altre.", 'Los puntos con \u00abauto\u00bb los marca el avi\u00f3n. Toque los dem\u00e1s.'],
+        'Clear': ['Vider', 'Leeren', 'Azzera', 'Limpiar'],
+        'Page {0} of {1}': ['Page {0} sur {1}', 'Seite {0} von {1}', 'Pagina {0} di {1}', 'P\u00e1gina {0} de {1}'],
+        'Go on': ['Continuer', 'Weiter', 'Continua', 'Continuar'],
+        'Next list': ['Liste suivante', 'N\u00e4chste Liste', 'Prossima lista', 'Lista siguiente'],
+        '{0} at most': ['{0} au maximum', 'H\u00f6chstens {0}', 'Massimo {0}', 'M\u00e1ximo {0}'],
+        'Weight and balance': ['Masses et centrage', 'Masse und Schwerpunkt', 'Pesi e centraggio', 'Peso y centrado'],
+        'Get from SimBrief': ['Prendre de SimBrief', 'Aus SimBrief holen', 'Prendi da SimBrief', 'Traer de SimBrief'],
+        'Read the aircraft': ["Lire l'avion", 'Flugzeug lesen', "Leggi dall'aereo", 'Leer del avi\u00f3n'],
+        'Empty': ['Vider', 'Leeren', 'Svuota', 'Vaciar'],
+        'Fill': ['Remplir', 'F\u00fcllen', 'Riempi', 'Llenar'],
+        'Cabin, {0} of 30': ['Cabine, {0} sur 30', 'Kabine, {0} von 30', 'Cabina, {0} di 30', 'Cabina, {0} de 30'],
+        'Tap a seat': ['Touchez un si\u00e8ge', 'Sitz antippen', 'Tocca un posto', 'Toque un asiento'],
+        'Rear baggage': ['Bagages arri\u00e8re', 'Gep\u00e4ck hinten', 'Bagagli dietro', 'Equipaje atr\u00e1s'],
+        'Front baggage': ['Bagages avant', 'Gep\u00e4ck vorn', 'Bagagli davanti', 'Equipaje delante'],
+        'Leaving': ['D\u00e9barquement', 'Aussteigen', 'Sbarco', 'Desembarque'],
+        'Real pace': ['Rythme r\u00e9el', 'Echtes Tempo', 'Ritmo reale', 'Ritmo real'],
+        'At once': ["D'un coup", 'Auf einmal', 'Tutto subito', 'De una vez'],
+        'On board: {0} of {1}. Rear baggage: {2}.': ['\u00c0 bord\u00a0: {0} sur {1}. Bagages arri\u00e8re\u00a0: {2}.', 'An Bord: {0} von {1}. Gep\u00e4ck hinten: {2}.', 'A bordo: {0} di {1}. Bagagli dietro: {2}.', 'A bordo: {0} de {1}. Equipaje atr\u00e1s: {2}.'],
+        'Opens the door and the hold; people come in one at a time.': ['Ouvre la porte et la soute\u00a0; les gens montent un par un.', '\u00d6ffnet T\u00fcr und Frachtraum; die Leute steigen einzeln ein.', 'Apre la porta e la stiva; si sale uno alla volta.', 'Abre la puerta y la bodega; la gente sube de uno en uno.'],
+        'Puts everything on board now.': ['Met tout \u00e0 bord maintenant.', 'Bringt alles sofort an Bord.', 'Mette tutto a bordo subito.', 'Pone todo a bordo ahora.'],
+        'Tanks: {0}': ['R\u00e9servoirs\u00a0: {0}', 'Tanks: {0}', 'Serbatoi: {0}', 'Tanques: {0}'],
+        'Under way...': ['En cours...', 'L\u00e4uft...', 'In corso...', 'En curso...'],
+        'Board': ['Embarquer', 'Einsteigen', 'Imbarca', 'Embarcar'],
+        'Everyone off': ['D\u00e9barquer', 'Aussteigen', 'Sbarca', 'Desembarcar'],
+        'Centre of gravity': ['Centre de gravit\u00e9', 'Schwerpunkt', 'Baricentro', 'Centro de gravedad'],
+        'Too heavy': ['Trop lourd', 'Zu schwer', 'Troppo pesante', 'Demasiado peso'],
+        'Inside': ['Dans les limites', 'Im Bereich', 'Nei limiti', 'Dentro'],
+        'Out of limits': ['Hors limites', 'Au\u00dferhalb', 'Fuori limite', 'Fuera de l\u00edmite'],
+        'CG at takeoff': ['Centrage au d\u00e9collage', 'Schwerpunkt beim Start', 'Baricentro al decollo', 'CG en el despegue'],
+        'Aircraft now': ['Avion maintenant', 'Flugzeug jetzt', 'Aereo ora', 'Avi\u00f3n ahora'],
+        '{0} of {1} items': ['{0} sur {1} lignes', '{0} von {1} Punkten', '{0} di {1} voci', '{0} de {1} puntos'],
+        'Prepare the flight': ['Pr\u00e9parer le vol', 'Flug vorbereiten', 'Prepara il volo', 'Preparar el vuelo'],
+        'No plan yet': ['Pas encore de plan', 'Noch kein Plan', 'Ancora nessun piano', 'A\u00fan sin plan'],
+        'See the plan and send it to the FMC': ["Voir le plan et l'envoyer au FMC", 'Plan ansehen und ans FMC senden', "Vedi il piano e invialo all'FMC", 'Ver el plan y enviarlo al FMC'],
+        'Import the flight from SimBrief': ['Importer le vol de SimBrief', 'Flug aus SimBrief holen', 'Importa il volo da SimBrief', 'Importar el vuelo de SimBrief'],
+        'Route, fuel and passengers at once': ["Route, carburant et passagers d'un coup", 'Route, Kraftstoff und Passagiere auf einmal', 'Rotta, carburante e passeggeri insieme', 'Ruta, combustible y pasajeros de una vez'],
+        'Check weights and balance': ['V\u00e9rifier masses et centrage', 'Masse und Schwerpunkt pr\u00fcfen', 'Controlla pesi e centraggio', 'Revisar pesos y centrado'],
+        '{0} passengers, CG at {1} %': ['{0} passagers, centrage \u00e0 {1} %', '{0} Passagiere, Schwerpunkt bei {1} %', '{0} passeggeri, baricentro al {1} %', '{0} pasajeros, CG en {1} %'],
+        'Work out the takeoff runway': ['Calculer la piste de d\u00e9collage', 'Startstrecke berechnen', 'Calcola la pista di decollo', 'Calcular la pista de despegue'],
+        'Choose the airport': ["Choisissez l'a\u00e9roport", 'Flughafen w\u00e4hlen', "Scegli l'aeroporto", 'Elija el aeropuerto'],
+        'Get the charts ready': ['Pr\u00e9parer les cartes', 'Karten bereitlegen', 'Prepara le carte', 'Preparar las cartas'],
+        'Pin those you will use': ['\u00c9pinglez celles du vol', 'Die ben\u00f6tigten anheften', 'Fissa quelle che userai', 'Fije las que va a usar'],
+        'Runway': ['Piste', 'Piste', 'Pista', 'Pista'],
+        'Climb limit': ['Limite de mont\u00e9e', 'Steiggrenze', 'Limite di salita', 'L\u00edmite de ascenso'],
+        'Board and fuel': ['Embarquer et faire le plein', 'Einsteigen und tanken', 'Imbarca e rifornisci', 'Embarcar y repostar'],
+        'At the stand': ['Au poste', 'Auf Position', 'Al parcheggio', 'En el puesto'],
+        'Open the door and the hold': ['Ouvrir la porte et la soute', 'T\u00fcr und Frachtraum \u00f6ffnen', 'Apri porta e stiva', 'Abrir puerta y bodega'],
+        'See what is connected': ['Voir ce qui est branch\u00e9', 'Sehen, was angeschlossen ist', 'Vedi che cosa \u00e8 collegato', 'Vea qu\u00e9 est\u00e1 conectado'],
+        'Board the passengers': ['Embarquer les passagers', 'Passagiere einsteigen lassen', 'Imbarca i passeggeri', 'Embarcar a los pasajeros'],
+        '{0} of 30, at real pace or at once': ["{0} sur 30, au rythme r\u00e9el ou d'un coup", '{0} von 30, in echtem Tempo oder auf einmal', '{0} di 30, a ritmo reale o subito', '{0} de 30, a ritmo real o de una vez'],
+        '{0} wanted': ['{0} demand\u00e9s', '{0} gew\u00fcnscht', 'Richiesti {0}', '{0} pedidos'],
+        'Fuel on board': ['Carburant \u00e0 bord', 'Kraftstoff an Bord', 'Carburante a bordo', 'Combustible a bordo'],
+        'Leave the stand': ['Quitter le poste', 'Position verlassen', 'Lascia il parcheggio', 'Salir del puesto'],
+        'Doors shut': ['Portes ferm\u00e9es', 'T\u00fcren zu', 'Porte chiuse', 'Puertas cerradas'],
+        'Power unit off, doors shut': ['Retirer le groupe, fermer les portes', 'Bodenstrom trennen, T\u00fcren schlie\u00dfen', "Stacca l'alimentazione, chiudi le porte", 'Quitar la planta y cerrar las puertas'],
+        'The tablet tells you if something is left': ['La tablette signale ce qui reste', 'Das Tablet meldet, was noch fehlt', 'Il tablet avvisa se manca qualcosa', 'La tableta avisa si falta algo'],
+        'Call the tug': ['Appeler le tracteur', 'Schlepper rufen', 'Chiama il trattore', 'Llamar al remolcador'],
+        'Back, with turns': ['En arri\u00e8re, avec virages', 'R\u00fcckw\u00e4rts, auch mit Kurve', 'Indietro, con curve', 'Hacia atr\u00e1s, con giros'],
+        '{0} ground chart': ['Carte sol de {0}', 'Bodenkarte {0}', 'Carta di terra di {0}', 'Carta de tierra de {0}'],
+        'With the aircraft on it': ["Avec l'avion dessus", 'Mit dem Flugzeug darauf', "Con l'aereo sopra", 'Con el avi\u00f3n encima'],
+        '{0} NM to {1}': ["{0} NM jusqu'\u00e0 {1}", '{0} NM bis {1}', '{0} NM a {1}', '{0} NM hasta {1}'],
+        'Follow the profile': ['Suivre le profil', 'Profil verfolgen', 'Segui il profilo', 'Seguir el perfil'],
+        'Position, time and fuel at destination': ['Position, temps et carburant \u00e0 destination', 'Position, Zeit und Kraftstoff am Ziel', 'Posizione, tempo e carburante a destinazione', 'Posici\u00f3n, tiempo y combustible en destino'],
+        'See the systems': ['Voir les syst\u00e8mes', 'Systeme ansehen', 'Vedi i sistemi', 'Ver los sistemas'],
+        'Engines, electrics, hydraulics and fuel': ['Moteurs, \u00e9lectricit\u00e9, hydraulique et carburant', 'Triebwerke, Elektrik, Hydraulik und Kraftstoff', 'Motori, elettrico, idraulico e carburante', 'Motores, el\u00e9ctrico, hidr\u00e1ulico y combustible'],
+        'Prepare the descent': ['Pr\u00e9parer la descente', 'Sinkflug vorbereiten', 'Prepara la discesa', 'Preparar el descenso'],
+        'Begin {0} NM before': ['Commencer {0} NM avant', '{0} NM vorher beginnen', 'Inizia {0} NM prima', 'Empiece {0} NM antes'],
+        'Set the cruise level': ['Indiquez la croisi\u00e8re', 'Reiseflugh\u00f6he eingeben', 'Imposta la crociera', 'Indique el crucero'],
+        '170 to 155 kt': ['170 \u00e0 155 kt', '170 bis 155 kt', 'da 170 a 155 kt', '170 a 155 kt'],
+        'Turbulence': ['Turbulence', 'Turbulenz', 'Turbolenza', 'Turbulencia'],
+        'In ice, minimum': ['Avec givre, mini', 'Bei Eis, minimal', 'Con ghiaccio, minima', 'Con hielo, m\u00ednima'],
+        'To descent': ['Avant la descente', 'Bis zum Sinkflug', 'Alla discesa', 'Hasta el descenso'],
+        'Descend and approach': ['Descendre et approcher', 'Sinken und anfliegen', 'Scendi e avvicinati', 'Descender y aproximar'],
+        'Work out the descent': ['Calculer la descente', 'Sinkflug berechnen', 'Calcola la discesa', 'Calcular el descenso'],
+        'Distance, speeds and cabin': ['Distance, vitesses et cabine', 'Strecke, Geschwindigkeiten und Kabine', 'Distanza, velocit\u00e0 e cabina', 'Distancia, velocidades y cabina'],
+        'Fill in the landing card': ["Remplir la carte d'atterrissage", 'Landekarte ausf\u00fcllen', 'Compila la scheda di atterraggio', 'Rellenar la tarjeta de aterrizaje'],
+        'VREF, wind and {0} runway': ['VREF, vent et piste de {0}', 'VREF, Wind und Piste {0}', 'VREF, vento e pista di {0}', 'VREF, viento y pista de {0}'],
+        '{0} approach chart': ["Carte d'approche de {0}", 'Anflugkarte {0}', 'Carta di avvicinamento di {0}', 'Carta de aproximaci\u00f3n de {0}'],
+        'Cabin': ['Cabine', 'Kabine', 'Cabina', 'Cabina'],
+        'Taxi in and shut down': ['Rouler et couper', 'Abrollen und abstellen', 'Rulla e spegni', 'Rodar y apagar'],
+        'Once clear of the runway': ['Une fois la piste d\u00e9gag\u00e9e', 'Nach Verlassen der Piste', 'Dopo aver liberato la pista', 'Tras liberar la pista'],
+        'Door, hold and passengers': ['Porte, soute et passagers', 'T\u00fcr, Frachtraum und Passagiere', 'Porta, stiva e passeggeri', 'Puerta, bodega y pasajeros'],
+        'Fuel used': ['Carburant utilis\u00e9', 'Verbraucht', 'Carburante usato', 'Combustible usado'],
+        'Flight time': ['Temps de vol', 'Flugzeit', 'Tempo di volo', 'Tiempo de vuelo'],
+        'Touchdown rate': ['Taux au toucher', 'Sinkrate beim Aufsetzen', 'Rateo al contatto', 'R\u00e9gimen al tocar'],
+        'Start another flight': ['Commencer un autre vol', 'Neuen Flug beginnen', 'Inizia un altro volo', 'Empezar otro vuelo'],
+        'Clears the plan, the checklist ticks and the figures of this flight.': ['Efface le plan, les coches des listes et les chiffres de ce vol.', 'L\u00f6scht den Plan, die Haken der Listen und die Zahlen dieses Flugs.', 'Cancella il piano, le spunte delle liste e i numeri di questo volo.', 'Borra el plan, las marcas de las listas y los datos de este vuelo.'],
+        'Start another': ['Commencer', 'Beginnen', 'Inizia', 'Empezar'],
+        'Figures for now': ['Chiffres du moment', 'Zahlen f\u00fcr jetzt', 'Numeri di questa fase', 'Datos de esta fase'],
+        'Weather': ['M\u00e9t\u00e9o', 'Wetter', 'Meteo', 'Tiempo'],
+        'Import METAR': ['Importer METAR', 'METAR holen', 'Importa METAR', 'Importar METAR'],
+        'Import a flight, or tap the button and type the airport.': ["Importez un vol, ou touchez le bouton et tapez l'a\u00e9roport.", 'Flug holen oder auf den Knopf tippen und den Flughafen eingeben.', "Importa un volo, o tocca il pulsante e scrivi l'aeroporto.", 'Importe un vuelo, o toque el bot\u00f3n y escriba el aeropuerto.'],
+        'Landing weight': ["Masse \u00e0 l'atterrissage", 'Landemasse', 'Peso di atterraggio', 'Peso de aterrizaje'],
+        'Weight': ['Masse', 'Masse', 'Peso', 'Peso'],
+        'Temperature': ['Temp\u00e9rature', 'Temperatur', 'Temperatura', 'Temperatura'],
+        'Temperature (\u00b0C)': ['Temp\u00e9rature (\u00b0C)', 'Temperatur (\u00b0C)', 'Temperatura (\u00b0C)', 'Temperatura (\u00b0C)'],
+        'Type the airport': ["Tapez l'a\u00e9roport", 'Flughafen eingeben', "Scrivi l'aeroporto", 'Escriba el aeropuerto'],
+        'Weather here': ['M\u00e9t\u00e9o ici', 'Wetter hier', 'Meteo qui', 'Tiempo aqu\u00ed'],
+        'No METAR.': ['Pas de METAR.', 'Kein METAR.', 'Nessun METAR.', 'Sin METAR.'],
+        'Wind variable, {0} kt.': ['Vent variable, {0} kt.', 'Wind umlaufend, {0} kt.', 'Vento variabile, {0} kt.', 'Viento variable, {0} kt.'],
+        'Runway needed, flap 15': ['Piste n\u00e9cessaire, volets 15', 'Ben\u00f6tigte Piste, Klappen 15', 'Pista necessaria, flap 15', 'Pista necesaria, flap 15'],
+        'Other runway': ['Autre piste', 'Andere Piste', 'Altra pista', 'Otra pista'],
+        'No airport': ["Pas d'a\u00e9roport", 'Kein Flughafen', 'Nessun aeroporto', 'Sin aeropuerto'],
+        'Dry, level, bleed off, wind not counted. {0}': ['S\u00e8che, plate, sans pr\u00e9l\u00e8vement, vent non compt\u00e9. {0}', 'Trocken, eben, ohne Zapfluft, Wind nicht eingerechnet. {0}', 'Asciutta, piana, senza spillamento, vento non contato. {0}', 'Seca, plana, sin sangrado, sin contar el viento. {0}'],
+        'If an engine fails after V1': ['Si un moteur l\u00e2che apr\u00e8s V1', 'Triebwerksausfall nach V1', 'Se un motore cede dopo V1', 'Si falla un motor tras V1'],
+        'Rotate to 7\u00b0, gear up climbing': ['Rotation \u00e0 7\u00b0, train rentr\u00e9 en mont\u00e9e', 'Auf 7\u00b0, im Steigen Fahrwerk ein', 'Ruota a 7\u00b0, carrello su in salita', 'Rotar a 7\u00b0, tren arriba al subir'],
+        'Climb at V2, nose no higher than 12\u00b0': ['Monter \u00e0 V2, nez \u00e0 12\u00b0 maxi', 'Mit V2 steigen, Nase h\u00f6chstens 12\u00b0', 'Sali a V2, muso max 12\u00b0', 'Subir a V2, morro m\u00e1x. 12\u00b0'],
+        'Level off; flap 0 from V2 + 20': ['Palier\u00a0; volets 0 d\u00e8s V2 + 20', 'Horizontal; Klappen 0 ab V2 + 20', 'Livella; flap 0 da V2 + 20', 'Nivelar; flap 0 desde V2 + 20'],
+        'Go on at VFS, max continuous': ['Continuer \u00e0 VFS, maxi continu', 'Weiter mit VFS, max. Dauerleistung', 'Prosegui a VFS, max continua', 'Seguir a VFS, m\u00e1x. continua'],
+        'Highest weight': ['Masse maximale', 'H\u00f6chstmasse', 'Peso massimo', 'Peso m\u00e1ximo'],
+        'Structure': ['Structure', 'Struktur', 'Struttura', 'Estructura'],
+        'This weight': ['Cette masse', 'Diese Masse', 'Questo peso', 'Este peso'],
+        'Take off {0}.': ['Retirez {0}.', '{0} ausladen.', 'Togli {0}.', 'Quite {0}.'],
+        'One engine, flap 15, bleed off.': ['Un moteur, volets 15, sans pr\u00e9l\u00e8vement.', 'Ein Triebwerk, Klappen 15, ohne Zapfluft.', 'Un motore, flap 15, senza spillamento.', 'Un motor, flap 15, sin sangrado.'],
+        'Speeds': ['Vitesses', 'Geschwindigkeiten', 'Velocit\u00e0', 'Velocidades'],
+        'No reliable table. You type them and the tablet keeps them by weight.': ['Pas de tableau fiable. Vous les tapez et la tablette les garde par masse.', 'Keine verl\u00e4ssliche Tabelle. Sie geben sie ein, das Tablet merkt sie sich je Masse.', 'Nessuna tabella affidabile. Le scrivi tu e il tablet le ricorda per peso.', 'Sin tabla fiable. Usted las escribe y la tableta las guarda por peso.'],
+        'Flap 0 from': ['Volets 0 d\u00e8s', 'Klappen 0 ab', 'Flap 0 da', 'Flap 0 desde'],
+        'Climb, sea level': ['Mont\u00e9e, niveau mer', 'Steigen, Meeresh\u00f6he', 'Salita, livello mare', 'Ascenso, nivel del mar'],
+        'Climb, FL200 and up': ['Mont\u00e9e, FL200 et plus', 'Steigen, ab FL200', 'Salita, da FL200 in su', 'Ascenso, FL200 y m\u00e1s'],
+        'Lowest in ice': ['Mini avec givre', 'Minimum bei Eis', 'Minima con ghiaccio', 'M\u00ednima con hielo'],
+        'Send V1, VR and V2 to the FMC': ['Envoyer V1, VR et V2 au FMC', 'V1, VR und V2 ans FMC', "Invia V1, VR e V2 all'FMC", 'Enviar V1, VR y V2 al FMC'],
+        'Cruise altitude': ['Altitude de croisi\u00e8re', 'Reiseflugh\u00f6he', 'Quota di crociera', 'Altitud de crucero'],
+        'Cruise (FL)': ['Croisi\u00e8re (FL)', 'Reiseflug (FL)', 'Crociera (FL)', 'Crucero (FL)'],
+        'Start of the approach': ["D\u00e9but de l'approche", 'Beginn des Anflugs', 'Inizio avvicinamento', 'Inicio de la aproximaci\u00f3n'],
+        'Altitude (ft)': ['Altitude (ft)', 'H\u00f6he (ft)', 'Quota (ft)', 'Altitud (ft)'],
+        'Begin the descent at': ['Commencer la descente \u00e0', 'Sinkflug beginnen bei', 'Inizia la discesa a', 'Empiece a descender a'],
+        '{0} NM to the point': ["{0} NM jusqu'au point", 'Noch {0} NM bis zum Punkt', '{0} NM al punto', 'Faltan {0} NM al punto'],
+        'Thousands of feet to lose, times 3, plus 5 to slow down.': ['Milliers de pieds \u00e0 perdre, fois 3, plus 5 pour ralentir.', 'Tausend Fu\u00df H\u00f6henabbau mal 3, plus 5 zum Verlangsamen.', 'Migliaia di piedi da perdere, per 3, pi\u00f9 5 per rallentare.', 'Miles de pies por perder, por 3, m\u00e1s 5 para frenar.'],
+        '{0} ft/min at {1} kt': ['{0} ft/min \u00e0 {1} kt', '{0} ft/min bei {1} kt', '{0} ft/min a {1} kt', '{0} ft/min a {1} kt'],
+        'For the descent': ['Pour la descente', 'F\u00fcr den Sinkflug', 'Per la discesa', 'Para el descenso'],
+        'Above 10,000 ft': ['Au-dessus de 10\u00a0000 ft', '\u00dcber 10.000 ft', 'Sopra 10.000 ft', 'Por encima de 10.000 ft'],
+        'Below 10,000 ft': ['Sous 10\u00a0000 ft', 'Unter 10.000 ft', 'Sotto 10.000 ft', 'Por debajo de 10.000 ft'],
+        'In ice, lowest': ['Avec givre, mini', 'Bei Eis, minimal', 'Con ghiaccio, minima', 'Con hielo, m\u00ednima'],
+        'Sink near the ground': ['Taux pr\u00e8s du sol', 'Sinkrate in Bodenn\u00e4he', 'Rateo vicino al suolo', 'R\u00e9gimen cerca del suelo'],
+        'to 1,000 ft/min': ["jusqu'\u00e0 1\u00a0000 ft/min", 'bis 1.000 ft/min', 'fino a 1.000 ft/min', 'hasta 1.000 ft/min'],
+        'Cabin in cruise': ['Cabine en croisi\u00e8re', 'Kabine im Reiseflug', 'Cabina in crociera', 'Cabina en crucero'],
+        'Cabin ALT knob': ['Bouton ALT cabine', 'Kabinenknopf ALT', 'Manopola ALT cabina', 'Mando ALT de cabina'],
+        '300 ft below {0}, {1} ft.': ['300 ft sous {0}, {1} ft.', '300 ft unter {0}, {1} ft.', '300 ft sotto {0}, {1} ft.', '300 ft por debajo de {0}, {1} ft.'],
+        'Choose a destination for this figure.': ['Choisissez une destination pour ce chiffre.', 'F\u00fcr diese Zahl ein Ziel w\u00e4hlen.', 'Scegli una destinazione per questo numero.', 'Elija un destino para este dato.'],
+        'Open DESCENT checklist': ['Ouvrir la liste DESCENT', 'Checkliste DESCENT \u00f6ffnen', 'Apri la checklist DESCENT', 'Abrir la lista DESCENT'],
+        'Runway needed, flap 45': ['Piste n\u00e9cessaire, volets 45', 'Ben\u00f6tigte Piste, Klappen 45', 'Pista necessaria, flap 45', 'Pista necesaria, flap 45'],
+        'Wind on final': ['Vent en finale', 'Wind im Endanflug', 'Vento in finale', 'Viento en final'],
+        'Steady, head': ['Constant, face', 'Stetig, von vorn', 'Costante, frontale', 'Constante, de cara'],
+        'Gust above it': ['Rafale en plus', 'B\u00f6e dar\u00fcber', 'Raffica in pi\u00f9', 'R\u00e1faga adicional'],
+        'Add to VREF': ['\u00c0 ajouter \u00e0 VREF', 'Zu VREF addieren', 'Da sommare a VREF', 'Sumar a VREF'],
+        'Going around': ['En remise de gaz', 'Beim Durchstarten', 'In riattaccata', 'Al frustrar'],
+        'Go-around power': ['Puissance de remise de gaz', 'Durchstartleistung', 'Potenza di riattaccata', 'Potencia de motor y al aire'],
+        'Gear up once climbing': ['Train rentr\u00e9 une fois en mont\u00e9e', 'Fahrwerk ein, sobald es steigt', 'Carrello su quando sale', 'Tren arriba al subir'],
+        'Flap 0 from V2 + 20': ['Volets 0 d\u00e8s V2 + 20', 'Klappen 0 ab V2 + 20', 'Flap 0 da V2 + 20', 'Flap 0 desde V2 + 20'],
+        'Landing card': ["Carte d'atterrissage", 'Landekarte', 'Scheda di atterraggio', 'Tarjeta de aterrizaje'],
+        'You type the three; the tablet adds the wind.': ['Vous tapez les trois\u00a0; la tablette ajoute le vent.', 'Sie geben die drei ein; das Tablet addiert den Wind.', 'Scrivi le tre; il tablet aggiunge il vento.', 'Usted escribe las tres; la tableta suma el viento.'],
+        'On final': ['En finale', 'Im Endanflug', 'In finale', 'En final'],
+        'Bugs: VREF yellow, V2 white, VFS green.': ['Rep\u00e8res\u00a0: VREF jaune, V2 blanc, VFS vert.', 'Marken: VREF gelb, V2 wei\u00df, VFS gr\u00fcn.', 'Indici: VREF giallo, V2 bianco, VFS verde.', 'Marcas: VREF amarilla, V2 blanca, VFS verde.'],
+        'Send VREF to the FMC': ['Envoyer VREF au FMC', 'VREF ans FMC senden', "Invia VREF all'FMC", 'Enviar VREF al FMC'],
+        'Performance': ['Performances', 'Leistung', 'Prestazioni', 'Rendimiento'],
+        'Back to the plan': ['Retour au plan', 'Zur\u00fcck zum Plan', 'Torna al piano', 'Volver al plan'],
+        'Descent': ['Descente', 'Sinkflug', 'Discesa', 'Descenso'],
+        'Yes': ['Oui', 'Ja', 'S\u00ec', 'S\u00ed'],
+        'No': ['Non', 'Nein', 'No', 'No'],
+        'Settings': ['R\u00e9glages', 'Einstellungen', 'Impostazioni', 'Ajustes'],
+        'Screen': ['\u00c9cran', 'Bildschirm', 'Schermo', 'Pantalla'],
+        'Automatic night': ['Nuit automatique', 'Nacht automatisch', 'Notte automatica', 'Noche autom\u00e1tica'],
+        'Brightness': ['Luminosit\u00e9', 'Helligkeit', 'Luminosit\u00e0', 'Brillo'],
+        'Language': ['Langue', 'Sprache', 'Lingua', 'Idioma'],
+        'Place in the cockpit': ['Place dans le cockpit', 'Platz im Cockpit', 'Posto in cabina', 'Lugar en la cabina'],
+        'Window': ['Fen\u00eatre', 'Fenster', 'Finestrino', 'Ventana'],
+        'Folded': ['Rang\u00e9e', 'Verstaut', 'Riposto', 'Guardada'],
+        'SimBrief': ['SimBrief', 'SimBrief', 'SimBrief', 'SimBrief'],
+        'Type your name': ['Tapez votre nom', 'Namen eingeben', 'Scrivi il tuo nome', 'Escriba su usuario'],
+        'Follow the phase by itself': ['Suivre la phase tout seul', 'Phase selbst wechseln', 'Segui la fase da solo', 'Cambiar de fase solo'],
+        'Warn before the descent': ['Avertir avant la descente', 'Vor dem Sinkflug warnen', 'Avvisa prima della discesa', 'Avisar antes del descenso'],
+        'Tick measured items': ['Cocher ce qui est mesur\u00e9', 'Gemessenes abhaken', 'Spunta le voci misurate', 'Marcar lo medido'],
+        'Use GSX when running': ["Utiliser GSX s'il tourne", 'GSX nutzen, wenn es l\u00e4uft', 'Usa GSX se \u00e8 aperto', 'Usar GSX si est\u00e1 abierto'],
+        'For the simulator only. Not for real flight.': ['Pour le simulateur seulement. Pas pour un vol r\u00e9el.', 'Nur f\u00fcr den Simulator. Nicht f\u00fcr echte Fl\u00fcge.', 'Solo per il simulatore. Non per voli reali.', 'Solo para el simulador. No para vuelo real.'],
+        'Left engine': ['Moteur gauche', 'Triebwerk links', 'Motore sinistro', 'Motor izquierdo'],
+        'Right engine': ['Moteur droit', 'Triebwerk rechts', 'Motore destro', 'Motor derecho'],
+        'running': ['en marche', 'l\u00e4uft', 'in moto', 'en marcha'],
+        'stopped': ['arr\u00eat\u00e9', 'steht', 'fermo', 'parado'],
+        'Oil pr.': ['Huile, pr.', '\u00d6ldruck', 'Olio, pr.', 'P. aceite'],
+        'Oil temp.': ['Huile, temp.', '\u00d6ltemp.', 'Olio, temp.', 'T. aceite'],
+        'Fuel flow': ['D\u00e9bit', 'Verbrauch', 'Consumo', 'Consumo'],
+        'Manual': ['Manuel', 'Manuell', 'Manuale', 'Manual'],
+        'Ignition': ['Allumage', 'Z\u00fcndung', 'Accensione', 'Encendido'],
+        'Autofeather': ['Mise en drapeau auto', 'Autom. Segelstellung', 'Bandiera automatica', 'Bandera autom\u00e1tica'],
+        'Armed': ['Arm\u00e9', 'Scharf', 'Armato', 'Armado'],
+        'Not armed': ['D\u00e9sarm\u00e9', 'Nicht scharf', 'Non armato', 'Desarmado'],
+        'What feeds what': ['Qui alimente quoi', 'Was speist was', 'Chi alimenta che cosa', 'Qu\u00e9 alimenta a qu\u00e9'],
+        'Emergency mode': ['Mode secours', 'Notbetrieb', 'Modo emergenza', 'Modo de emergencia'],
+        'Auxiliary': ['Auxiliaire', 'Hilfs', 'Ausiliario', 'Auxiliar'],
+        'External': ['Externe', 'Extern', 'Esterna', 'Externa'],
+        'Battery': ['Batterie', 'Batterie', 'Batteria', 'Bater\u00eda'],
+        'Emergency 1, 2': ['Secours 1, 2', 'Notbus 1, 2', 'Emergenza 1, 2', 'Emergencia 1, 2'],
+        'Green: powered. Grey: off. Amber: in emergency.': ['Vert\u00a0: aliment\u00e9. Gris\u00a0: coup\u00e9. Ambre\u00a0: en secours.', 'Gr\u00fcn: versorgt. Grau: aus. Gelb: Notbetrieb.', 'Verde: alimentato. Grigio: spento. Ambra: in emergenza.', 'Verde: con energ\u00eda. Gris: apagado. \u00c1mbar: en emergencia.'],
+        'Off line': ['Hors ligne', 'Getrennt', 'Non in linea', 'Fuera de l\u00ednea'],
+        'Generator 1': ['G\u00e9n\u00e9ratrice 1', 'Generator 1', 'Generatore 1', 'Generador 1'],
+        'Generator 2': ['G\u00e9n\u00e9ratrice 2', 'Generator 2', 'Generatore 2', 'Generador 2'],
+        'Battery current': ['Courant batterie', 'Batteriestrom', 'Corrente batteria', 'Corriente de bater\u00eda'],
+        'Battery temperature': ['Temp\u00e9rature batterie', 'Batterietemperatur', 'Temperatura batteria', 'Temperatura de bater\u00eda'],
+        'AC buses': ['Courant alternatif', 'Wechselstrom', 'Corrente alternata', 'Corriente alterna'],
+        'All': ['Toutes', 'Alle', 'Tutte', 'Todas'],
+        'Emergency only': ['Secours seulement', 'Nur Notbus', 'Solo emergenza', 'Solo emergencia'],
+        'No power': ['Sans courant', 'Ohne Strom', 'Senza corrente', 'Sin energ\u00eda'],
+        'Ready for load': ['Pr\u00eat pour la charge', 'Bereit f\u00fcr Last', 'Pronta al carico', 'Lista para carga'],
+        'Starting or stopping': ["D\u00e9marre ou s'arr\u00eate", 'Startet oder stoppt', 'In avvio o arresto', 'Arrancando o parando'],
+        'Speed': ['R\u00e9gime', 'Drehzahl', 'Giri', 'R\u00e9gimen'],
+        'Master switch': ['Interrupteur g\u00e9n\u00e9ral', 'Hauptschalter', 'Interruttore generale', 'Interruptor general'],
+        'Generator': ['G\u00e9n\u00e9ratrice', 'Generator', 'Generatore', 'Generador'],
+        'On the Central bus': ['Sur la barre Centrale', 'An der Zentralschiene', 'Sulla barra Centrale', 'En la barra Central'],
+        'Bleed': ['Pr\u00e9l\u00e8vement', 'Zapfluft', 'Spillamento', 'Sangrado'],
+        'Fuel valve': ['Robinet carburant', 'Kraftstoffventil', 'Valvola carburante', 'V\u00e1lvula de combustible'],
+        'Fire detection': ['D\u00e9tection incendie', 'Feuermelder', 'Rivelazione incendio', 'Detecci\u00f3n de fuego'],
+        'Inoperative': ['Hors service', 'Ausgefallen', 'Inoperativa', 'Inoperativa'],
+        'Working': ['En marche', 'In Betrieb', 'Funzionante', 'Funcionando'],
+        'Extinguisher bottle': ["Bouteille d'extincteur", 'L\u00f6schflasche', 'Bombola estintore', 'Botella del extintor'],
+        'Used': ['Vide', 'Verbraucht', 'Usata', 'Usada'],
+        'Full': ['Pleine', 'Voll', 'Piena', 'Llena'],
+        'Takes load {0} s after 95 %. On the ground it shuts itself down for fire, low oil or an EGT over 732 \u00b0C.': ["Prend la charge {0} s apr\u00e8s 95 %. Au sol, il s'arr\u00eate seul en cas de feu, d'huile basse ou d'EGT au-dessus de 732 \u00b0C.", 'Nimmt {0} s nach 95 % Last auf. Am Boden schaltet sie sich bei Feuer, wenig \u00d6l oder EGT \u00fcber 732 \u00b0C selbst ab.', 'Accetta carico {0} s dopo il 95 %. A terra si spegne da sola con fuoco, olio basso o EGT oltre 732 \u00b0C.', 'Acepta carga {0} s despu\u00e9s del 95 %. En tierra se apaga sola con fuego, aceite bajo o EGT sobre 732 \u00b0C.'],
+        'Right tank': ['R\u00e9servoir droit', 'Tank rechts', 'Serbatoio destro', 'Tanque derecho'],
+        'Left tank': ['R\u00e9servoir gauche', 'Tank links', 'Serbatoio sinistro', 'Tanque izquierdo'],
+        'Front pump': ['Pompe avant', 'Pumpe vorn', 'Pompa ant.', 'Bomba del.'],
+        'Rear pump': ['Pompe arr.', 'Pumpe hint.', 'Pompa post.', 'Bomba tras.'],
+        'From tank to engine': ['Du r\u00e9servoir au moteur', 'Vom Tank zum Triebwerk', 'Dal serbatoio al motore', 'Del tanque al motor'],
+        'Crossfeed': ['Intercom.', 'Querversorg.', 'Alim. incroc.', 'Alim. cruzada'],
+        'Total': ['Total', 'Gesamt', 'Totale', 'Total'],
+        'Endurance as now': ['Autonomie actuelle', 'Reichdauer so', 'Autonomia cos\u00ec', 'Autonom\u00eda as\u00ed'],
+        'Tank difference': ['\u00c9cart des r\u00e9servoirs', 'Tankunterschied', 'Differenza serbatoi', 'Entre tanques'],
+        'Green system': ['Circuit vert', 'Gr\u00fcnes System', 'Impianto verde', 'Sistema verde'],
+        'Blue system': ['Circuit bleu', 'Blaues System', 'Impianto blu', 'Sistema azul'],
+        'pressurised': ['sous pression', 'unter Druck', 'in pressione', 'con presi\u00f3n'],
+        'no pressure': ['sans pression', 'ohne Druck', 'senza pressione', 'sin presi\u00f3n'],
+        'Pressure': ['Pression', 'Druck', 'Pressione', 'Presi\u00f3n'],
+        'Reservoir': ['B\u00e2che', 'Beh\u00e4lter', 'Serbatoio', 'Dep\u00f3sito'],
+        'Engine pump': ['Pompe moteur', 'Triebwerkspumpe', 'Pompa motore', 'Bomba del motor'],
+        'Electric pump': ['Pompe \u00e9lectrique', 'Elektropumpe', 'Pompa elettrica', 'Bomba el\u00e9ctrica'],
+        'Line': ['Ligne', 'Leitung', 'Linea', 'L\u00ednea'],
+        'Electric pump switch': ['Commande pompe \u00e9lec.', 'Schalter Elektropumpe', 'Interr. pompa elettrica', 'Mando bomba el\u00e9ctrica'],
+        'Rudder': ['Direction', 'Seitenruder', 'Timone', 'Tim\u00f3n'],
+        'Powered': ['Aliment\u00e9e', 'Versorgt', 'Alimentato', 'Con fuerza'],
+        'Outboard and nacelle': ['Externe et nacelle', 'Au\u00dfen und Gondel', 'Esterno e gondola', 'Externo y g\u00f3ndola'],
+        'Inboard and nacelle': ['Interne et nacelle', 'Innen und Gondel', 'Interno e gondola', 'Interno y g\u00f3ndola'],
+        'Forward door': ['Porte avant', 'Vordere T\u00fcr', 'Porta anteriore', 'Puerta delantera'],
+        'In automatic, the electric pump starts when the pressure falls below 1,500 psi.': ['En automatique, la pompe \u00e9lectrique d\u00e9marre sous 1\u00a0500 psi.', 'Auf Automatik startet die Elektropumpe unter 1.500 psi.', 'In automatico la pompa elettrica parte sotto 1.500 psi.', 'En autom\u00e1tico, la bomba el\u00e9ctrica arranca por debajo de 1.500 psi.'],
+        'From engine to cabin': ['Du moteur \u00e0 la cabine', 'Vom Triebwerk zur Kabine', 'Dal motore alla cabina', 'Del motor a la cabina'],
+        'Pack 2': ['Climatisation 2', 'Klimaanlage 2', 'Condizionatore 2', 'Aire acond. 2'],
+        'Pack 1': ['Climatisation 1', 'Klimaanlage 1', 'Condizionatore 1', 'Aire acond. 1'],
+        'Crossbleed': ['Interconnexion', 'Querverbindung', 'Interconnessione', 'Interconexi\u00f3n'],
+        'Dump': ['D\u00e9compression', 'Ablassen', 'Scarico', 'Aliviando'],
+        'Cabin altitude': ['Altitude cabine', 'Kabinenh\u00f6he', 'Quota cabina', 'Altitud de cabina'],
+        'Cabin rate': ['Variom\u00e8tre cabine', 'Kabinensteigrate', 'Rateo cabina', 'R\u00e9gimen de cabina'],
+        'Pressure difference': ['Pression diff\u00e9rentielle', 'Differenzdruck', 'Pressione differenziale', 'Presi\u00f3n diferencial'],
+        'Control': ['Commande', 'Regelung', 'Controllo', 'Control'],
+        'Not enough air': ["Pas assez d'air", 'Zu wenig Luft', 'Aria insufficiente', 'Falta aire'],
+        'What is deicing now': ['Ce qui d\u00e9givre maintenant', 'Was gerade enteist', 'Che cosa sbrina ora', 'Qu\u00e9 se deshiela ahora'],
+        'Switches': ['Interrupteurs', 'Schalter', 'Interruttori', 'Interruptores'],
+        'Wing boots': ['Boudins des ailes', 'Fl\u00fcgelboots', 'Guaine alari', 'Botas de las alas'],
+        'Heavy': ['Fort', 'Stark', 'Forte', 'Fuerte'],
+        'Light': ['L\u00e9ger', 'Leicht', 'Leggero', 'Leve'],
+        'Propellers': ['H\u00e9lices', 'Propeller', 'Eliche', 'H\u00e9lices'],
+        'Cold': ['Froid', 'Kalt', 'Freddo', 'Fr\u00edo'],
+        'Left inlet': ['Entr\u00e9e gauche', 'Einlauf links', 'Presa sinistra', 'Entrada izq.'],
+        'Right inlet': ['Entr\u00e9e droite', 'Einlauf rechts', 'Presa destra', 'Entrada der.'],
+        'Windshields': ['Pare-brise', 'Frontscheiben', 'Parabrezza', 'Parabrisas'],
+        'Both': ['Les deux', 'Beide', 'Entrambi', 'Ambos'],
+        'Heated probes': ['Sondes chauff\u00e9es', 'Beheizte Sonden', 'Sonde riscaldate', 'Sondas calentadas'],
+        '{0} of 7': ['{0} sur 7', '{0} von 7', '{0} di 7', '{0} de 7'],
+        'Detector': ['D\u00e9tecteur', 'Detektor', 'Rivelatore', 'Detector'],
+        'Ice': ['Givre', 'Eis', 'Ghiaccio', 'Hielo'],
+        'No ice': ['Pas de givre', 'Kein Eis', 'Niente ghiaccio', 'Sin hielo'],
+        'Ice on the airframe': ['Givre sur la cellule', 'Eis an der Zelle', 'Ghiaccio sulla cellula', 'Hielo en la estructura'],
+        'Total temperature': ['Temp\u00e9rature totale', 'Gesamttemperatur', 'Temperatura totale', 'Temperatura total'],
+        'Green: on. Pink: inflating or heating now. Grey: off.': ['Vert\u00a0: en marche. Rose\u00a0: gonfle ou chauffe. Gris\u00a0: arr\u00eat.', 'Gr\u00fcn: an. Rosa: bl\u00e4st auf oder heizt gerade. Grau: aus.', 'Verde: acceso. Rosa: gonfia o scalda ora. Grigio: spento.', 'Verde: encendido. Rosa: inflando o calentando ahora. Gris: apagado.'],
+        'Down': ['Sorti', 'Unten', 'Gi\u00f9', 'Abajo'],
+        'Up': ['Rentr\u00e9', 'Oben', 'Su', 'Arriba'],
+        'Landing gear': ["Train d'atterrissage", 'Fahrwerk', 'Carrello', 'Tren de aterrizaje'],
+        'Nose': ['Avant', 'Bug', 'Muso', 'Morro'],
+        'Left': ['Gauche', 'Links', 'Sinistro', 'Izquierdo'],
+        'Right': ['Droit', 'Rechts', 'Destro', 'Derecho'],
+        'Brakes': ['Freins', 'Bremsen', 'Freni', 'Frenos'],
+        'Parking': ['Parc', 'Parken', 'Parcheggio', 'Estacionamiento'],
+        'Limits and anti-skid': ['Limites et antipatinage', 'Grenzen und Antiskid', 'Limiti e antiskid', 'L\u00edmites y antideslizante'],
+        'Outboard anti-skid': ['Antipatinage externe', 'Antiskid au\u00dfen', 'Antiskid esterno', 'Antideslizante externo'],
+        'Inboard anti-skid': ['Antipatinage interne', 'Antiskid innen', 'Antiskid interno', 'Antideslizante interno'],
+        'Highest speed, gear': ['Vitesse maxi, train', 'H\u00f6chstens, Fahrwerk', 'Massima con carrello', 'M\u00e1xima con tren'],
+        'Lever at {0}\u00b0': ['Levier \u00e0 {0}\u00b0', 'Hebel auf {0}\u00b0', 'Leva a {0}\u00b0', 'Palanca en {0}\u00b0'],
+        'Outboard': ['Externe', 'Au\u00dfen', 'Esterno', 'Externo'],
+        'Nacelle': ['Nacelle', 'Gondel', 'Gondola', 'G\u00f3ndola'],
+        'Inboard': ['Interne', 'Innen', 'Interno', 'Interno'],
+        'Trims': ['Compensateurs', 'Trimmung', 'Trim', 'Compensadores'],
+        'Elevator': ['Profondeur', 'H\u00f6henruder', 'Equilibratore', 'Profundidad'],
+        'down': ['piqu\u00e9', 'ab', 'gi\u00f9', 'picar'],
+        'up': ['cabr\u00e9', 'auf', 'su', 'subir'],
+        'Aileron': ['Aileron', 'Querruder', 'Alettone', 'Aler\u00f3n'],
+        'left': ['g.', 'links', 'sin.', 'izq.'],
+        'right': ['dr.', 'rechts', 'des.', 'der.'],
+        'State': ['\u00c9tat', 'Zustand', 'Stato', 'Estado'],
+        'Gust lock': ['Blocage gouvernes', 'B\u00f6ensicherung', 'Blocco raffica', 'Bloqueo de r\u00e1faga'],
+        'Locked': ['Verrouill\u00e9', 'Gesperrt', 'Bloccato', 'Bloqueado'],
+        'Free': ['Libre', 'Frei', 'Libero', 'Libre'],
+        'Autopilot': ['Pilote automatique', 'Autopilot', 'Autopilota', 'Piloto autom\u00e1tico'],
+        'Stall warning': ['Alarme d\u00e9crochage', '\u00dcberziehwarnung', 'Avviso di stallo', 'Aviso de p\u00e9rdida'],
+        'Both on': ['Les deux actives', 'Beide an', 'Entrambi attivi', 'Ambos activos'],
+        'Ailerons': ['Ailerons', 'Querruder', 'Alettoni', 'Alerones'],
+        'Disconnected': ['D\u00e9saccoupl\u00e9s', 'Getrennt', 'Separati', 'Separados'],
+        'Joined': ['Accoupl\u00e9s', 'Verbunden', 'Uniti', 'Unidos'],
+        'Elevators': ['Profondeurs', 'H\u00f6henruder', 'Equilibratori', 'Profundidad'],
+        'Systems': ['Syst\u00e8mes', 'Systeme', 'Sistemi', 'Sistemas'],
+        'Open the table': ['Ouvrir le tableau', 'Tabelle \u00f6ffnen', 'Apri la tabella', 'Abrir la tabla'],
+        'Needs attention': ['\u00c0 surveiller', 'Zu beachten', 'Da controllare', 'Requiere atenci\u00f3n'],
+        'Nothing in this system.': ['Rien dans ce syst\u00e8me.', 'Nichts in diesem System.', 'Niente in questo sistema.', 'Nada en este sistema.'],
+        'And {0} more.': ['Et {0} de plus.', 'Und {0} weitere.', 'E altri {0}.', 'Y {0} m\u00e1s.'],
+        'Normal with the engines stopped.': ['Normal, moteurs arr\u00eat\u00e9s.', 'Normal bei stehenden Triebwerken.', 'Normale a motori fermi.', 'Normal con los motores parados.'],
+        'Instrument ranges': ['Plages des instruments', 'Instrumentenbereiche', 'Campi degli strumenti', 'Rangos de los instrumentos'],
+        'The pointers show the aircraft now': ["Les index montrent l'avion maintenant", 'Die Zeiger zeigen das Flugzeug jetzt', "Gli indici mostrano l'aereo ora", 'Los \u00edndices muestran el avi\u00f3n ahora'],
+        'Highest': ['Maximales', 'H\u00f6chstwerte', 'Massime', 'M\u00e1ximas'],
+        'Gear': ['Train', 'Fahrwerk', 'Carrello', 'Tren'],
+        'Manoeuvre and climb': ['Man\u0153uvre et mont\u00e9e', 'Man\u00f6ver und Steigen', 'Manovra e salita', 'Maniobra y ascenso'],
+        'Climb, sea level to FL200': ['Mont\u00e9e, mer \u00e0 FL200', 'Steigen, Meer bis FL200', 'Salita, mare a FL200', 'Ascenso, hasta FL200'],
+        'Short and low leg': ['\u00c9tape courte et basse', 'Kurz und niedrig', 'Tratta corta e bassa', 'Tramo corto y bajo'],
+        'AP on one engine': ['PA sur un moteur', 'AP, ein Triebwerk', 'AP con un motore', 'AP con un motor'],
+        'min 120 kt': ['mini 120 kt', 'min. 120 kt', 'min 120 kt', 'm\u00edn. 120 kt'],
+        'Flight profiles': ['Profils de vol', 'Flugprofile', 'Profili di volo', 'Perfiles de vuelo'],
+        'Two engines': ['Deux moteurs', 'Zwei Triebwerke', 'Due motori', 'Dos motores'],
+        'One engine': ['Un moteur', 'Ein Triebwerk', 'Un motore', 'Un motor'],
+        'Flap 15, rotate to 7\u00b0, gear up climbing, flap 0 above V2 + 20': ['Volets 15, rotation \u00e0 7\u00b0, train rentr\u00e9 en mont\u00e9e, volets 0 au-dessus de V2 + 20', 'Klappen 15, auf 7\u00b0 rotieren, Fahrwerk im Steigen ein, Klappen 0 \u00fcber V2 + 20', 'Flap 15, ruota a 7\u00b0, carrello su in salita, flap 0 oltre V2 + 20', 'Flap 15, rotar a 7\u00b0, tren arriba al subir, flap 0 por encima de V2 + 20'],
+        'V2, 12\u00b0 at most, flap 0 at V2 + 20, climb at VFS, max continuous': ['V2, 12\u00b0 maxi, volets 0 \u00e0 V2 + 20, monter \u00e0 VFS, maxi continu', 'V2, h\u00f6chstens 12\u00b0, Klappen 0 bei V2 + 20, mit VFS steigen, max. Dauerleistung', 'V2, max 12\u00b0, flap 0 a V2 + 20, sali a VFS, max continua', 'V2, m\u00e1x. 12\u00b0, flap 0 a V2 + 20, subir a VFS, m\u00e1x. continua'],
+        'Hold and start': ['Attente et d\u00e9but', 'Warten und Beginn', 'Attesa e inizio', 'Espera e inicio'],
+        '160 kt, clean': ['160 kt, lisse', '160 kt, ohne Klappen', '160 kt, pulito', '160 kt, limpio'],
+        'Same': ['Pareil', 'Gleich', 'Uguale', 'Igual'],
+        'Intercept': ['Interception', 'Anschneiden', 'Intercettazione', 'Interceptaci\u00f3n'],
+        'Flap 15, 140 kt': ['Volets 15, 140 kt', 'Klappen 15, 140 kt', 'Flap 15, 140 kt', 'Flap 15, 140 kt'],
+        'Final descent': ['Descente finale', 'Endsinkflug', 'Discesa finale', 'Descenso final'],
+        'Gear and flap 25, 130 kt': ['Train et volets 25, 130 kt', 'Fahrwerk und Klappen 25, 130 kt', 'Carrello e flap 25, 130 kt', 'Tren y flap 25, 130 kt'],
+        'Gear and flap 25, the final setting': ['Train et volets 25, r\u00e9glage final', 'Fahrwerk und Klappen 25, Endstellung', 'Carrello e flap 25, gi\u00e0 definitivi', 'Tren y flap 25, ajuste final'],
+        'Final': ['Finale', 'Endanflug', 'Finale', 'Final'],
+        'Flap 45 or 25, VREF + wind': ['Volets 45 ou 25, VREF + vent', 'Klappen 45 oder 25, VREF + Wind', 'Flap 45 o 25, VREF + vento', 'Flap 45 o 25, VREF + viento'],
+        'Flap 25 VREF + wind': ['VREF volets 25 + vent', 'VREF Klappen 25 + Wind', 'VREF flap 25 + vento', 'VREF flap 25 + viento'],
+        'Circling': ['Man\u0153uvre \u00e0 vue', 'Platzrundenanflug', 'Circling', 'Circular'],
+        'Flap 15 and gear, 140 kt; flap 25 on final': ['Volets 15 et train, 140 kt\u00a0; volets 25 en finale', 'Klappen 15 und Fahrwerk, 140 kt; Klappen 25 im Endanflug', 'Flap 15 e carrello, 140 kt; flap 25 in finale', 'Flap 15 y tren, 140 kt; flap 25 en final'],
+        'Flap 25, 130 kt': ['Volets 25, 130 kt', 'Klappen 25, 130 kt', 'Flap 25, 130 kt', 'Flap 25, 130 kt'],
+        'Go-around': ['Remise de gaz', 'Durchstarten', 'Riattaccata', 'Motor y al aire'],
+        'Power, flap 15, gear up, flap 0 at V2 + 20': ['Puissance, volets 15, train rentr\u00e9, volets 0 \u00e0 V2 + 20', 'Leistung, Klappen 15, Fahrwerk ein, Klappen 0 bei V2 + 20', 'Potenza, flap 15, carrello su, flap 0 a V2 + 20', 'Potencia, flap 15, tren arriba, flap 0 a V2 + 20'],
+        'Climb at approach climb speed, then VFS': ["Monter \u00e0 la vitesse d'approche, puis VFS", 'Mit Anfluggeschwindigkeit steigen, dann VFS', 'Sali alla velocit\u00e0 di avvicinamento, poi VFS', 'Subir a la velocidad de aproximaci\u00f3n, luego VFS'],
+        'Landing runway, flap 45, metres': ["Piste d'atterrissage, volets 45, m\u00e8tres", 'Landestrecke, Klappen 45, Meter', 'Pista di atterraggio, flap 45, metri', 'Pista de aterrizaje, flap 45, metros'],
+        'Takeoff runway, flap 15, metres': ['Piste de d\u00e9collage, volets 15, m\u00e8tres', 'Startstrecke, Klappen 15, Meter', 'Pista di decollo, flap 15, metri', 'Pista de despegue, flap 15, metros'],
+        'Sea level': ['Mer', 'Meer', 'Mare', 'Mar'],
+        'Climb limited weight, flap 15': ['Masse limit\u00e9e par la mont\u00e9e, volets 15', 'Steigbegrenzte Masse, Klappen 15', 'Peso limitato dalla salita, flap 15', 'Peso limitado por ascenso, flap 15'],
+        'One engine, bleed off': ['Un moteur, sans pr\u00e9l\u00e8vement', 'Ein Triebwerk, ohne Zapfluft', 'Un motore, senza spillamento', 'Un motor, sin sangrado'],
+        'Structural limit': ['Limite de structure', 'Strukturgrenze', 'Limite strutturale', 'L\u00edmite estructural'],
+        'Your flight: {0}, {1} \u00b0C at {2} ft pressure altitude. Limit: {3}.': ["Votre vol\u00a0: {0}, {1} \u00b0C \u00e0 {2} ft d'altitude pression. Limite\u00a0: {3}.", 'Ihr Flug: {0}, {1} \u00b0C bei {2} ft Druckh\u00f6he. Grenze: {3}.', 'Il tuo volo: {0}, {1} \u00b0C a {2} ft di quota pressione. Limite: {3}.', 'Su vuelo: {0}, {1} \u00b0C a {2} ft de altitud de presi\u00f3n. L\u00edmite: {3}.'],
+        'Fuel taken to Weights': ['Carburant port\u00e9 dans Masses', 'Kraftstoff in Massen \u00fcbernommen', 'Carburante portato in Pesi', 'Combustible llevado a Pesos'],
+        'Payload and range, FL250': ['Charge et distance, FL250', 'Nutzlast und Reichweite, FL250', 'Carico e autonomia, FL250', 'Carga y alcance, FL250'],
+        'Long range': ['Long rayon', 'Langstrecke', 'Lungo raggio', 'Largo alcance'],
+        'Standard day, with reserves for an alternate at 100 NM and 45 minutes more.': ['Jour standard, avec r\u00e9serves pour un d\u00e9gagement \u00e0 100 NM et 45 minutes de plus.', 'Standardtag, mit Reserven f\u00fcr einen Ausweichplatz in 100 NM und 45 Minuten mehr.', 'Giorno standard, con riserve per un alternato a 100 NM e altri 45 minuti.', 'D\u00eda est\u00e1ndar, con reservas para un alternativo a 100 NM y 45 minutos m\u00e1s.'],
+        'How much fuel to take': ['Quantit\u00e9 de carburant', 'Wie viel tanken', 'Quanto carburante', 'Cu\u00e1nto combustible llevar'],
+        'Distance': ['Distance', 'Strecke', 'Distanza', 'Distancia'],
+        'Passengers and bags': ['Passagers et bagages', 'Passagiere und Gep\u00e4ck', 'Passeggeri e bagagli', 'Pasajeros y equipaje'],
+        'Use my flight': ['Prendre mon vol', 'Meinen Flug nehmen', 'Usa il mio volo', 'Usar mi vuelo'],
+        'at takeoff, reserves included': ['au d\u00e9collage, r\u00e9serves comprises', 'beim Start, mit Reserven', 'al decollo, riserve incluse', 'al despegue, con reservas'],
+        'Too far with this load': ['Trop loin avec cette charge', 'Zu weit mit dieser Last', 'Troppo lontano con questo carico', 'Demasiado lejos con esta carga'],
+        'Reach with this load': ['Distance avec cette charge', 'Reichweite mit dieser Last', 'Autonomia con questo carico', 'Alcance con esta carga'],
+        'At long range speed': ['En long rayon', 'Bei Langstrecke', 'A lungo raggio', 'En largo alcance'],
+        'Take it to Weights': ['Porter dans Masses', 'In Massen \u00fcbernehmen', 'Porta in Pesi', 'Llevar a Pesos'],
+        'Nose wheel': ['Roue avant', 'Bugrad', 'Ruota anteriore', 'Rueda de morro'],
+        'Outer gear': ['Train ext\u00e9rieur', '\u00c4u\u00dferes Fahrwerk', 'Carrello esterno', 'Tren exterior'],
+        'Inner gear': ['Train int\u00e9rieur', 'Inneres Fahrwerk', 'Carrello interno', 'Tren interior'],
+        'Outer wing tip': ["Bout d'aile ext\u00e9rieur", '\u00c4u\u00dfere Fl\u00fcgelspitze', 'Estremit\u00e0 alare esterna', 'Punta de ala exterior'],
+        'Inner wing tip': ["Bout d'aile int\u00e9rieur", 'Innere Fl\u00fcgelspitze', 'Estremit\u00e0 alare interna', 'Punta de ala interior'],
+        'Tail': ['Queue', 'Heck', 'Coda', 'Cola'],
+        'Turning on the ground': ['Virage au sol', 'Drehen am Boden', 'Virata a terra', 'Giro en tierra'],
+        'Pink: wing tip': ["Rose\u00a0: bout d'aile", 'Rosa: Fl\u00fcgelspitze', 'Rosa: estremit\u00e0 alare', 'Rosa: punta de ala'],
+        'Grey: tail': ['Gris\u00a0: queue', 'Grau: Heck', 'Grigio: coda', 'Gris: cola'],
+        'Blue: nose wheel': ['Bleu\u00a0: roue avant', 'Blau: Bugrad', 'Blu: ruota anteriore', 'Azul: rueda de morro'],
+        'Radii in metres': ['Rayons en m\u00e8tres', 'Radien in Metern', 'Raggi in metri', 'Radios en metros'],
+        'Nose wheel angle': ['Angle de la roue avant', 'Winkel des Bugrads', 'Angolo ruota anteriore', '\u00c1ngulo de la rueda de morro'],
+        'Pavement for a 180\u00b0 turn': ['Largeur pour un 180\u00b0', 'Breite f\u00fcr 180\u00b0', 'Larghezza per 180\u00b0', 'Ancho para girar 180\u00b0'],
+        'Length, span': ['Longueur, envergure', 'L\u00e4nge, Spannweite', 'Lunghezza, apertura', 'Largo, envergadura'],
+        'Height': ['Hauteur', 'H\u00f6he', 'Altezza', 'Altura'],
+        'Tiller and pedals': ['Volant et palonnier', 'Handrad und Pedale', 'Volantino e pedali', 'Volante y pedales'],
+        'What goes with each bus': ['Ce que porte chaque barre', 'Was an jeder Schiene h\u00e4ngt', 'Che cosa dipende da ogni barra', 'Qu\u00e9 depende de cada barra'],
+        'powered': ['aliment\u00e9e', 'versorgt', 'alimentata', 'con energ\u00eda'],
+        'dead': ['coup\u00e9e', 'tot', 'spenta', 'sin energ\u00eda'],
+        'Sources': ['Sources', 'Quellen', 'Fonti', 'Fuentes'],
+        'Main generator': ['G\u00e9n\u00e9ratrice principale', 'Hauptgenerator', 'Generatore principale', 'Generador principal'],
+        'above FL270': ['au-dessus du FL270', '\u00fcber FL270', 'sopra FL270', 'sobre FL270'],
+        'Auxiliary generator': ['G\u00e9n\u00e9ratrice auxiliaire', 'Hilfsgenerator', 'Generatore ausiliario', 'Generador auxiliar'],
+        'above FL180': ['au-dessus du FL180', '\u00fcber FL180', 'sopra FL180', 'sobre FL180'],
+        'On battery alone': ['Sur batterie seule', 'Nur auf Batterie', 'Solo a batteria', 'Solo con bater\u00eda'],
+        'Capacity': ['Capacit\u00e9', 'Kapazit\u00e4t', 'Capacit\u00e0', 'Capacidad'],
+        'Standby horizon': ['Horizon de secours', 'Notlagenhorizont', 'Orizzonte di riserva', 'Horizonte de reserva'],
+        'below 19 V, 30 min': ['sous 19 V, 30 min', 'unter 19 V, 30 min', 'sotto 19 V, 30 min', 'bajo 19 V, 30 min'],
+        'green to 60, red 70 to 85 \u00b0C': ["vert jusqu'\u00e0 60, rouge 70 \u00e0 85 \u00b0C", 'gr\u00fcn bis 60, rot 70 bis 85 \u00b0C', 'verde fino a 60, rosso da 70 a 85 \u00b0C', 'verde hasta 60, rojo de 70 a 85 \u00b0C'],
+        'Lowest cabin possible': ['Cabine la plus basse possible', 'Niedrigste m\u00f6gliche Kabinenh\u00f6he', 'Cabina pi\u00f9 bassa possibile', 'Cabina m\u00e1s baja posible'],
+        'Alarm, 10,000 ft': ['Alarme, 10\u00a0000 ft', 'Alarm, 10.000 ft', 'Allarme, 10.000 ft', 'Alarma, 10.000 ft'],
+        'At 7.0 psi difference. Up to about FL170 the cabin can stay at sea level.': ['Avec 7,0 psi de diff\u00e9rence. Jusque vers FL170, la cabine peut rester au niveau de la mer.', 'Bei 7,0 psi Differenz. Bis etwa FL170 kann die Kabine auf Meeresh\u00f6he bleiben.', 'Con 7,0 psi di differenza. Fin verso FL170 la cabina pu\u00f2 restare a livello del mare.', 'Con 7,0 psi de diferencia. Hasta cerca de FL170 la cabina puede quedar a nivel del mar.'],
+        'Work it out': ['Calculer', 'Berechnen', 'Calcola', 'Calcular'],
+        'Flight level': ['Niveau de vol', 'Flugfl\u00e4che', 'Livello di volo', 'Nivel de vuelo'],
+        'Normal difference': ['Diff\u00e9rence normale', 'Normale Differenz', 'Differenza normale', 'Diferencia normal'],
+        'Highest difference': ['Diff\u00e9rence maximale', 'H\u00f6chste Differenz', 'Differenza massima', 'Diferencia m\u00e1xima'],
+        'Normal cabin climb': ['Mont\u00e9e cabine normale', 'Normales Kabinensteigen', 'Salita cabina normale', 'Ascenso normal de cabina'],
+        'Normal descent': ['Descente normale', 'Normales Sinken', 'Discesa normale', 'Descenso normal'],
+        'Unpressurised': ['Sans pressurisation', 'Ohne Druckkabine', 'Non pressurizzato', 'Sin presurizaci\u00f3n'],
+        'to 10,000 ft': ["jusqu'\u00e0 10\u00a0000 ft", 'bis 10.000 ft', 'fino a 10.000 ft', 'hasta 10.000 ft'],
+        'Limiter': ['Limiteur', 'Begrenzer', 'Limitatore', 'Limitador'],
+        'about 13,000 ft': ['environ 13\u00a0000 ft', 'etwa 13.000 ft', 'circa 13.000 ft', 'unos 13.000 ft'],
+        'Cabin now': ['Cabine maintenant', 'Kabine jetzt', 'Cabina ora', 'Cabina ahora'],
+        'When to use it': ["Quand s'en servir", 'Wann einschalten', 'Quando usarlo', 'Cu\u00e1ndo usarlo'],
+        'Visible moisture and +10 \u00b0C or colder.': ['Humidit\u00e9 visible et +10 \u00b0C ou moins.', 'Sichtbare Feuchtigkeit und +10 \u00b0C oder k\u00e4lter.', 'Umidit\u00e0 visibile e +10 \u00b0C o meno.', 'Humedad visible y +10 \u00b0C o menos.'],
+        'Now: {0} \u00b0C and moisture. Use it.': ['Maintenant\u00a0: {0} \u00b0C et humidit\u00e9. Allumez.', 'Jetzt: {0} \u00b0C und Feuchtigkeit. Einschalten.', 'Ora: {0} \u00b0C e umidit\u00e0. Accendi.', 'Ahora: {0} \u00b0C con humedad. \u00daselo.'],
+        'Speeds in ice': ['Vitesses avec givre', 'Geschwindigkeiten bei Eis', 'Velocit\u00e0 con ghiaccio', 'Velocidades con hielo'],
+        'Lowest': ['Minimale', 'Minimum', 'Minima', 'M\u00ednima'],
+        'Autopilot back on': ['Remettre le pilote auto', 'Autopilot wieder an', "Reinserire l'autopilota", 'Reconectar el piloto auto'],
+        'above 170 kt': ['au-dessus de 170 kt', '\u00fcber 170 kt', 'sopra 170 kt', 'sobre 170 kt'],
+        'Low speed alarm': ['Alarme basse vitesse', 'Warnung zu langsam', 'Allarme bassa velocit\u00e0', 'Alarma de baja velocidad'],
+        'below 160 kt': ['sous 160 kt', 'unter 160 kt', 'sotto 160 kt', 'bajo 160 kt'],
+        'When': ['Quand', 'Wann', 'Quando', 'Cu\u00e1ndo'],
+        'Cycle and minimums': ['Cycle et minimums', 'Zyklus und Minimum', 'Ciclo e minimi', 'Ciclo y m\u00ednimos'],
+        'Engine inlets': ["Entr\u00e9es d'air", 'Triebwerkseinl\u00e4ufe', "Prese d'aria", 'Entradas de aire'],
+        'In any icing conditions': ['Dans toute condition givrante', 'Bei jeder Vereisungsgefahr', 'In ogni condizione di ghiaccio', 'En toda condici\u00f3n de hielo'],
+        '3 minute cycle': ['Cycle de 3 minutes', '3-Minuten-Zyklus', 'Ciclo di 3 minuti', 'Ciclo de 3 minutos'],
+        'Leading edges': ["Bords d'attaque", 'Vorderkanten', "Bordi d'attacco", 'Bordes de ataque'],
+        'At the first sign; after takeoff, wait for VFS': ['Au premier signe\u00a0; apr\u00e8s le d\u00e9collage, attendre VFS', 'Beim ersten Anzeichen; nach dem Start VFS abwarten', 'Ai primi segni; dopo il decollo, attendi VFS', 'A la primera se\u00f1al; tras el despegue, espere a VFS'],
+        '6 s each, every 60 s; at least NH 80 % and Np 85 %': ['6 s chacun, toutes les 60 s\u00a0; NH 80 % et Np 85 % au moins', 'Je 6 s, alle 60 s; mindestens NH 80 % und Np 85 %', '6 s ciascuno, ogni 60 s; almeno NH 80 % e Np 85 %', '6 s cada uno, cada 60 s; m\u00ednimo NH 80 % y Np 85 %'],
+        'Propellers, NORM': ['H\u00e9lices, NORM', 'Propeller, NORM', 'Eliche, NORM', 'H\u00e9lices, NORM'],
+        'Above -10 \u00b0C': ['Au-dessus de -10 \u00b0C', '\u00dcber -10 \u00b0C', 'Sopra -10 \u00b0C', 'Por encima de -10 \u00b0C'],
+        '10 s every 60 s': ['10 s toutes les 60 s', '10 s alle 60 s', '10 s ogni 60 s', '10 s cada 60 s'],
+        'Propellers, COLD': ['H\u00e9lices, COLD', 'Propeller, COLD', 'Eliche, COLD', 'H\u00e9lices, COLD'],
+        'Below -10 \u00b0C': ['Sous -10 \u00b0C', 'Unter -10 \u00b0C', 'Sotto -10 \u00b0C', 'Por debajo de -10 \u00b0C'],
+        '20 s every 60 s': ['20 s toutes les 60 s', '20 s alle 60 s', '20 s ogni 60 s', '20 s cada 60 s'],
+        'Windshield': ['Pare-brise', 'Frontscheibe', 'Parabrezza', 'Parabrisas'],
+        'Below 10 \u00b0C': ['Sous 10 \u00b0C', 'Unter 10 \u00b0C', 'Sotto 10 \u00b0C', 'Por debajo de 10 \u00b0C'],
+        'Off at 10 \u00b0C and above': ['Couper \u00e0 10 \u00b0C et plus', 'Ab 10 \u00b0C aus', 'Spegni da 10 \u00b0C in su', 'Apagar a 10 \u00b0C o m\u00e1s'],
+        'Lights ICE CONDITION': ['Allume ICE CONDITION', 'Leuchte ICE CONDITION geht an', 'Accende ICE CONDITION', 'Enciende ICE CONDITION'],
+        '60 s signal': ['Signal de 60 s', '60-s-Signal', 'Segnale di 60 s', 'Se\u00f1al de 60 s'],
+        'Severe ice: freezing rain or large drops, ice on the side window or behind the boots. Leave the area, take the autopilot off while holding the wheel, and do not extend the flaps.': ['Givre s\u00e9v\u00e8re\u00a0: pluie vergla\u00e7ante ou grosses gouttes, givre sur la vitre lat\u00e9rale ou derri\u00e8re les boudins. Quittez la zone, d\u00e9branchez le pilote automatique en tenant le volant, et ne sortez pas les volets.', 'Schwere Vereisung: gefrierender Regen oder gro\u00dfe Tropfen, Eis am Seitenfenster oder hinter den Boots. Gebiet verlassen, Autopilot bei festgehaltenem Steuerhorn abschalten und keine Klappen ausfahren.', "Ghiaccio severo: pioggia gelata o gocce grandi, ghiaccio sul finestrino laterale o dietro le guaine. Lascia la zona, stacca l'autopilota tenendo il volantino e non estendere i flap.", 'Hielo severo: lluvia helada o gotas grandes, hielo en la ventana lateral o detr\u00e1s de las botas. Salga de la zona, desconecte el piloto autom\u00e1tico sujetando el mando y no extienda los flaps.'],
+        'Service points': ['Points de service', 'Servicepunkte', 'Punti di servizio', 'Puntos de servicio'],
+        'Measured from the nose': ['Mesur\u00e9 depuis le nez', 'Ab der Nase gemessen', 'Misurati dal muso', 'Medidos desde el morro'],
+        'Aft': ['Arri\u00e8re', 'Hinten', 'Dietro', 'Atr\u00e1s'],
+        'Side': ['C\u00f4t\u00e9', 'Seite', 'Lato', 'Lado'],
+        'L': ['g.', 'li.', 'sin.', 'izq.'],
+        'R': ['dr.', 're.', 'des.', 'der.'],
+        'Time on the stand: {0} min': ['Temps au poste\u00a0: {0} min', 'Zeit auf Position: {0} min', 'Tempo al parcheggio: {0} min', 'Tiempo en el puesto: {0} min'],
+        'Turnaround': ['Rotation', 'Umkehr', 'Fine tratta', 'Fin de l\u00ednea'],
+        'Stop on the way': ['Escale', 'Zwischenstopp', 'Scalo', 'Escala'],
+        'Fuel in each wing, litres': ['Carburant par aile, litres', 'Kraftstoff je Fl\u00fcgel, Liter', 'Carburante per ala, litri', 'Combustible por ala, litros'],
+        'Reading': ['Lecture', 'Ablesung', 'Lettura', 'Lectura'],
+        'Stick {0}': ['Jauge {0}', 'Stab {0}', 'Asta {0}', 'Varilla {0}'],
+        'Begin with stick 4, at the tip, and move inboard to the first one that does not read zero. Aircraft level.': ["Commencez par la jauge 4, en bout d'aile, et allez vers l'emplanture jusqu'\u00e0 la premi\u00e8re qui n'indique pas z\u00e9ro. Avion \u00e0 plat.", 'Mit Stab 4 an der Spitze beginnen und nach innen gehen bis zum ersten, der nicht null zeigt. Flugzeug waagerecht.', "Comincia dall'asta 4, all'estremit\u00e0, e vai verso l'interno fino alla prima che non segna zero. Aereo livellato.", 'Empiece por la varilla 4, en la punta, y vaya hacia dentro hasta la primera que no marque cero. Avi\u00f3n nivelado.'],
+        'Convert the reading': ['Convertir la lecture', 'Ablesung umrechnen', 'Converti la lettura', 'Convertir la lectura'],
+        'Stick, root to tip': ["Jauge, de l'emplanture au bout", 'Stab, Wurzel bis Spitze', 'Asta, dalla radice alla punta', 'Varilla, de la ra\u00edz a la punta'],
+        'Stick reading': ['Lecture de la jauge', 'Stabablesung', "Lettura dell'asta", 'Lectura de la varilla'],
+        'in this wing, {0} litres': ['dans cette aile, {0} litres', 'in diesem Fl\u00fcgel, {0} Liter', "in quest'ala, {0} litri", 'en esta ala, {0} litros'],
+        'Both, if the same': ['Les deux, si \u00e9gales', 'Beide, wenn gleich', 'Entrambe, se uguali', 'Ambas, si son iguales'],
+        'The aircraft shows': ["L'avion indique", 'Das Flugzeug zeigt', "L'aereo indica", 'El avi\u00f3n indica'],
+        'One tank full': ['Un r\u00e9servoir plein', 'Ein Tank voll', 'Un serbatoio pieno', 'Un tanque lleno'],
+        'Stick 3 of each wing works on the aircraft: click it from outside.': ["La jauge 3 de chaque aile marche sur l'avion\u00a0: cliquez dessus de l'ext\u00e9rieur.", 'Stab 3 an jedem Fl\u00fcgel funktioniert am Flugzeug: von au\u00dfen anklicken.', "L'asta 3 di ogni ala funziona sull'aereo: cliccala dall'esterno.", 'La varilla 3 de cada ala funciona en el avi\u00f3n: haga clic en ella desde fuera.'],
+        'Engine start': ['D\u00e9marrage moteur', 'Triebwerksstart', 'Avviamento motore', 'Arranque del motor'],
+        'External power, 28 V': ['Groupe de parc, 28 V', 'Bodenstrom, 28 V', 'Alimentazione esterna, 28 V', 'Planta externa, 28 V'],
+        '1,600 A peak': ['1\u00a0600 A de pointe', '1.600 A Spitze', '1.600 A di picco', '1.600 A de pico'],
+        'Load before the start': ['Charge avant d\u00e9marrage', 'Last vor dem Start', "Carico prima dell'avvio", 'Carga antes del arranque'],
+        'to 150 A': ["jusqu'\u00e0 150 A", 'bis 150 A', 'fino a 150 A', 'hasta 150 A'],
+        'Usual bus drop': ['Chute normale de la barre', '\u00dcblicher Spannungsabfall', 'Calo normale della barra', 'Ca\u00edda normal de la barra'],
+        'to 12 V': ["jusqu'\u00e0 12 V", 'bis 12 V', 'fino a 12 V', 'hasta 12 V'],
+        'Oil to unfeather': ['Huile pour d\u00e9virer', '\u00d6l zum Entsegeln', 'Olio per uscire da bandiera', 'Aceite para salir de bandera'],
+        '0 \u00b0C or more': ['0 \u00b0C ou plus', '0 \u00b0C oder mehr', '0 \u00b0C o pi\u00f9', '0 \u00b0C o m\u00e1s'],
+        '3 min before bleed': ['3 min avant pr\u00e9l\u00e8vement', '3 min vor Zapfluft', '3 min prima dello spillamento', '3 min antes del sangrado'],
+        'Abort the start if': ['Interrompre si', 'Start abbrechen, wenn', "Interrompi l'avvio se", 'Aborte el arranque si'],
+        'T6 does not rise within 10 s of fuel on': ['T6 ne monte pas dans les 10 s apr\u00e8s le carburant', 'T6 binnen 10 s nach Kraftstoff nicht steigt', 'T6 non sale entro 10 s dal carburante', 'T6 no sube en 10 s tras abrir el combustible'],
+        'T6 rises too fast or goes over its limit': ['T6 monte trop vite ou d\u00e9passe sa limite', 'T6 zu schnell steigt oder die Grenze \u00fcberschreitet', 'T6 sale troppo in fretta o supera il limite', 'T6 sube demasiado r\u00e1pido o pasa su l\u00edmite'],
+        'There is no oil pressure at 45 % NH': ["Pas de pression d'huile \u00e0 45 % de NH", 'bei 45 % NH kein \u00d6ldruck da ist', "Non c'\u00e8 pressione olio al 45 % di NH", 'No hay presi\u00f3n de aceite al 45 % de NH'],
+        'The ignition light stays off, or on after 50 %': ["Le voyant d'allumage reste \u00e9teint, ou allum\u00e9 apr\u00e8s 50 %", 'die Z\u00fcndleuchte aus bleibt oder nach 50 % an ist', 'La luce di accensione resta spenta, o accesa oltre il 50 %', 'La luz de encendido no se enciende, o sigue tras el 50 %'],
+        'Oxygen, at 21 \u00b0C': ['Oxyg\u00e8ne, \u00e0 21 \u00b0C', 'Sauerstoff, bei 21 \u00b0C', 'Ossigeno, a 21 \u00b0C', 'Ox\u00edgeno, a 21 \u00b0C'],
+        'Least for 2 crew': ['Mini pour 2 pilotes', 'Minimum f\u00fcr 2 Piloten', 'Minimo per 2 piloti', 'M\u00ednimo para 2 tripulantes'],
+        'With an observer': ['Avec un observateur', 'Mit Beobachter', 'Con un osservatore', 'Con observador'],
+        'Full bottle': ['Bouteille pleine', 'Volle Flasche', 'Bombola piena', 'Botella llena'],
+        'Tyres, at 21 \u00b0C': ['Pneus, \u00e0 21 \u00b0C', 'Reifen, bei 21 \u00b0C', 'Pneumatici, a 21 \u00b0C', 'Neum\u00e1ticos, a 21 \u00b0C'],
+        'Main': ['Principal', 'Hauptr\u00e4der', 'Principali', 'Principales'],
+        'Brakes and steering': ['Freins et direction', 'Bremsen und Lenkung', 'Freni e sterzo', 'Frenos y direcci\u00f3n'],
+        'Anti-skid': ['Antipatinage', 'Antiskid', 'Antiskid', 'Antideslizante'],
+        'above 22 kt': ['au-dessus de 22 kt', '\u00fcber 22 kt', 'sopra 22 kt', 'sobre 22 kt'],
+        'Steering': ['Direction', 'Lenkung', 'Sterzo', 'Direcci\u00f3n'],
+        '50\u00b0 tiller, 7\u00b0 pedals': ['50\u00b0 volant, 7\u00b0 palonnier', '50\u00b0 Handrad, 7\u00b0 Pedale', '50\u00b0 volantino, 7\u00b0 pedali', '50\u00b0 volante, 7\u00b0 pedales'],
+        'Rear hold': ['Soute arri\u00e8re', 'Hinterer Frachtraum', 'Stiva posteriore', 'Bodega trasera'],
+        'in its aft part': ['partie arri\u00e8re', 'im hinteren Teil', 'nella parte posteriore', 'en su parte trasera'],
+        'Each overhead bin': ['Chaque coffre \u00e0 bagages', 'Jedes Gep\u00e4ckfach', 'Ogni cappelliera', 'Cada compartimento superior'],
+        'Autofeather arms': ['Autofeather', 'Autofeather scharf', 'Autofeather si arma', 'Autofeather se arma'],
+        'torque above 62 %': ['couple au-dessus de 62 %', 'Torque \u00fcber 62 %', 'coppia oltre il 62 %', 'torque sobre 62 %'],
+        'Fuel#Abastecer': ['Remplir', 'Tanken', 'Rifornisci', 'Repostar'],
+        'Takeoff weight#Decolagem': ['D\u00e9collage', 'Startmasse', 'Decollo', 'Despegue'],
+        'Takeoff weight': ['Masse au d\u00e9collage', 'Startmasse', 'Peso di decollo', 'Peso de despegue'],
+        'Open#Abrir': ['Ouvrir', '\u00d6ffnen', 'Apri', 'Abrir'],
+        'Open': ['Ouverte', 'Offen', 'Aperta', 'Abierta'],
+        'On#Ligado': ['Marche', 'An', 'Acceso', 'Encendido'],
+        'On': ['Marche', 'An', 'Accesa', 'Encendida'],
+        'Off#Solto': ['Desserr\u00e9', 'Gel\u00f6st', 'Rilasciato', 'Suelto'],
+        'Off#Desligado': ['Arr\u00eat', 'Aus', 'Spento', 'Apagado'],
+        'Off': ['Arr\u00eat', 'Aus', 'Spenta', 'Apagada'],
+        'Normal#Normais': ['Normales', 'Normal', 'Normali', 'Normales'],
+        'Normal': ['Normal', 'Normal', 'Normale', 'Normal'],
+        'Climb#Pela subida': ['Mont\u00e9e', 'Steigen', 'Salita', 'Por ascenso'],
+        'Climb': ['Mont\u00e9e', 'Steigflug', 'Salita', 'Ascenso'],
+        'Automatic': ['Automatique', 'Automatik', 'Automatico', 'Autom\u00e1tico'],
+        'No power#Sem for\u00e7a': ['Sans \u00e9nergie', 'Ohne Kraft', 'Senza potenza', 'Sin fuerza'],
+        'The FMC already holds a route, {0} to {1}. The new one replaces it.': ['Le FMC a d\u00e9j\u00e0 une route, {0} \u00e0 {1}. La nouvelle la remplace.', 'Das FMC hat schon eine Route, {0} nach {1}. Die neue ersetzt sie.', "L'FMC ha gi\u00e0 una rotta, {0} - {1}. La nuova la sostituisce.", 'El FMC ya tiene una ruta, {0} a {1}. La nueva la reemplaza.'],
+        'The FMC already holds a route. The new one replaces it.': ['Le FMC a d\u00e9j\u00e0 une route. La nouvelle la remplace.', 'Das FMC hat schon eine Route. Die neue ersetzt sie.', "L'FMC ha gi\u00e0 una rotta. La nuova la sostituisce.", 'El FMC ya tiene una ruta. La nueva la reemplaza.'],
+        'On {0}: {1} kt headwind and {2} kt across.': ['Sur la {0}\u00a0: {1} kt de face et {2} kt de travers.', 'Auf {0}: {1} kt Gegenwind und {2} kt Seitenwind.', 'Sulla {0}: {1} kt frontali e {2} kt al traverso.', 'En la {0}: {1} kt de cara y {2} kt cruzados.'],
+        'On {0}: {1} kt tailwind and {2} kt across.': ['Sur la {0}\u00a0: {1} kt arri\u00e8re et {2} kt de travers.', 'Auf {0}: {1} kt R\u00fcckenwind und {2} kt Seitenwind.', 'Sulla {0}: {1} kt in coda e {2} kt al traverso.', 'En la {0}: {1} kt de cola y {2} kt cruzados.'],
+        'Wind: {0} kt head, {1} kt across.': ['Vent\u00a0: {0} kt de face, {1} kt de travers.', 'Wind: {0} kt vorn, {1} kt seitlich.', 'Vento: {0} kt frontali, {1} kt al traverso.', 'Viento: {0} kt de cara, {1} kt cruzados.'],
+        'Wind: {0} kt tail, {1} kt across.': ['Vent\u00a0: {0} kt arri\u00e8re, {1} kt de travers.', 'Wind: {0} kt hinten, {1} kt seitlich.', 'Vento: {0} kt in coda, {1} kt al traverso.', 'Viento: {0} kt de cola, {1} kt cruzados.'],
+        'Dry, level runway, no wind, standard temperature (today is {0} \u00b0C off). There is no reliable figure for a wet one.': ['Piste s\u00e8che et plate, sans vent, temp\u00e9rature standard (\u00e9cart du jour\u00a0: {0} \u00b0C). Pas de chiffre fiable pour une piste mouill\u00e9e.', 'Trockene, ebene Piste, kein Wind, Standardtemperatur (heute {0} \u00b0C Abweichung). F\u00fcr nasse Pisten gibt es keine verl\u00e4ssliche Zahl.', "Pista asciutta e piana, senza vento, temperatura standard (oggi {0} \u00b0C di scarto). Per la bagnata non c'\u00e8 un numero affidabile.", 'Pista seca y plana, sin viento, temperatura est\u00e1ndar (hoy hay {0} \u00b0C de diferencia). Para mojada no hay dato fiable.'],
+        'Dry, level runway, no wind, standard temperature. There is no reliable figure for a wet one.': ['Piste s\u00e8che et plate, sans vent, temp\u00e9rature standard. Pas de chiffre fiable pour une piste mouill\u00e9e.', 'Trockene, ebene Piste, kein Wind, Standardtemperatur. F\u00fcr nasse Pisten gibt es keine verl\u00e4ssliche Zahl.', "Pista asciutta e piana, senza vento, temperatura standard. Per la bagnata non c'\u00e8 un numero affidabile.", 'Pista seca y plana, sin viento, temperatura est\u00e1ndar. Para mojada no hay dato fiable.'],
+        'Closed': ['Ferm\u00e9e', 'Zu', 'Chiusa', 'Cerrada'],
+        'Stopped': ['Arr\u00eat\u00e9e', 'Steht', 'Fermo', 'Parado'],
+        'Lever down': ['Levier en bas', 'Hebel unten', 'Leva gi\u00f9', 'Palanca abajo'],
+        'Lever up': ['Levier en haut', 'Hebel oben', 'Leva su', 'Palanca arriba'],
+        'Lever at {0}\u00b0, {1} kt at most': ['Levier \u00e0 {0}\u00b0, {1} kt maxi', 'Hebel auf {0}\u00b0, h\u00f6chstens {1} kt', 'Leva a {0}\u00b0, max {1} kt', 'Palanca en {0}\u00b0, m\u00e1x. {1} kt'],
+        'Dry, level runway, no wind, standard temperature.': ['Piste s\u00e8che et plate, sans vent, temp\u00e9rature standard.', 'Trockene, ebene Piste, kein Wind, Standardtemperatur.', 'Pista asciutta e piana, senza vento, temperatura standard.', 'Pista seca y plana, sin viento, temperatura est\u00e1ndar.'],
+        'Dry, level runway, no wind, bleed off.': ['Piste s\u00e8che et plate, sans vent, sans pr\u00e9l\u00e8vement.', 'Trockene, ebene Piste, kein Wind, ohne Zapfluft.', 'Pista asciutta e piana, senza vento, senza spillamento.', 'Pista seca y plana, sin viento, sin sangrado.'],
+        'Your flight, {0}: {1}.': ['Votre vol, {0}\u00a0: {1}.', 'Ihr Flug, {0}: {1}.', 'Il tuo volo, {0}: {1}.', 'Su vuelo, {0}: {1}.'],
+        'Your flight, {0}: {1} m.': ['Votre vol, {0}\u00a0: {1} m.', 'Ihr Flug, {0}: {1} m.', 'Il tuo volo, {0}: {1} m.', 'Su vuelo, {0}: {1} m.'],
+        'Now: {0} \u00b0C.': ['Maintenant\u00a0: {0} \u00b0C.', 'Jetzt: {0} \u00b0C.', 'Ora: {0} \u00b0C.', 'Ahora: {0} \u00b0C.'],
+        'Now: {0} \u00b0C, dry air.': ['Maintenant\u00a0: {0} \u00b0C, air sec.', 'Jetzt: {0} \u00b0C, trockene Luft.', 'Ora: {0} \u00b0C, aria secca.', 'Ahora: {0} \u00b0C, aire seco.'],
+        'Now': ['Accueil', 'Jetzt', 'Ora', 'Ahora'],
+        'Charts': ['Cartes', 'Karten', 'Carte', 'Cartas'],
+        'Perform.': ['Perfo.', 'Leistung', 'Prestaz.', 'Rendim.'],
+        'Weights': ['Masses', 'Massen', 'Pesi', 'Pesos'],
+        'Lists': ['Listes', 'Listen', 'Liste', 'Listas'],
+        'Tables': ['Tableaux', 'Tabellen', 'Tabelle', 'Tablas'],
+        'Setup': ['R\u00e9glages', 'Einstell.', 'Impost.', 'Ajustes'],
+        'Prepare': ['Pr\u00e9parer', 'Planen', 'Prepara', 'Preparar'],
+        'Leave': ['Partir', 'Abrollen', 'Parti', 'Salir'],
+        'Fly': ['Voler', 'Fliegen', 'Vola', 'Volar'],
+        'Descend': ['Descendre', 'Sinken', 'Scendi', 'Bajar'],
+        'Arrive': ['Arriver', 'Ankommen', 'Arriva', 'Llegar'],
+        'Torque': ['Couple', 'Torque', 'Coppia', 'Torque'],
+        'T6': ['T6', 'T6', 'T6', 'T6'],
+        'NH and NL': ['NH et NL', 'NH und NL', 'NH e NL', 'NH y NL'],
+        'Np, propeller': ['Np, h\u00e9lice', 'Np, Propeller', 'Np, elica', 'Np, h\u00e9lice'],
+        '100 % = 1,300 rpm': ['100 % = 1\u00a0300 tr/min', '100 % = 1.300 U/min', '100 % = 1.300 giri/min', '100 % = 1.300 rpm'],
+        'Oil pressure': ["Pression d'huile", '\u00d6ldruck', 'Pressione olio', 'Presi\u00f3n de aceite'],
+        'Oil temperature': ["Temp\u00e9rature d'huile", '\u00d6ltemperatur', 'Temperatura olio', 'Temperatura de aceite'],
+        'Hydraulics': ['Hydraulique', 'Hydraulik', 'Idraulico', 'Hidr\u00e1ulico'],
+        'APU speed': ['APU, r\u00e9gime', 'APU, Drehzahl', 'APU, giri', 'APU, r\u00e9gimen'],
+        'APU EGT': ['APU, EGT', 'APU, EGT', 'APU, EGT', 'APU, EGT'],
+        'External power': ['Groupe de parc', 'Bodenstrom', 'Alimentazione esterna', 'Planta externa'],
+        '28 V, 300 to 1,500 A': ['28 V, 300 \u00e0 1\u00a0500 A', '28 V, 300 bis 1.500 A', '28 V, da 300 a 1.500 A', '28 V, 300 a 1.500 A'],
+        'Oxygen': ['Oxyg\u00e8ne', 'Sauerstoff', 'Ossigeno', 'Ox\u00edgeno'],
+        'charge 1,850 psi': ['charge 1\u00a0850 psi', 'F\u00fcllung 1.850 psi', 'carica 1.850 psi', 'carga 1.850 psi'],
+        'Forward toilet': ['Toilettes avant', 'Toilette vorn', 'Toilette anteriore', 'Aseo delantero'],
+        'Engine oil': ['Huile moteur', 'Triebwerks\u00f6l', 'Olio motori', 'Aceite de motor'],
+        '8.9 l tank': ['r\u00e9servoir de 8,9 l', '8,9-l-Tank', 'serbatoio da 8,9 l', 'tanque de 8,9 l'],
+        'Pressure refuelling': ['Plein sous pression', 'Druckbetankung', 'Rifornimento a pressione', 'Repostaje a presi\u00f3n'],
+        '35 to 50 psi': ['35 \u00e0 50 psi', '35 bis 50 psi', 'da 35 a 50 psi', '35 a 50 psi'],
+        'Overwing refuelling': ["Plein par l'extrados", 'Betankung \u00fcber Fl\u00fcgel', "Rifornimento sull'ala", 'Repostaje sobre el ala'],
+        'one filler each wing': ['un bouchon par aile', 'ein Stutzen je Fl\u00fcgel', 'un bocchettone per ala', 'una boca por ala'],
+        'Air conditioning': ['Air conditionn\u00e9', 'Klimaanlage', 'Aria condizionata', 'Aire acondicionado'],
+        'up to 40 kg/min': ["jusqu'\u00e0 40 kg/min", 'bis 40 kg/min', 'fino a 40 kg/min', 'hasta 40 kg/min'],
+        'Aft toilet': ['Toilettes arri\u00e8re', 'Toilette hinten', 'Toilette posteriore', 'Aseo trasero'],
+        'Deplane': ['D\u00e9barquement', 'Aussteigen', 'Sbarco', 'Desembarque'],
+        'Unload bags': ['D\u00e9charger les bagages', 'Gep\u00e4ck ausladen', 'Scarico bagagli', 'Descargar equipaje'],
+        'Cabin and galley': ['Cabine et galley', 'Kabine und Bordk\u00fcche', 'Cabina e galley', 'Cabina y galley'],
+        'Load bags': ['Charger les bagages', 'Gep\u00e4ck einladen', 'Carico bagagli', 'Cargar equipaje'],
+        'Toilet': ['Toilettes', 'Toilette', 'Toilette', 'Aseo'],
+        'Board#Embarque': ['Embarquement', 'Einsteigen', 'Imbarco', 'Embarque'],
+        'Engines': ['Moteurs', 'Triebwerke', 'Motori', 'Motores'],
+        'Electrics': ['\u00c9lectricit\u00e9', 'Elektrik', 'Elettrico', 'El\u00e9ctrico'],
+        'APU': ['APU', 'APU', 'APU', 'APU'],
+        'Air, cabin': ['Air, cabine', 'Luft, Kabine', 'Aria, cabina', 'Aire, cabina'],
+        'Controls': ['Commandes', 'Steuerung', 'Comandi', 'Mandos'],
+        'left EEC in manual': ['EEC gauche en manuel', 'EEC links auf manuell', 'EEC sinistro in manuale', 'EEC izquierdo en manual'],
+        'right EEC in manual': ['EEC droit en manuel', 'EEC rechts auf manuell', 'EEC destro in manuale', 'EEC derecho en manual'],
+        'Generator 1 off': ['G\u00e9n\u00e9ratrice 1 coup\u00e9e', 'Generator 1 aus', 'Generatore 1 fuori', 'Generador 1 fuera'],
+        'Generator 2 off': ['G\u00e9n\u00e9ratrice 2 coup\u00e9e', 'Generator 2 aus', 'Generatore 2 fuori', 'Generador 2 fuera'],
+        'Aux generator 1 off': ['G\u00e9n\u00e9ratrice aux. 1 coup\u00e9e', 'Hilfsgenerator 1 aus', 'Generatore aux. 1 fuori', 'Generador aux. 1 fuera'],
+        'Aux generator 2 off': ['G\u00e9n\u00e9ratrice aux. 2 coup\u00e9e', 'Hilfsgenerator 2 aus', 'Generatore aux. 2 fuori', 'Generador aux. 2 fuera'],
+        'Battery off': ['Batterie coup\u00e9e', 'Batterie aus', 'Batteria fuori', 'Bater\u00eda fuera'],
+        'Central bus dead': ['Barre Centrale sans courant', 'Zentralschiene ohne Strom', 'Barra Centrale senza corrente', 'Barra Central sin energ\u00eda'],
+        'DC bus 1 dead': ['Barre DC 1 sans courant', 'DC-Schiene 1 ohne Strom', 'Barra DC 1 senza corrente', 'Barra DC 1 sin energ\u00eda'],
+        'DC bus 2 dead': ['Barre DC 2 sans courant', 'DC-Schiene 2 ohne Strom', 'Barra DC 2 senza corrente', 'Barra DC 2 sin energ\u00eda'],
+        'Emergency bus dead': ['Barre secours sans courant', 'Notschiene ohne Strom', 'Barra emergenza senza corrente', 'Barra de emergencia sin energ\u00eda'],
+        'Emergency on battery only': ['Secours sur batterie seule', 'Notschiene nur auf Batterie', 'Emergenza solo a batteria', 'Emergencia solo con bater\u00eda'],
+        'Inverter 1 off': ['Onduleur 1 arr\u00eat\u00e9', 'Inverter 1 aus', 'Inverter 1 fermo', 'Inversor 1 parado'],
+        'Inverter 2 off': ['Onduleur 2 arr\u00eat\u00e9', 'Inverter 2 aus', 'Inverter 2 fermo', 'Inversor 2 parado'],
+        'APU fire': ['Feu APU', 'APU-Feuer', 'Fuoco APU', 'Fuego en la APU'],
+        'Hot air leak': ["Fuite d'air chaud", 'Hei\u00dfluftleck', 'Perdita di aria calda', 'Fuga de aire caliente'],
+        'Low oil pressure': ["Pression d'huile basse", '\u00d6ldruck niedrig', 'Pressione olio bassa', 'Presi\u00f3n de aceite baja'],
+        'Low fuel pressure': ['Pression carburant basse', 'Kraftstoffdruck niedrig', 'Pressione carburante bassa', 'Presi\u00f3n de combustible baja'],
+        'Generator off': ['G\u00e9n\u00e9ratrice coup\u00e9e', 'Generator aus', 'Generatore fuori', 'Generador fuera'],
+        'Fire detector off': ["D\u00e9tecteur d'incendie arr\u00eat\u00e9", 'Feuermelder aus', 'Rivelatore incendio fermo', 'Detector de fuego parado'],
+        'Bottle used': ['Extincteur vid\u00e9', 'L\u00f6scher verbraucht', 'Estintore usato', 'Extintor usado'],
+        'Low pressure, left engine': ['Pression basse, moteur gauche', 'Niedriger Druck, Triebwerk links', 'Pressione bassa, motore sinistro', 'Presi\u00f3n baja, motor izquierdo'],
+        'Low pressure, right engine': ['Pression basse, moteur droit', 'Niedriger Druck, Triebwerk rechts', 'Pressione bassa, motore destro', 'Presi\u00f3n baja, motor derecho'],
+        'Filter blocked, left engine': ['Filtre bouch\u00e9, moteur gauche', 'Filter verstopft, Triebwerk links', 'Filtro ostruito, motore sinistro', 'Filtro obstruido, motor izquierdo'],
+        'Filter blocked, right engine': ['Filtre bouch\u00e9, moteur droit', 'Filter verstopft, Triebwerk rechts', 'Filtro ostruito, motore destro', 'Filtro obstruido, motor derecho'],
+        'Cold fuel, left': ['Carburant froid, gauche', 'Kraftstoff kalt, links', 'Carburante freddo, sinistra', 'Combustible fr\u00edo, izquierdo'],
+        'Cold fuel, right': ['Carburant froid, droite', 'Kraftstoff kalt, rechts', 'Carburante freddo, destra', 'Combustible fr\u00edo, derecho'],
+        'Engine pump, green': ['Pompe moteur, vert', 'Triebwerkspumpe, gr\u00fcn', 'Pompa motore, verde', 'Bomba del motor, verde'],
+        'Engine pump, blue': ['Pompe moteur, bleu', 'Triebwerkspumpe, blau', 'Pompa motore, blu', 'Bomba del motor, azul'],
+        'No reservoir air, green': ['B\u00e2che sans air, vert', 'Beh\u00e4lter ohne Luft, gr\u00fcn', 'Serbatoio senza aria, verde', 'Dep\u00f3sito sin aire, verde'],
+        'No reservoir air, blue': ['B\u00e2che sans air, bleu', 'Beh\u00e4lter ohne Luft, blau', 'Serbatoio senza aria, blu', 'Dep\u00f3sito sin aire, azul'],
+        'Low level, green': ['Niveau bas, vert', 'Stand niedrig, gr\u00fcn', 'Livello basso, verde', 'Nivel bajo, verde'],
+        'Low level, blue': ['Niveau bas, bleu', 'Stand niedrig, blau', 'Livello basso, blu', 'Nivel bajo, azul'],
+        'Hot fluid, green': ['Fluide chaud, vert', 'Fl\u00fcssigkeit hei\u00df, gr\u00fcn', 'Fluido caldo, verde', 'Fluido caliente, verde'],
+        'Hot fluid, blue': ['Fluide chaud, bleu', 'Fl\u00fcssigkeit hei\u00df, blau', 'Fluido caldo, blu', 'Fluido caliente, azul'],
+        'Filter blocked, green': ['Filtre bouch\u00e9, vert', 'Filter verstopft, gr\u00fcn', 'Filtro ostruito, verde', 'Filtro obstruido, verde'],
+        'Filter blocked, blue': ['Filtre bouch\u00e9, bleu', 'Filter verstopft, blau', 'Filtro ostruito, blu', 'Filtro obstruido, azul'],
+        'Air leak, left': ["Fuite d'air, gauche", 'Luftleck, links', "Perdita d'aria, sinistra", 'Fuga de aire, izquierda'],
+        'Air leak, right': ["Fuite d'air, droite", 'Luftleck, rechts', "Perdita d'aria, destra", 'Fuga de aire, derecha'],
+        'Bleed too hot, left': ['Pr\u00e9l\u00e8vement trop chaud, gauche', 'Zapfluft zu hei\u00df, links', 'Spillamento caldo, sinistra', 'Sangrado caliente, izquierda'],
+        'Bleed too hot, right': ['Pr\u00e9l\u00e8vement trop chaud, droite', 'Zapfluft zu hei\u00df, rechts', 'Spillamento caldo, destra', 'Sangrado caliente, derecha'],
+        'Pack 1 failed': ['Climatisation 1 en panne', 'Klimaanlage 1 ausgefallen', 'Condizionatore 1 in avaria', 'Aire acond. 1 fallado'],
+        'Pack 2 failed': ['Climatisation 2 en panne', 'Klimaanlage 2 ausgefallen', 'Condizionatore 2 in avaria', 'Aire acond. 2 fallado'],
+        'Duct too hot, left': ['Conduit trop chaud, gauche', 'Kanal zu hei\u00df, links', 'Condotto caldo, sinistra', 'Conducto caliente, izquierda'],
+        'Duct too hot, right': ['Conduit trop chaud, droite', 'Kanal zu hei\u00df, rechts', 'Condotto caldo, destra', 'Conducto caliente, derecha'],
+        'Ice detector off': ['D\u00e9tecteur de givre arr\u00eat\u00e9', 'Eisdetektor aus', 'Rivelatore di ghiaccio fermo', 'Detector de hielo parado'],
+        'Left propeller not deicing': ['H\u00e9lice gauche sans d\u00e9givrage', 'Propeller links enteist nicht', 'Elica sinistra senza sbrinamento', 'H\u00e9lice izquierda sin deshielo'],
+        'Right propeller not deicing': ['H\u00e9lice droite sans d\u00e9givrage', 'Propeller rechts enteist nicht', 'Elica destra senza sbrinamento', 'H\u00e9lice derecha sin deshielo'],
+        'Boots short of air': ["Boudins sans assez d'air", 'Boots mit zu wenig Luft', 'Guaine con poca aria', 'Botas con poco aire'],
+        'Left inlet short of air': ["Entr\u00e9e gauche sans assez d'air", 'Einlauf links zu wenig Luft', 'Presa sinistra con poca aria', 'Entrada izquierda con poco aire'],
+        'Right inlet short of air': ["Entr\u00e9e droite sans assez d'air", 'Einlauf rechts zu wenig Luft', 'Presa destra con poca aria', 'Entrada derecha con poco aire'],
+        'Left windshield failed': ['Pare-brise gauche en panne', 'Frontscheibe links ausgefallen', 'Parabrezza sinistro in avaria', 'Parabrisas izquierdo fallado'],
+        'Right windshield failed': ['Pare-brise droit en panne', 'Frontscheibe rechts ausgefallen', 'Parabrezza destro in avaria', 'Parabrisas derecho fallado'],
+        'Pitot 1 not heated': ['Pitot 1 non chauff\u00e9', 'Pitot 1 nicht beheizt', 'Pitot 1 non riscaldato', 'Pitot 1 sin calefacci\u00f3n'],
+        'Pitot 2 not heated': ['Pitot 2 non chauff\u00e9', 'Pitot 2 nicht beheizt', 'Pitot 2 non riscaldato', 'Pitot 2 sin calefacci\u00f3n'],
+        'Outboard anti-skid off': ['Antipatinage externe coup\u00e9', 'Antiskid au\u00dfen aus', 'Antiskid esterno spento', 'Antideslizante externo apagado'],
+        'Inboard anti-skid off': ['Antipatinage interne coup\u00e9', 'Antiskid innen aus', 'Antiskid interno spento', 'Antideslizante interno apagado'],
+        'Parking brake without pressure': ['Frein de parc sans pression', 'Parkbremse ohne Druck', 'Freno di parcheggio senza pressione', 'Freno de estac. sin presi\u00f3n'],
+        'Forward door open': ['Porte avant ouverte', 'Vordere T\u00fcr offen', 'Porta anteriore aperta', 'Puerta delantera abierta'],
+        'Hold open': ['Soute ouverte', 'Frachtraum offen', 'Stiva aperta', 'Bodega abierta'],
+        'Rudder, green off': ['Direction, vert coup\u00e9', 'Seitenruder, gr\u00fcn aus', 'Timone, verde fuori', 'Tim\u00f3n, verde fuera'],
+        'Rudder, blue off': ['Direction, bleu coup\u00e9', 'Seitenruder, blau aus', 'Timone, blu fuori', 'Tim\u00f3n, azul fuera'],
+        'Rudder overboost': ['Direction, surpression', 'Seitenruder, \u00dcberdruck', 'Timone, troppa forza', 'Tim\u00f3n con demasiada fuerza'],
+        'Flap asymmetry': ['Volets dissym\u00e9triques', 'Klappenasymmetrie', 'Asimmetria dei flap', 'Asimetr\u00eda de flaps'],
+        'Flap control fault': ['Panne de commande des volets', 'Fehler der Klappensteuerung', 'Guasto comando flap', 'Fallo del control de flaps'],
+        'Flap disagreement': ['D\u00e9saccord des volets', 'Klappen weichen ab', 'Flap in disaccordo', 'Flap distinto del pedido'],
+        'Limits': ['Limites', 'Grenzen', 'Limiti', 'L\u00edmites'],
+        'Takeoff runway': ['Piste, d\u00e9collage', 'Startstrecke', 'Pista, decollo', 'Pista, despegue'],
+        'Landing runway': ['Piste, atterrissage', 'Landestrecke', 'Pista, atterraggio', 'Pista, aterrizaje'],
+        'Payload and range': ['Charge et distance', 'Last und Reichweite', 'Carico e autonomia', 'Carga y alcance'],
+        'Pressurisation': ['Pressurisation', 'Kabinendruck', 'Pressurizzazione', 'Presurizaci\u00f3n'],
+        'Electrical buses': ['Barres \u00e9lectriques', 'Stromschienen', 'Barre elettriche', 'Barras el\u00e9ctricas'],
+        'Start and stores': ['D\u00e9marrage, charges', 'Start und Zuladung', 'Avvio e carichi', 'Arranque y cargas'],
+        'Ground turning': ['Virage au sol', 'Drehen am Boden', 'Virata a terra', 'Giro en tierra'],
+        'Fuel stick': ['Jauge carburant', 'Tankmessstab', 'Asta carburante', 'Varilla de combustible'],
+        'Ground service': ['Service au sol', 'Bodenservice', 'Servizio a terra', 'Servicio en tierra'],
+        'DC 1': ['DC 1', 'DC 1', 'DC 1', 'DC 1'],
+        'DC 2': ['DC 2', 'DC 2', 'DC 2', 'DC 2'],
+        'DC 3': ['DC 3', 'DC 3', 'DC 3', 'DC 3'],
+        'Radio master': ['Radio master', 'Radio master', 'Radio master', 'Radio master'],
+        'Emer. 1': ['Secours 1', 'Notbus 1', 'Emerg. 1', 'Emerg. 1'],
+        'Emer. 2': ['Secours 2', 'Notbus 2', 'Emerg. 2', 'Emerg. 2'],
+        'Hot battery': ['Batterie directe', 'Batterie direkt', 'Batteria diretta', 'Bater\u00eda directa'],
+        'Left rear pump, engine 1 NH, NL, Np, oil and fuel, prop sync, strobe, stick pusher 1, aural warnings, air data 1': ['Pompe arri\u00e8re gauche, NH, NL, Np, huile et carburant du moteur 1, synchro h\u00e9lices, strobe, stick pusher 1, alarmes sonores, donn\u00e9es air 1', 'Hintere Pumpe links, NH, NL, Np, \u00d6l und Kraftstoff Triebwerk 1, Propellersynchronisierung, Strobe, Stick Pusher 1, akustische Warnungen, Luftdaten 1', 'Pompa posteriore sinistra, NH, NL, Np, olio e carburante motore 1, sincronismo eliche, strobe, stick pusher 1, avvisi sonori, dati aria 1', 'Bomba trasera izquierda, NH, NL, Np, aceite y combustible del motor 1, sincronismo de h\u00e9lices, strobe, stick pusher 1, avisos sonoros, datos de aire 1'],
+        'Right rear pump, engine 2 indicators, totalizer, inverter 1, nav lights, beacon, pressurisation, pitot 2, altimeter 2': ['Pompe arri\u00e8re droite, indicateurs du moteur 2, totalisateur, onduleur 1, feux de navigation, beacon, pressurisation, pitot 2, altim\u00e8tre 2', 'Hintere Pumpe rechts, Anzeigen Triebwerk 2, Summenz\u00e4hler, Inverter 1, Positionslichter, Beacon, Kabinendruck, Pitot 2, H\u00f6henmesser 2', 'Pompa posteriore destra, indicatori motore 2, totalizzatore, inverter 1, luci di navigazione, beacon, pressurizzazione, pitot 2, altimetro 2', 'Bomba trasera derecha, indicadores del motor 2, totalizador, inversor 1, luces de navegaci\u00f3n, beacon, presurizaci\u00f3n, pitot 2, alt\u00edmetro 2'],
+        'Logo light, overhead panel light, crossbleed': ['\u00c9clairage logo, \u00e9clairage du panneau sup\u00e9rieur, crossbleed', 'Logolicht, Licht des Deckenpanels, Crossbleed', 'Luce logo, luce del pannello superiore, crossbleed', 'Luz del logo, luz del panel superior, crossbleed'],
+        'Airspeed and altimeter 1, EEC 1, left front pump, crossfeed, ignition 1, inverter 2, engine 1 torque and T6, green rudder, nose steering, standby horizon': ['An\u00e9mom\u00e8tre et altim\u00e8tre 1, EEC 1, pompe avant gauche, intercommunication, allumage 1, onduleur 2, couple et T6 du moteur 1, direction verte, orientation du train avant, horizon de secours', 'Fahrt- und H\u00f6henmesser 1, EEC 1, vordere Pumpe links, Crossfeed, Z\u00fcndung 1, Inverter 2, Torque und T6 Triebwerk 1, Seitenruder gr\u00fcn, Bugradlenkung, Notlagenhorizont', 'Anemometro e altimetro 1, EEC 1, pompa anteriore sinistra, crossfeed, accensione 1, inverter 2, coppia e T6 motore 1, timone verde, sterzo anteriore, orizzonte di riserva', 'Anem\u00f3metro y alt\u00edmetro 1, EEC 1, bomba delantera izquierda, crossfeed, encendido 1, inversor 2, torque y T6 del motor 1, tim\u00f3n verde, direcci\u00f3n de morro, horizonte de reserva'],
+        'Airspeed 2, EEC 2, right front pump, ignition 2, gear control, engine 2 torque and T6, blue rudder, APU fire, pitot 1, left landing light': ['An\u00e9mom\u00e8tre 2, EEC 2, pompe avant droite, allumage 2, commande du train, couple et T6 du moteur 2, direction bleue, feu APU, pitot 1, phare gauche', 'Fahrtmesser 2, EEC 2, vordere Pumpe rechts, Z\u00fcndung 2, Fahrwerksteuerung, Torque und T6 Triebwerk 2, Seitenruder blau, APU-Feuer, Pitot 1, Landelicht links', 'Anemometro 2, EEC 2, pompa anteriore destra, accensione 2, comando carrello, coppia e T6 motore 2, timone blu, fuoco APU, pitot 1, faro sinistro', 'Anem\u00f3metro 2, EEC 2, bomba delantera derecha, encendido 2, mando del tren, torque y T6 del motor 2, tim\u00f3n azul, fuego de la APU, pitot 1, faro izquierdo'],
+        'EADI and EHSI of both sides, MFD, radar, VOR, DME, ADF 2, VHF 2, radio altimeter. ADF 1 and transponder 1 are on the emergency one': ['EADI et EHSI des deux c\u00f4t\u00e9s, MFD, radar, VOR, DME, ADF 2, VHF 2, radioaltim\u00e8tre. ADF 1 et transpondeur 1 sont sur la barre de secours', 'EADI und EHSI beider Seiten, MFD, Radar, VOR, DME, ADF 2, VHF 2, Funkh\u00f6henmesser. ADF 1 und Transponder 1 h\u00e4ngen an der Notschiene', 'EADI ed EHSI dei due lati, MFD, radar, VOR, DME, ADF 2, VHF 2, radioaltimetro. ADF 1 e transponder 1 sono su quella di emergenza', 'EADI y EHSI de ambos lados, MFD, radar, VOR, DME, ADF 2, VHF 2, radioalt\u00edmetro. ADF 1 y transpondedor 1 est\u00e1n en la de emergencia'],
+        'Clock, courtesy light, extinguishers, shut-off valves, entry door': ["Montre, \u00e9clairage de courtoisie, extincteurs, robinets coupe-feu, porte d'entr\u00e9e", 'Uhr, Einstiegslicht, L\u00f6scher, Absperrventile, Eingangst\u00fcr', "Orologio, luce di cortesia, estintori, valvole di intercettazione, porta d'ingresso", 'Reloj, luz de cortes\u00eda, extintores, v\u00e1lvulas de corte, puerta de entrada'],
+    };
+
     const PHASES = ['prep', 'board', 'out', 'fly', 'down', 'in'];
-    const DEFAULTS = { theme: 'day', autoNight: true, unit: 'kg', lang: 'pt', user: '', autoPhase: true, todWarn: true, autoTick: true, gsx: true, dim: 0, realTime: true };
+    /** Languages of the tablet, by their own names. Those after Portuguese are columns of WORDS. */
+    const LANGS = [['en', 'English'], ['pt', 'Portugu\u00eas'], ['fr', 'Fran\u00e7ais'], ['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Espa\u00f1ol']];
+    const THOUSANDS = { en: ',', pt: '.', fr: '\u00a0', de: '.', it: '.', es: '.' };
+    const DEFAULTS = { theme: 'day', autoNight: true, unit: 'kg', lang: 'en', user: '', autoPhase: true, todWarn: true, autoTick: true, gsx: true, dim: 0, realTime: true };
     const RATE = { pax: 5, off: 8, bagKg: 150, fuelKg: 320 }; // passengers and kilograms a minute, at a small stand with one truck
     const SEATS = 30, STOP_KT = 0.5, SETTLE_MS = 10000, JUMP_NM = 5;
     /** Seat 0..29 = row * 3 + column (A alone, then B and C across the aisle) to payload station 1-based. */
@@ -683,13 +1515,18 @@
             this.nextNear = 0;
             this.nearest = '';
             // ---- words and numbers ----
-            this.t = (pt, en) => (this.set.lang === 'pt' ? pt : en);
+            /** The words in the chosen language, {0}, {1}... replaced by the values. English stands in for a missing one. */
+            this.t = (pt, en, ...v) => {
+                var _a, _b, _c;
+                const l = this.set.lang, w = l === 'en' ? en : l === 'pt' ? pt : (_c = (_b = ((_a = WORDS[`${en}#${pt}`]) !== null && _a !== void 0 ? _a : WORDS[en])) === null || _b === void 0 ? void 0 : _b[LANGS.findIndex((q) => q[0] === l) - 2]) !== null && _c !== void 0 ? _c : en;
+                return v.length ? w.replace(/\{(\d)\}/g, (_, i) => String(v[Number(i)])) : w;
+            };
             /** 12345 as 12.345 or 12,345. */
             this.n = (v, d = 0) => {
                 if (!isFinite(v))
                     return '---';
-                const [a, b] = Math.abs(v).toFixed(d).split('.'), pt = this.set.lang === 'pt', s = a.replace(/\B(?=(\d{3})+$)/g, pt ? '.' : ',');
-                return (v < 0 && Number(v.toFixed(d)) !== 0 ? '-' : '') + s + (b ? (pt ? ',' : '.') + b : '');
+                const [a, b] = Math.abs(v).toFixed(d).split('.'), s = a.replace(/\B(?=(\d{3})+$)/g, THOUSANDS[this.set.lang]);
+                return (v < 0 && Number(v.toFixed(d)) !== 0 ? '-' : '') + s + (b ? (this.set.lang === 'en' ? '.' : ',') + b : '');
             };
             /** Pounds in the chosen unit, to 10. */
             this.w = (lb, unit = true) => this.n(Math.round((this.set.unit === 'kg' ? kgOf(lb) : lb) / 10) * 10) + (unit ? ' ' + this.set.unit : '');
@@ -855,7 +1692,7 @@
             }
             const a = await within(this.sv.airport(id)).catch(() => null);
             if (!a) {
-                this.tell(this.t(`${id} n\u00e3o est\u00e1 no banco do simulador`, `${id} is not in the sim's database`), true);
+                this.tell(this.t('{0} n\u00e3o est\u00e1 no banco do simulador', "{0} is not in the sim's database", id), true);
                 return;
             }
             this[as] = a;
@@ -916,7 +1753,7 @@
                 return { id, ok: true };
             })).then((r) => {
                 const good = r.filter((x) => x.ok).map((x) => x.id), none = r.filter((x) => !x.ok).map((x) => x.id), and = this.t(' e ', ' and ');
-                this.tell([good.length ? this.t(`METAR de ${good.join(and)} aplicado`, `${good.join(and)} METAR applied`) : '', none.length ? this.t(`${none.join(and)} n\u00e3o tem METAR agora`, `No METAR for ${none.join(and)} now`) : ''].filter(Boolean).join('. '), none.length > 0);
+                this.tell([good.length ? this.t('METAR de {0} aplicado', '{0} METAR applied', good.join(and)) : '', none.length ? this.t('{0} n\u00e3o tem METAR agora', 'No METAR for {0} now', none.join(and)) : ''].filter(Boolean).join('. '), none.length > 0);
             }).then(() => { this.wxBusy = false; }, () => { this.wxBusy = false; });
         }
         /** Standing at the departure airport, or at one not chosen yet: the air around the aircraft is the air of the runway. */
@@ -926,7 +1763,7 @@
             const l = this.live;
             this.over.depT = Math.round(l.oat);
             this.over.depQ = Math.round(l.qnh);
-            this.tell(this.t(`Tempo do simulador: ${this.n(l.oat)} \u00b0C, QNH ${this.n(l.qnh)}, vento ${String(Math.round(l.windDir) % 360).padStart(3, '0')}/${Math.round(l.windKt)} kt`, `Weather in the sim: ${this.n(l.oat)} \u00b0C, QNH ${this.n(l.qnh)}, wind ${String(Math.round(l.windDir) % 360).padStart(3, '0')}/${Math.round(l.windKt)} kt`));
+            this.tell(this.t('Tempo do simulador: {0} \u00b0C, QNH {1}, vento {2}/{3} kt', 'Weather in the sim: {0} \u00b0C, QNH {1}, wind {2}/{3} kt', this.n(l.oat), this.n(l.qnh), String(Math.round(l.windDir) % 360).padStart(3, '0'), Math.round(l.windKt)));
         }
         weather() { for (const a of [this.orig, this.dest, this.altn])
             if (a)
@@ -1004,7 +1841,7 @@
                     this.report = this.takeLoad(o);
                 }
                 else
-                    this.ask = { text: this.t(`O plano mais novo do SimBrief \u00e9 ${o.orig} a ${o.dest}, e aqui est\u00e1 ${old.orig} a ${old.dest}. Trocar o voo todo?`, `The latest SimBrief plan is ${o.orig} to ${o.dest}, and this is ${old.orig} to ${old.dest}. Change the whole flight?`), yes: this.t('Trocar o voo', 'Change it'), go: whole };
+                    this.ask = { text: this.t('O plano mais novo do SimBrief \u00e9 {0} a {1}, e aqui est\u00e1 {2} a {3}. Trocar o voo todo?', 'The latest SimBrief plan is {0} to {1}, and this is {2} to {3}. Change the whole flight?', o.orig, o.dest, old.orig, old.dest), yes: this.t('Trocar o voo', 'Change it'), go: whole };
             });
         }
         fetchPlan(use) {
@@ -1037,14 +1874,14 @@
             this.bagRear = Math.min(max, o.bagLb);
             this.bagFwd = Math.min(100, o.bagLb - this.bagRear);
             this.fuelWant = Math.min(top, o.block);
-            const b = this.balance(), left = o.bagLb - this.bagRear - this.bagFwd, over = (v, kg) => (v > lbOf(kg) + 1 ? t(`Passa ${w(v - lbOf(kg))} do limite de ${w(lbOf(kg))}`, `${w(v - lbOf(kg))} over the limit of ${w(lbOf(kg))}`) : undefined);
-            const off = o.zfw > 0 && Math.abs(o.zfw - b.zfw) > lbOf(100) && left < 1 && o.pax <= SEATS ? t(`O SimBrief conta ${w(o.zfw)}: usa outro peso vazio`, `SimBrief has ${w(o.zfw)}: another empty weight`) : undefined;
+            const b = this.balance(), left = o.bagLb - this.bagRear - this.bagFwd, over = (v, kg) => (v > lbOf(kg) + 1 ? t('Passa {0} do limite de {1}', '{0} over the limit of {1}', w(v - lbOf(kg)), w(lbOf(kg))) : undefined);
+            const off = o.zfw > 0 && Math.abs(o.zfw - b.zfw) > lbOf(100) && left < 1 && o.pax <= SEATS ? t('O SimBrief conta {0}: usa outro peso vazio', 'SimBrief has {0}: another empty weight', w(o.zfw)) : undefined;
             return {
-                title: t(`SimBrief: ${o.orig} a ${o.dest}`, `SimBrief: ${o.orig} to ${o.dest}`),
+                title: t('SimBrief: {0} a {1}', 'SimBrief: {0} to {1}', o.orig, o.dest),
                 lines: [
-                    { name: t('Passageiros', 'Passengers'), was: String(pax), now: String(this.pax), warn: o.pax > SEATS ? t(`O plano tem ${o.pax}, cabem ${SEATS}`, `The plan has ${o.pax}, ${SEATS} fit`) : undefined },
-                    { name: t('Bagagem', 'Baggage'), was: w(bag), now: w(this.bagRear + this.bagFwd), warn: left > 1 ? t(`${w(left)} do plano n\u00e3o cabem`, `${w(left)} of the plan do not fit`) : undefined },
-                    { name: t('Combust\u00edvel', 'Fuel'), was: w(fuel), now: w(this.fuelWant), warn: o.block > top + 1 ? t(`O plano pede ${w(o.block)}, cabem ${w(top)}`, `The plan wants ${w(o.block)}, ${w(top)} fit`) : undefined },
+                    { name: t('Passageiros', 'Passengers'), was: String(pax), now: String(this.pax), warn: o.pax > SEATS ? t('O plano tem {0}, cabem {1}', 'The plan has {0}, {1} fit', o.pax, SEATS) : undefined },
+                    { name: t('Bagagem', 'Baggage'), was: w(bag), now: w(this.bagRear + this.bagFwd), warn: left > 1 ? t('{0} do plano n\u00e3o cabem', '{0} of the plan do not fit', w(left)) : undefined },
+                    { name: t('Combust\u00edvel', 'Fuel'), was: w(fuel), now: w(this.fuelWant), warn: o.block > top + 1 ? t('O plano pede {0}, cabem {1}', 'The plan wants {0}, {1} fit', w(o.block), w(top)) : undefined },
                     { name: t('Zero combust\u00edvel', 'Zero fuel'), was: '', now: w(b.zfw), warn: (_a = over(b.zfw, LIMIT.mzfw)) !== null && _a !== void 0 ? _a : off }, { name: t('Decolagem', 'Takeoff'), was: '', now: w(b.tow), warn: over(b.tow, LIMIT.mtow) }, { name: t('Pouso', 'Landing'), was: '', now: w(b.ldw), warn: over(b.ldw, LIMIT.mlw) },
                 ],
                 foot: t('Nada subiu no avi\u00e3o ainda. Em Pesos, toque em Embarcar e em Abastecer.', 'Nothing is on board yet. In Weights, tap Board and Fuel.'),
@@ -1079,7 +1916,7 @@
                 return;
             if (this.fmc && (this.fmc.legs.length > 0 || this.fmc.orig || this.fmc.dest) && !sure) {
                 const f = this.fmc;
-                this.ask = { text: this.t(`O FMC j\u00e1 tem uma rota${f.orig ? `, ${f.orig} a ${f.dest || '----'}` : ''}. A nova apaga essa.`, `The FMC already holds a route${f.orig ? `, ${f.orig} to ${f.dest || '----'}` : ''}. The new one replaces it.`), yes: this.t('Trocar a rota', 'Replace it'), go: () => this.sendRoute(true) };
+                this.ask = { text: f.orig ? this.t('O FMC j\u00e1 tem uma rota, {0} a {1}. A nova apaga essa.', 'The FMC already holds a route, {0} to {1}. The new one replaces it.', f.orig, f.dest || '----') : this.t('O FMC j\u00e1 tem uma rota. A nova apaga essa.', 'The FMC already holds a route. The new one replaces it.'), yes: this.t('Trocar a rota', 'Replace it'), go: () => this.sendRoute(true) };
                 return;
             }
             const id = (this.asked = Date.now());
@@ -1744,7 +2581,7 @@
         const m = a.metar[id];
         if (!m)
             return h('p.mono.wx', null, `${id}: ${a.t('sem METAR', 'no METAR')}`);
-        const q = a.wxTime(m), more = [m.from ? a.t('do SimBrief', 'from SimBrief') : '', q.far ? a.t(`das ${q.at}, longe da hora do simulador`, `of ${q.at}, far from the sim's time`) : ''].filter(Boolean).join(', ');
+        const q = a.wxTime(m), more = [m.from ? a.t('do SimBrief', 'from SimBrief') : '', q.far ? a.t('das {0}, longe da hora do simulador', "of {0}, far from the sim's time", q.at) : ''].filter(Boolean).join(', ');
         return h('p.mono.wx', null, m.raw, more ? h('span.warnt', null, ` (${more})`) : null);
     }
     /** Runway seen from above with the part a takeoff or landing takes. */
@@ -1753,7 +2590,7 @@
         return svg('0 0 760 140', { class: 'rwy' }, box(0, 40, 760, 62, 'f-rwy'), p('M60 71H740', 's-white dash'), [46, 58, 78, 90].map((y) => box(10, y, 34, 6, 'f-white')), need ? [box(0, 40, x, 62, 'f-accent half'), p(`M${x.toFixed(0)} 28V108`, 's-mag'), tx(Math.max(40, Math.min(720, x)), 20, `${a.n(Math.round(need / 10) * 10)} m`, 'bold', 'middle', 20)] : null, tx(760, 130, there ? `${name}, ${a.n(there)} m` : name, '', 'end', 18));
     }
     /** Is there room? */
-    const room = (a, need, there) => (need && there ? (need <= there ? tag$1(a.t(`Sobram ${a.n(Math.floor((there - need) / 10) * 10)} m`, `${a.n(Math.floor((there - need) / 10) * 10)} m to spare`), 'ok') : tag$1(a.t('N\u00e3o cabe', 'Too short'), 'bad')) : null);
+    const room = (a, need, there) => (need && there ? (need <= there ? tag$1(a.t('Sobram {0} m', '{0} m to spare', a.n(Math.floor((there - need) / 10) * 10)), 'ok') : tag$1(a.t('N\u00e3o cabe', 'Too short'), 'bad')) : null);
     const offText = (a, off) => (off === 'alt' ? a.t('Altitude acima da tabela', 'Altitude above the table') : off === 'temp' ? a.t('Temperatura acima da tabela', 'Temperature above the table') : a.t('Peso acima da tabela', 'Weight above the table'));
 
     const VIEW = { w: 815, h: 588 }, FULL = { w: 1135, h: 640 };
@@ -1767,7 +2604,7 @@
             a.sv.map.route(a.points());
             return h('div.sheetbox', { style: st, key: 'map', wheel: (d) => zoom(a, d) }, h('div.mapbox', { style: st, host: (el) => a.sv.map.attach(el) }));
         }
-        const say = c.state === 'busy' ? t('Buscando as cartas...', 'Fetching the charts...') : c.state === 'none' ? t(`${c.from} n\u00e3o tem cartas de ${c.apt}. Tente a outra fonte.`, `${c.from} has no charts for ${c.apt}. Try the other source.`) : c.state === 'fail' ? t('O simulador n\u00e3o respondeu.', 'The sim did not answer.') : !c.open ? t('Escolha uma carta na lista.', 'Choose a chart from the list.') : !c.src ? t('Abrindo a carta...', 'Opening the chart...') : '';
+        const say = c.state === 'busy' ? t('Buscando as cartas...', 'Fetching the charts...') : c.state === 'none' ? t('{0} n\u00e3o tem cartas de {1}. Tente a outra fonte.', '{0} has no charts for {1}. Try the other source.', c.from, c.apt) : c.state === 'fail' ? t('O simulador n\u00e3o respondeu.', 'The sim did not answer.') : !c.open ? t('Escolha uma carta na lista.', 'Choose a chart from the list.') : !c.src ? t('Abrindo a carta...', 'Opening the chart...') : '';
         if (!pg || !c.src)
             return h('div.sheetbox', { style: st, key: 'none' }, h('div.empty', null, h('p.dim', null, say)));
         const fit = Math.min(v.w / pg.w, v.h / pg.h), k = fit * c.zoom, w = pg.w * k, ht = pg.h * k, fix = pg.place(a.live.lat, a.live.lon, a.live.hdg);
@@ -1844,7 +2681,7 @@
                 lastX = X(q.x);
                 marks.push(p(`M${lastX.toFixed(0)} 180V186`, 's-muted'), tx(lastX, 204, q.name, 'dimt', 'middle', 15));
             }
-        return svg('0 0 1120 216', { class: 'prof' }, p('M40 40H1080M40 110H1080M40 180H1080', 's-line'), p('M' + pr.map((q) => `${X(q.x).toFixed(1)} ${Y(q.y).toFixed(1)}`).join('L'), 's-accent'), tod && len > tod ? [p(`M${X(len - tod).toFixed(0)} 30V180`, 's-mag dash2'), tx(X(len - tod) - 8, 150, a.t(`Descida, ${a.n(tod)} NM antes`, `Descent, ${a.n(tod)} NM before`), '', 'end', 17)] : null, mark.length ? tx(X(mark[0].x) + 8, 66, a.t('Fim da subida', 'Top of climb'), '', 'start', 17) : null, marks, p(PLANE, 'f-ink', { transform: `translate(${X(flying ? at : 0).toFixed(1)} ${Y(flying ? l.alt : (_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.elev) !== null && _b !== void 0 ? _b : 0).toFixed(1)}) rotate(90)` }), tx(40, 204, a.orig ? a.orig.id : '', 'bold', 'start', 17), tx(1080, 204, a.dest ? a.dest.id : '', 'bold', 'end', 17), tx(560, 30, crz ? `FL${a.n(crz / 100)}` : '', '', 'middle', 17));
+        return svg('0 0 1120 216', { class: 'prof' }, p('M40 40H1080M40 110H1080M40 180H1080', 's-line'), p('M' + pr.map((q) => `${X(q.x).toFixed(1)} ${Y(q.y).toFixed(1)}`).join('L'), 's-accent'), tod && len > tod ? [p(`M${X(len - tod).toFixed(0)} 30V180`, 's-mag dash2'), tx(X(len - tod) - 8, 150, a.t('Descida, {0} NM antes', 'Descent, {0} NM before', a.n(tod)), '', 'end', 17)] : null, mark.length ? tx(X(mark[0].x) + 8, 66, a.t('Fim da subida', 'Top of climb'), '', 'start', 17) : null, marks, p(PLANE, 'f-ink', { transform: `translate(${X(flying ? at : 0).toFixed(1)} ${Y(flying ? l.alt : (_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.elev) !== null && _b !== void 0 ? _b : 0).toFixed(1)}) rotate(90)` }), tx(40, 204, a.orig ? a.orig.id : '', 'bold', 'start', 17), tx(1080, 204, a.dest ? a.dest.id : '', 'bold', 'end', 17), tx(560, 30, crz ? `FL${a.n(crz / 100)}` : '', '', 'middle', 17));
     }
     /** The operational flight plan, page by page, dragged like paper. */
     function ofpView(a) {
@@ -1876,13 +2713,13 @@
             ahead = `${df >= 0 ? '+' : ''}${w(df)} (${q.ident})`;
         }
         const st = { no: t('O tablet preenche o FMC da cabine. Confira a rota nele antes de voar.', "The tablet fills in the cockpit's FMC. Check the route there before you fly it."), wait: t('Esperando o FMC...', 'Waiting for the FMC...'),
-            ok: t('O FMC recebeu a rota inteira.', 'The FMC has the whole route.'), part: t(`N\u00e3o existe no banco do simulador: ${a.missing.join(', ')}. O resto foi carregado.`, `Not in the sim's database: ${a.missing.join(', ')}. The rest was loaded.`), mute: t('O FMC n\u00e3o respondeu. Ele precisa de energia.', 'The FMC did not answer. It needs power.') }[a.sent];
+            ok: t('O FMC recebeu a rota inteira.', 'The FMC has the whole route.'), part: t('N\u00e3o existe no banco do simulador: {0}. O resto foi carregado.', "Not in the sim's database: {0}. The rest was loaded.", a.missing.join(', ')), mute: t('O FMC n\u00e3o respondeu. Ele precisa de energia.', 'The FMC did not answer. It needs power.') }[a.sent];
         const rw = (which) => { var _a, _b; return (_b = (_a = a.runway(which)) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : '--'; }, turnRw = (which) => () => { var _a; const ap = which === 'dep' ? a.orig : a.dest, all = (_a = ap === null || ap === void 0 ? void 0 : ap.runways) !== null && _a !== void 0 ? _a : []; if (!all.length)
             return; const nx = all[(all.findIndex((r) => r.id === rw(which)) + 1) % all.length].id; if (which === 'dep')
             a.rwyDep = nx;
         else
             a.rwyArr = nx; };
-        return h('div.page', null, title(`${name(o.orig, ((_a = a.orig) === null || _a === void 0 ? void 0 : _a.name) || o.origName)} ${t('a', 'to')} ${name(o.dest, ((_b = a.dest) === null || _b === void 0 ? void 0 : _b.name) || o.destName)}`, btn(t('Ler do simulador', 'Read from sim'), () => a.importSim()), btn(a.ofpBusy ? t('Buscando...', 'Fetching...') : t('Atualizar SimBrief', 'Update SimBrief'), () => a.importOfp())), card(t('Perfil do voo', 'Flight profile'), h('span.dim', null, l.ground ? `${n(o.nm)} NM, ${a.hm(o.ete)}` : left > 0 ? t(`Faltam ${n(left)} NM, ${isFinite(hrs) ? a.hm(hrs * 3600) : '--:--'}`, `${n(left)} NM, ${isFinite(hrs) ? a.hm(hrs * 3600) : '--:--'} to go`) : ''), chart(a)), h('div.cols.top16', null, cardC('grow', t('Plano', 'Plan'), o.pages.length ? btn(t('Abrir o OFP completo', 'Open the whole OFP'), () => { a.ofpPage = 0; a.ofpScroll = 0; }) : null, h('div.cols', null, h('div.half', null, row(t('Voo', 'Flight'), o.flight || '---'), row(t('Alternativa', 'Alternate'), o.altn || '---'), row('SID', o.sid || '---'), row('STAR', o.star || '---'), row(t('Vento em rota', 'Wind on the way'), wind ? `${String(wind.windDir).padStart(3, '0')}/${wind.windKt}` : '---')), h('div.half.l', null, row(t('Bloco', 'Block fuel'), o.block ? w(o.block) : '---'), row(t('Viagem', 'Trip fuel'), o.trip ? w(o.trip) : '---'), row(t('Reserva', 'Reserve'), o.reserve ? w(o.reserve) : '---'), row(t('Decolagem', 'Takeoff weight'), o.tow ? w(o.tow) : '---'), l.ground ? row(t('Passageiros', 'Passengers'), o.pax || '---') : row(ahead ? t('Contra o plano', 'Against the plan') : t('No destino', 'At destination'), ahead || (isFinite(est) ? w(est) : '---'))))), cardC('w400', t('Mandar para o avi\u00e3o', 'Send to the aircraft'), null, h('div.seg.wide', null, btn(`${o.orig} ${rw('dep')}`, turnRw('dep')), btn(`${o.dest} ${rw('arr')}`, turnRw('arr'))), btn(a.sent === 'ok' || a.sent === 'part' ? t('Mandar de novo ao FMC', 'Send to the FMC again') : t('Mandar a rota ao FMC', 'Send the route to the FMC'), () => a.sendRoute(), { main: true, cls: 'full' }), small(st, a.sent === 'part' || a.sent === 'mute' ? 'warnt' : ''))));
+        return h('div.page', null, title(`${name(o.orig, ((_a = a.orig) === null || _a === void 0 ? void 0 : _a.name) || o.origName)} ${t('a', 'to')} ${name(o.dest, ((_b = a.dest) === null || _b === void 0 ? void 0 : _b.name) || o.destName)}`, btn(t('Ler do simulador', 'Read from sim'), () => a.importSim()), btn(a.ofpBusy ? t('Buscando...', 'Fetching...') : t('Atualizar SimBrief', 'Update SimBrief'), () => a.importOfp())), card(t('Perfil do voo', 'Flight profile'), h('span.dim', null, l.ground ? `${n(o.nm)} NM, ${a.hm(o.ete)}` : left > 0 ? t('Faltam {0} NM, {1}', '{0} NM, {1} to go', n(left), isFinite(hrs) ? a.hm(hrs * 3600) : '--:--') : ''), chart(a)), h('div.cols.top16', null, cardC('grow', t('Plano', 'Plan'), o.pages.length ? btn(t('Abrir o OFP completo', 'Open the whole OFP'), () => { a.ofpPage = 0; a.ofpScroll = 0; }) : null, h('div.cols', null, h('div.half', null, row(t('Voo', 'Flight'), o.flight || '---'), row(t('Alternativa', 'Alternate'), o.altn || '---'), row('SID', o.sid || '---'), row('STAR', o.star || '---'), row(t('Vento em rota', 'Wind on the way'), wind ? `${String(wind.windDir).padStart(3, '0')}/${wind.windKt}` : '---')), h('div.half.l', null, row(t('Bloco', 'Block fuel'), o.block ? w(o.block) : '---'), row(t('Viagem', 'Trip fuel'), o.trip ? w(o.trip) : '---'), row(t('Reserva', 'Reserve'), o.reserve ? w(o.reserve) : '---'), row(t('Decolagem', 'Takeoff weight'), o.tow ? w(o.tow) : '---'), l.ground ? row(t('Passageiros', 'Passengers'), o.pax || '---') : row(ahead ? t('Contra o plano', 'Against the plan') : t('No destino', 'At destination'), ahead || (isFinite(est) ? w(est) : '---'))))), cardC('w400', t('Mandar para o avi\u00e3o', 'Send to the aircraft'), null, h('div.seg.wide', null, btn(`${o.orig} ${rw('dep')}`, turnRw('dep')), btn(`${o.dest} ${rw('arr')}`, turnRw('arr'))), btn(a.sent === 'ok' || a.sent === 'part' ? t('Mandar de novo ao FMC', 'Send to the FMC again') : t('Mandar a rota ao FMC', 'Send the route to the FMC'), () => a.sendRoute(), { main: true, cls: 'full' }), small(st, a.sent === 'part' || a.sent === 'mute' ? 'warnt' : ''))));
     }
 
     /** Doors, power, tug and fuel. Only what the aircraft really has. */
@@ -1898,7 +2735,7 @@
             [h('div.seg.two', null, btn(t('Empurrar', 'Push back'), () => a.tug('back'), { on: push && a.push === 'back', cls: 'w100', off: no && !push }), btn(t('Cauda \u00e0 esq.', 'Tail left'), () => a.tug('left'), { on: push && a.push === 'left', off: no && !push }), btn(t('Cauda \u00e0 dir.', 'Tail right'), () => a.tug('right'), { on: push && a.push === 'right', off: no && !push }), btn(t('Parar', 'Stop'), () => a.tug('stop'), { off: !push, cls: 'w100' }))]), card(t('Abastecer', 'Fuel'), null, row(t('Pedido', 'Wanted'), w(a.fuelWant)), row(t('A bordo', 'On board'), w(l.fuel)), btn(a.loading.fuel ? t('Parar', 'Stop') : Math.abs(l.fuel - a.fuelWant) < 25 ? t('Tanques no pedido', 'Tanks as wanted') : t('Abastecer agora', 'Fuel now'), () => { if (a.loading.fuel)
             a.stopLoad();
         else
-            a.refuel(a.set.realTime); }, { main: true, cls: 'full', off: !a.loading.fuel && (!a.still || Math.abs(l.fuel - a.fuelWant) < 25) })), cardC('grow', t('Embarque', 'Boarding'), null, small(a.loading.pax ? t(`A bordo: ${a.paxAboard} de ${a.pax}`, `On board: ${a.paxAboard} of ${a.pax}`) : t(`${a.pax} passageiros previstos`, `${a.pax} passengers planned`)), btn(t('Abrir Pesos', 'Open Weights'), () => a.go('load'), { cls: 'full' })))));
+            a.refuel(a.set.realTime); }, { main: true, cls: 'full', off: !a.loading.fuel && (!a.still || Math.abs(l.fuel - a.fuelWant) < 25) })), cardC('grow', t('Embarque', 'Boarding'), null, small(a.loading.pax ? t('A bordo: {0} de {1}', 'On board: {0} of {1}', a.paxAboard, a.pax) : t('{0} passageiros previstos', '{0} passengers planned', a.pax)), btn(t('Abrir Pesos', 'Open Weights'), () => a.go('load'), { cls: 'full' })))));
     }
 
     const PER = 16;
@@ -1918,7 +2755,7 @@
             return h('div.item', { class: on ? 'on' : undefined, tap: () => { a.ticks[k] = !a.ticks[k]; } }, h('div.check', { class: on ? 'on' : undefined }, on ? h('i', null) : null), h('span.grow', null, q[0]), auto !== null ? h('span.auto', null, t('mede', 'auto')) : null, h('span.mono', null, (_a = q[1]) !== null && _a !== void 0 ? _a : ''));
         };
         const show = items.slice(from, from + PER);
-        return h('div.page', null, h('div.cols.whole', null, h('div.stack.w250', null, seg([['n', t('Normais', 'Normal')], ['e', t('Pane', 'Trouble')]], L.emerg ? 'e' : 'n', (v) => { a.list = { emerg: v === 'e', i: 0, page: 0 }; }, 'two'), all.map((x, i) => btn(x.title, () => { L.i = i; L.page = 0; }, { on: i === L.i, cls: 'line fill' }))), h('div.card.grow.col', null, title(c.title, h('span.dim', null, t(`${n} de ${real.length}`, `${n} of ${real.length}`))), h('div.cols.items', { key: `${L.emerg}${L.i}${L.page}` }, h('div.half', null, show.slice(0, PER / 2).map(cell)), h('div.half.l', null, show.slice(PER / 2).map(cell))), h('span.grow', null), h('div.bar', null, h('span.dim.grow', null, L.emerg ? t('S\u00f3 os casos que t\u00eam procedimento conhecido.', 'Only the cases with a known procedure.') : t('Os itens com "mede" o avi\u00e3o marca sozinho. Tocar marca os outros.', 'Items with "auto" are ticked by the aircraft. Tap the others.')), btn(t('Limpar', 'Clear'), () => c.lines.forEach((_, i) => delete a.ticks[a.tickKey(i)])), pages > 1 ? btn(t(`P\u00e1gina ${L.page + 1} de ${pages}`, `Page ${L.page + 1} of ${pages}`), () => { L.page = (L.page + 1) % pages; }) : null, btn(L.page < pages - 1 ? t('Continuar', 'Go on') : t('Pr\u00f3xima lista', 'Next list'), next, { main: true })))));
+        return h('div.page', null, h('div.cols.whole', null, h('div.stack.w250', null, seg([['n', t('Normais', 'Normal')], ['e', t('Pane', 'Trouble')]], L.emerg ? 'e' : 'n', (v) => { a.list = { emerg: v === 'e', i: 0, page: 0 }; }, 'two'), all.map((x, i) => btn(x.title, () => { L.i = i; L.page = 0; }, { on: i === L.i, cls: 'line fill' }))), h('div.card.grow.col', null, title(c.title, h('span.dim', null, t('{0} de {1}', '{0} of {1}', n, real.length))), h('div.cols.items', { key: `${L.emerg}${L.i}${L.page}` }, h('div.half', null, show.slice(0, PER / 2).map(cell)), h('div.half.l', null, show.slice(PER / 2).map(cell))), h('span.grow', null), h('div.bar', null, h('span.dim.grow', null, L.emerg ? t('S\u00f3 os casos que t\u00eam procedimento conhecido.', 'Only the cases with a known procedure.') : t('Os itens com "mede" o avi\u00e3o marca sozinho. Tocar marca os outros.', 'Items with "auto" are ticked by the aircraft. Tap the others.')), btn(t('Limpar', 'Clear'), () => c.lines.forEach((_, i) => delete a.ticks[a.tickKey(i)])), pages > 1 ? btn(t('P\u00e1gina {0} de {1}', 'Page {0} of {1}', L.page + 1, pages), () => { L.page = (L.page + 1) % pages; }) : null, btn(L.page < pages - 1 ? t('Continuar', 'Go on') : t('Pr\u00f3xima lista', 'Next list'), next, { main: true })))));
     }
 
     const X = (c) => 50 + c * 6.6, Y$1 = (lb) => 262 - ((lb - 14000) / 14000) * 234, at = (q) => `${X(q[0]).toFixed(1)} ${Y$1(q[1]).toFixed(1)}`;
@@ -1929,11 +2766,11 @@
         const by = (v, d, max) => Math.max(0, Math.min(max, Math.round((v + d) / u / 10) * 10 * u)), put = (text, max, f) => () => { a.keys = { title: `${text} (${a.set.unit})`, value: '', num: true, done: (s) => { const v = Number(s) * u; if (s !== '' && v >= 0 && v <= max + 1)
                 f(v);
             else
-                a.tell(t(`M\u00e1ximo de ${w(max)}`, `${w(max)} at most`), true); } }; };
+                a.tell(t('M\u00e1ximo de {0}', '{0} at most', w(max)), true); } }; };
         const line = (name, v, max) => h('div.row', null, h('span.dim', null, name), h('span.mono', { class: v > max + 1 ? 'warnt' : undefined }, `${w(v, false)} / ${w(max)}`));
         const cell = (r, c) => h('div.seat', { class: a.occupied(r * 3 + c) ? 'on' : undefined, tap: seat(r * 3 + c) }, String(r + 1)), rows = (c) => h('div.seats', null, [...Array(10).keys()].map((r) => cell(r, c)));
         const busy = a.loading.pax, max = lbOf(LIMIT.fuel);
-        return h('div.page', null, title(t('Pesos e balanceamento', 'Weight and balance'), btn(a.ofpBusy ? t('Buscando...', 'Fetching...') : t('Trazer do SimBrief', 'Get from SimBrief'), () => a.importLoad(), { main: true }), btn(t('Ler do avi\u00e3o', 'Read the aircraft'), () => a.syncLoad()), btn(t('Esvaziar', 'Empty'), () => { a.seats.fill(false); a.bagRear = 0; a.bagFwd = 0; }), btn(t('Lotar', 'Fill'), () => { a.seats.fill(true); })), h('div.cols.whole', null, h('div.grow.stack', null, card(t(`Cabine, ${busy ? a.paxAboard : a.pax} de 30`, `Cabin, ${busy ? a.paxAboard : a.pax} of 30`), h('span.dim', null, t('Toque num assento', 'Tap a seat')), h('div.cabin', null, rows(2), rows(1), h('div.aisle', null), rows(0))), card(null, null, h('div.fields', null, step(t('Bagagem atr\u00e1s', 'Rear baggage'), w(a.bagRear), (d) => { a.bagRear = by(a.bagRear, d * 50 * u, lbOf(LIMIT.bagRear)); }, put(t('Bagagem atr\u00e1s', 'Rear baggage'), lbOf(LIMIT.bagRear), (v) => { a.bagRear = v; })), step(t('Bagagem na frente', 'Front baggage'), w(a.bagFwd), (d) => { a.bagFwd = by(a.bagFwd, d * 10 * u, 100); }, put(t('Bagagem na frente', 'Front baggage'), 100, (v) => { a.bagFwd = v; })), step(t('Combust\u00edvel', 'Fuel'), w(a.fuelWant), (d) => { a.fuelWant = by(a.fuelWant, d * 50 * u, max); }, put(t('Combust\u00edvel', 'Fuel'), max, (v) => { a.fuelWant = v; })))), cardC('grow', a.pax >= a.paxAboard ? t('Embarque', 'Boarding') : t('Desembarque', 'Leaving'), seg([['1', t('Aos poucos', 'Real pace')], ['0', t('De uma vez', 'At once')]], a.set.realTime ? '1' : '0', (v) => a.change('realTime', v === '1')), small(busy ? t(`A bordo: ${a.paxAboard} de ${a.pax}. Bagagem atr\u00e1s: ${w(a.live.st[6])}.`, `On board: ${a.paxAboard} of ${a.pax}. Rear baggage: ${w(a.live.st[6])}.`) : a.set.realTime ? t('Abre a porta e o bagageiro, e as fileiras enchem uma pessoa por vez.', 'Opens the door and the hold; people come in one at a time.') : t('P\u00f5e tudo no avi\u00e3o na hora.', 'Puts everything on board now.')), h('span.grow', null), h('div.seg.wide', null, busy || a.loading.fuel ? btn(t('Parar', 'Stop'), () => a.stopLoad()) : null, btn(a.loading.fuel ? t(`Tanques: ${w(a.live.fuel)}`, `Tanks: ${w(a.live.fuel)}`) : t('Abastecer', 'Fuel'), () => a.refuel(a.set.realTime), { off: a.loading.fuel }), btn(busy ? t('Em andamento...', 'Under way...') : a.pax >= a.paxAboard ? t('Embarcar', 'Board') : t('Desembarcar', 'Everyone off'), () => a.board(a.set.realTime), { main: true, off: busy })))), cardC('w430', t('Centro de gravidade', 'Centre of gravity'), heavy ? tag$1(t('Pesado demais', 'Too heavy'), 'bad') : ok ? tag$1(t('Dentro', 'Inside'), 'ok') : tag$1(t('Fora do limite', 'Out of limits'), 'bad'), svg('-16 0 406 296', { class: 'cg' }, [262, 203.5, 145, 86.5, 28].map((y) => p(`M50 ${y}H380`, 's-line')), [14000, 21000, 28000].map((v) => tx(44, Y$1(v) + 5, w(v, false), 'dimt', 'end', 15)), tx(50, 288, '0', 'dimt', 'start', 15), tx(182, 288, '20', 'dimt', 'middle', 15), tx(314, 288, '40', 'dimt', 'middle', 15), tx(382, 288, '% MAC', 'dimt', 'end', 15), p('M' + BALANCE.ground.map(at).join('L') + 'Z', 'env'), BALANCE.flight.map((s) => p('M' + s.map(at).join('L'), 's-muted dash2')), p(`M${at([b.cgZfw, b.zfw])}L${at([b.cgTow, b.tow])}`, 's-mag'), h('circle', { cx: X(b.cgZfw).toFixed(1), cy: Y$1(b.zfw).toFixed(1), r: 6, class: 'dot0' }), h('circle', { cx: X(b.cgTow).toFixed(1), cy: Y$1(b.tow).toFixed(1), r: 8, class: 'dot1' })), line(t('Zero combust\u00edvel', 'Zero fuel'), b.zfw, lim.z), line(t('Decolagem', 'Takeoff'), b.tow, lim.t), line(t('Pouso', 'Landing'), b.ldw, lim.l), h('div.row', null, h('span.dim', null, t('CG na decolagem', 'CG at takeoff')), h('span.mono', null, `${n(b.cgTow, 1)} %`)), h('div.row', null, h('span.dim', null, t('No avi\u00e3o agora', 'Aircraft now')), h('span.mono', null, `${w(a.live.weight)}, ${n(a.live.mac * (Math.abs(a.live.mac) <= 1 ? 100 : 1), 1)} %`)))));
+        return h('div.page', null, title(t('Pesos e balanceamento', 'Weight and balance'), btn(a.ofpBusy ? t('Buscando...', 'Fetching...') : t('Trazer do SimBrief', 'Get from SimBrief'), () => a.importLoad(), { main: true }), btn(t('Ler do avi\u00e3o', 'Read the aircraft'), () => a.syncLoad()), btn(t('Esvaziar', 'Empty'), () => { a.seats.fill(false); a.bagRear = 0; a.bagFwd = 0; }), btn(t('Lotar', 'Fill'), () => { a.seats.fill(true); })), h('div.cols.whole', null, h('div.grow.stack', null, card(t('Cabine, {0} de 30', 'Cabin, {0} of 30', busy ? a.paxAboard : a.pax), h('span.dim', null, t('Toque num assento', 'Tap a seat')), h('div.cabin', null, rows(2), rows(1), h('div.aisle', null), rows(0))), card(null, null, h('div.fields', null, step(t('Bagagem atr\u00e1s', 'Rear baggage'), w(a.bagRear), (d) => { a.bagRear = by(a.bagRear, d * 50 * u, lbOf(LIMIT.bagRear)); }, put(t('Bagagem atr\u00e1s', 'Rear baggage'), lbOf(LIMIT.bagRear), (v) => { a.bagRear = v; })), step(t('Bagagem na frente', 'Front baggage'), w(a.bagFwd), (d) => { a.bagFwd = by(a.bagFwd, d * 10 * u, 100); }, put(t('Bagagem na frente', 'Front baggage'), 100, (v) => { a.bagFwd = v; })), step(t('Combust\u00edvel', 'Fuel'), w(a.fuelWant), (d) => { a.fuelWant = by(a.fuelWant, d * 50 * u, max); }, put(t('Combust\u00edvel', 'Fuel'), max, (v) => { a.fuelWant = v; })))), cardC('grow', a.pax >= a.paxAboard ? t('Embarque', 'Boarding') : t('Desembarque', 'Leaving'), seg([['1', t('Aos poucos', 'Real pace')], ['0', t('De uma vez', 'At once')]], a.set.realTime ? '1' : '0', (v) => a.change('realTime', v === '1')), small(busy ? t('A bordo: {0} de {1}. Bagagem atr\u00e1s: {2}.', 'On board: {0} of {1}. Rear baggage: {2}.', a.paxAboard, a.pax, w(a.live.st[6])) : a.set.realTime ? t('Abre a porta e o bagageiro, e as fileiras enchem uma pessoa por vez.', 'Opens the door and the hold; people come in one at a time.') : t('P\u00f5e tudo no avi\u00e3o na hora.', 'Puts everything on board now.')), h('span.grow', null), h('div.seg.wide', null, busy || a.loading.fuel ? btn(t('Parar', 'Stop'), () => a.stopLoad()) : null, btn(a.loading.fuel ? t('Tanques: {0}', 'Tanks: {0}', w(a.live.fuel)) : t('Abastecer', 'Fuel'), () => a.refuel(a.set.realTime), { off: a.loading.fuel }), btn(busy ? t('Em andamento...', 'Under way...') : a.pax >= a.paxAboard ? t('Embarcar', 'Board') : t('Desembarcar', 'Everyone off'), () => a.board(a.set.realTime), { main: true, off: busy })))), cardC('w430', t('Centro de gravidade', 'Centre of gravity'), heavy ? tag$1(t('Pesado demais', 'Too heavy'), 'bad') : ok ? tag$1(t('Dentro', 'Inside'), 'ok') : tag$1(t('Fora do limite', 'Out of limits'), 'bad'), svg('-16 0 406 296', { class: 'cg' }, [262, 203.5, 145, 86.5, 28].map((y) => p(`M50 ${y}H380`, 's-line')), [14000, 21000, 28000].map((v) => tx(44, Y$1(v) + 5, w(v, false), 'dimt', 'end', 15)), tx(50, 288, '0', 'dimt', 'start', 15), tx(182, 288, '20', 'dimt', 'middle', 15), tx(314, 288, '40', 'dimt', 'middle', 15), tx(382, 288, '% MAC', 'dimt', 'end', 15), p('M' + BALANCE.ground.map(at).join('L') + 'Z', 'env'), BALANCE.flight.map((s) => p('M' + s.map(at).join('L'), 's-muted dash2')), p(`M${at([b.cgZfw, b.zfw])}L${at([b.cgTow, b.tow])}`, 's-mag'), h('circle', { cx: X(b.cgZfw).toFixed(1), cy: Y$1(b.zfw).toFixed(1), r: 6, class: 'dot0' }), h('circle', { cx: X(b.cgTow).toFixed(1), cy: Y$1(b.tow).toFixed(1), r: 8, class: 'dot1' })), line(t('Zero combust\u00edvel', 'Zero fuel'), b.zfw, lim.z), line(t('Decolagem', 'Takeoff'), b.tow, lim.t), line(t('Pouso', 'Landing'), b.ldw, lim.l), h('div.row', null, h('span.dim', null, t('CG na decolagem', 'CG at takeoff')), h('span.mono', null, `${n(b.cgTow, 1)} %`)), h('div.row', null, h('span.dim', null, t('No avi\u00e3o agora', 'Aircraft now')), h('span.mono', null, `${w(a.live.weight)}, ${n(a.live.mac * (Math.abs(a.live.mac) <= 1 ? 100 : 1), 1)} %`)))));
     }
 
     /** Runway needed for the plan, metres: takeoff or landing; undefined outside the tables. */
@@ -1945,50 +2782,50 @@
     function now(a) {
         var _a, _b, _c, _d, _e;
         const { t, n, w } = a, b = a.balance(), l = a.live, o = a.ofp, dep = (_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : '----', arr = (_d = (_c = a.dest) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : '----', go = (s) => () => a.go(s);
-        const list = (name) => { const i = NORMAL.findIndex((c) => c.title === name), c = NORMAL[i], q = c.lines.map((x, k) => [x, k]).filter(([x]) => x[1]), d = q.filter(([, k]) => a.ticks[`n${i}:${k}`]).length; return [`Checklist ${name}`, t(`${d} de ${q.length} itens`, `${d} of ${q.length} items`), () => a.openList(name)]; };
+        const list = (name) => { const i = NORMAL.findIndex((c) => c.title === name), c = NORMAL[i], q = c.lines.map((x, k) => [x, k]).filter(([x]) => x[1]), d = q.filter(([, k]) => a.ticks[`n${i}:${k}`]).length; return [`Checklist ${name}`, t('{0} de {1} itens', '{0} of {1} items', d, q.length), () => a.openList(name)]; };
         const perf = (tab) => () => { a.perfTab = tab; a.go('perf'); }, rw = a.runway('dep'), rl = a.runway('arr'), m = (v) => (v ? n(Math.round(v / 10) * 10) + ' m' : '---');
         const cl = climbLimit(a.field('dep').pa, a.field('dep').oat), over = cl.v !== undefined && b.tow > lbOf(cl.v);
         const d = a.toDest(), tod = a.tod(), gsx = a.gsxOn();
         const F = {
             prep: [t('Preparar o voo', 'Prepare the flight'), o ? `${o.orig} - ${o.dest}` : t('Sem plano ainda', 'No plan yet'), [
                     [o ? t('Ver o plano e mandar ao FMC', 'See the plan and send it to the FMC') : t('Importar o voo do SimBrief', 'Import the flight from SimBrief'), t('Rota, combust\u00edvel e passageiros de uma vez', 'Route, fuel and passengers at once'), go('flight')],
-                    [t('Conferir pesos e centro de gravidade', 'Check weights and balance'), t(`${a.pax} passageiros, CG em ${n(b.cgTow, 1)} %`, `${a.pax} passengers, CG at ${n(b.cgTow, 1)} %`), go('load')],
+                    [t('Conferir pesos e centro de gravidade', 'Check weights and balance'), t('{0} passageiros, CG em {1} %', '{0} passengers, CG at {1} %', a.pax, n(b.cgTow, 1)), go('load')],
                     [t('Calcular a pista de decolagem', 'Work out the takeoff runway'), rw ? `${dep} ${rw.id}, ${n(rw.m)} m` : t('Escolha o aeroporto', 'Choose the airport'), perf('to')],
                     [t('Separar as cartas', 'Get the charts ready'), t('Fixe as que vai usar neste voo', 'Pin those you will use'), go('charts')]
                 ],
                 [[t('Bloco', 'Block fuel'), w(a.fuelWant)], [t('Decolagem', 'Takeoff'), w(b.tow)], [t('Pista', 'Runway'), m(needed(a, 'dep'))], [t('Limite de subida', 'Climb limit'), cl.v ? w(lbOf(cl.v)) + (over ? ' !' : '') : '---']]],
             board: [t('Embarcar e abastecer', 'Board and fuel'), t('Avi\u00e3o parado', 'At the stand'), [
                     [t('Abrir porta e bagageiro', 'Open the door and the hold'), t('Veja o que est\u00e1 ligado ao avi\u00e3o', 'See what is connected'), go('ground')],
-                    [t('Embarcar os passageiros', 'Board the passengers'), t(`${a.pax} de 30, aos poucos ou de uma vez`, `${a.pax} of 30, at real pace or at once`), go('load')],
-                    [t('Abastecer', 'Fuel'), t(`Pedido de ${w(a.fuelWant)}`, `${w(a.fuelWant)} wanted`), go('ground')], list('BEFORE START')
+                    [t('Embarcar os passageiros', 'Board the passengers'), t('{0} de 30, aos poucos ou de uma vez', '{0} of 30, at real pace or at once', a.pax), go('load')],
+                    [t('Abastecer', 'Fuel'), t('Pedido de {0}', '{0} wanted', w(a.fuelWant)), go('ground')], list('BEFORE START')
                 ],
                 [[t('Passageiros', 'Passengers'), `${a.loading.pax ? a.paxAboard : a.pax} / 30`], [t('A bordo', 'Fuel on board'), w(l.fuel)], [t('Zero combust\u00edvel', 'Zero fuel'), w(b.zfw)]]],
             out: [t('Sair da posi\u00e7\u00e3o', 'Leave the stand'), t('Portas fechadas', 'Doors shut'), [
                     [t('Tirar a fonte e fechar as portas', 'Power unit off, doors shut'), t('O tablet avisa se algo ficou', 'The tablet tells you if something is left'), go('ground')],
                     [t('Chamar o rebocador', 'Call the tug'), gsx ? 'GSX' : t('Para tr\u00e1s, com curva', 'Back, with turns'), go('ground')], list('BEFORE TAXI'),
-                    [t(`Carta de solo de ${dep}`, `${dep} ground chart`), t('Com o avi\u00e3o sobre a carta', 'With the aircraft on it'), () => { var _a, _b; a.screen = 'charts'; a.ch.group = 'apt'; void a.openAirport((_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : ''); }]
+                    [t('Carta de solo de {0}', '{0} ground chart', dep), t('Com o avi\u00e3o sobre a carta', 'With the aircraft on it'), () => { var _a, _b; a.screen = 'charts'; a.ch.group = 'apt'; void a.openAirport((_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : ''); }]
                 ],
                 [[t('Pista', 'Runway'), (_e = rw === null || rw === void 0 ? void 0 : rw.id) !== null && _e !== void 0 ? _e : '---'], ['Flap', '15'], ['QNH', n(a.field('dep').qnh)], [t('Decolagem', 'Takeoff'), m(needed(a, 'dep'))]]],
-            fly: [t('Em voo', 'In flight'), d > 0 ? t(`${n(d)} NM at\u00e9 ${arr}`, `${n(d)} NM to ${arr}`) : '', [list('AFTER T/O'),
+            fly: [t('Em voo', 'In flight'), d > 0 ? t('{0} NM at\u00e9 {1}', '{0} NM to {1}', n(d), arr) : '', [list('AFTER T/O'),
                     [t('Acompanhar o perfil', 'Follow the profile'), t('Posi\u00e7\u00e3o, tempo e combust\u00edvel no destino', 'Position, time and fuel at destination'), go('flight')],
                     [t('Ver os sistemas', 'See the systems'), t('Motores, el\u00e9trico, hidr\u00e1ulico e combust\u00edvel', 'Engines, electrics, hydraulics and fuel'), go('sys')],
-                    [t('Preparar a descida', 'Prepare the descent'), tod ? t(`Comece ${n(tod)} NM antes`, `Begin ${n(tod)} NM before`) : t('Diga o cruzeiro', 'Set the cruise level'), perf('des')]],
+                    [t('Preparar a descida', 'Prepare the descent'), tod ? t('Comece {0} NM antes', 'Begin {0} NM before', n(tod)) : t('Diga o cruzeiro', 'Set the cruise level'), perf('des')]],
                 [[t('Subida', 'Climb'), t('170 a 155 kt', '170 to 155 kt')], [t('Turbul\u00eancia', 'Turbulence'), '175 kt'], [t('Com gelo, m\u00ednima', 'In ice, minimum'), '160 kt'], [t('At\u00e9 a descida', 'To descent'), d > 0 && tod ? `${n(Math.max(0, d - tod))} NM` : '---']]],
-            down: [t('Descer e aproximar', 'Descend and approach'), d > 0 ? t(`${n(d)} NM at\u00e9 ${arr}`, `${n(d)} NM to ${arr}`) : '', [
+            down: [t('Descer e aproximar', 'Descend and approach'), d > 0 ? t('{0} NM at\u00e9 {1}', '{0} NM to {1}', n(d), arr) : '', [
                     [t('Calcular a descida', 'Work out the descent'), t('Dist\u00e2ncia, velocidades e cabine', 'Distance, speeds and cabin'), perf('des')],
-                    [t('Preencher o cart\u00e3o de pouso', 'Fill in the landing card'), t(`VREF, vento e pista de ${arr}`, `VREF, wind and ${arr} runway`), perf('ld')], list('DESCENT'),
-                    [t(`Carta de aproxima\u00e7\u00e3o de ${arr}`, `${arr} approach chart`), t('Com o avi\u00e3o sobre a carta', 'With the aircraft on it'), () => { var _a, _b; a.screen = 'charts'; a.ch.group = 'app'; void a.openAirport((_b = (_a = a.dest) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : ''); }]
+                    [t('Preencher o cart\u00e3o de pouso', 'Fill in the landing card'), t('VREF, vento e pista de {0}', 'VREF, wind and {0} runway', arr), perf('ld')], list('DESCENT'),
+                    [t('Carta de aproxima\u00e7\u00e3o de {0}', '{0} approach chart', arr), t('Com o avi\u00e3o sobre a carta', 'With the aircraft on it'), () => { var _a, _b; a.screen = 'charts'; a.ch.group = 'app'; void a.openAirport((_b = (_a = a.dest) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : ''); }]
                 ],
                 [[t('Pista', 'Runway'), rl ? `${rl.id}, ${m(needed(a, 'arr'))}` : '---'], [t('Cabine', 'Cabin'), a.dest ? n(Math.round(a.dest.elev - 300)) + ' ft' : '---'], [t('Pouso', 'Landing'), w(b.ldw)]]],
             in: [t('Chegar e desligar', 'Taxi in and shut down'), t('Depois de livrar a pista', 'Once clear of the runway'), [
-                    [t(`Carta de solo de ${arr}`, `${arr} ground chart`), t('Com o avi\u00e3o sobre a carta', 'With the aircraft on it'), () => { var _a, _b; a.screen = 'charts'; a.ch.group = 'apt'; void a.openAirport((_b = (_a = a.dest) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : ''); }],
+                    [t('Carta de solo de {0}', '{0} ground chart', arr), t('Com o avi\u00e3o sobre a carta', 'With the aircraft on it'), () => { var _a, _b; a.screen = 'charts'; a.ch.group = 'apt'; void a.openAirport((_b = (_a = a.dest) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : ''); }],
                     list('AFTER LDG'), list('SHUTDOWN'), [t('Desembarcar', 'Everyone off'), t('Porta, bagageiro e passageiros', 'Door, hold and passengers'), go('load')]
                 ],
                 [[t('Combust\u00edvel gasto', 'Fuel used'), a.offFuel ? w(Math.max(0, a.offFuel - l.fuel)) : '---'], [t('Tempo de voo', 'Flight time'), a.offAt && a.onAt ? a.hm(a.onAt - a.offAt) : '---'], [t('Raz\u00e3o no toque', 'Touchdown rate'), isFinite(a.touch) ? n(Math.abs(a.touch)) + ' ft/min' : '---']]],
         };
         const f = F[a.phase], end = a.phase === 'prep' || a.phase === 'board' || a.phase === 'out' ? 'dep' : 'arr', r = a.runway(end), ap = end === 'dep' ? a.orig : a.dest, mt = ap ? a.metar[ap.id] : null;
         const x = r && mt && mt.dir !== null ? windOn(r.crs, mt.dir, mt.kt) : null;
-        return h('div.page', null, title(f[0], h('span.dim', null, f[1]), a.phase === 'in' && a.still ? btn(t('Come\u00e7ar outro voo', 'Start another flight'), () => { a.ask = { text: t('Apaga o plano, as marcas das checklists e os n\u00fameros deste voo.', 'Clears the plan, the checklist ticks and the figures of this flight.'), yes: t('Come\u00e7ar outro', 'Start another'), go: () => a.newFlight() }; }) : null), h('div.cols', null, h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))), h('div.stack.w400', null, card(t('N\u00fameros desta fase', 'Figures for now'), null, f[3].map((k) => row(k[0], k[1]))), cardC('grow', t('Tempo', 'Weather'), btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar(['dep', 'arr'])), [a.orig, a.dest].map((q) => (q ? wxLine(a, q.id) : null)), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo, ou toque no bot\u00e3o e digite o aeroporto.', 'Import a flight, or tap the button and type the airport.')) : null, x && r ? h('p.dim', null, t(`Na ${r.id}: ${n(Math.abs(x.head))} kt de ${x.head >= 0 ? 'proa' : 'cauda'} e ${n(Math.abs(x.cross))} kt de trav\u00e9s.`, `On ${r.id}: ${n(Math.abs(x.head))} kt ${x.head >= 0 ? 'head' : 'tail'}wind and ${n(Math.abs(x.cross))} kt across.`)) : null))));
+        return h('div.page', null, title(f[0], h('span.dim', null, f[1]), a.phase === 'in' && a.still ? btn(t('Come\u00e7ar outro voo', 'Start another flight'), () => { a.ask = { text: t('Apaga o plano, as marcas das checklists e os n\u00fameros deste voo.', 'Clears the plan, the checklist ticks and the figures of this flight.'), yes: t('Come\u00e7ar outro', 'Start another'), go: () => a.newFlight() }; }) : null), h('div.cols', null, h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))), h('div.stack.w400', null, card(t('N\u00fameros desta fase', 'Figures for now'), null, f[3].map((k) => row(k[0], k[1]))), cardC('grow', t('Tempo', 'Weather'), btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar(['dep', 'arr'])), [a.orig, a.dest].map((q) => (q ? wxLine(a, q.id) : null)), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo, ou toque no bot\u00e3o e digite o aeroporto.', 'Import a flight, or tap the button and type the airport.')) : null, x && r ? h('p.dim', null, x.head >= 0 ? t('Na {0}: {1} kt de proa e {2} kt de trav\u00e9s.', 'On {0}: {1} kt headwind and {2} kt across.', r.id, n(Math.abs(x.head)), n(Math.abs(x.cross))) : t('Na {0}: {1} kt de cauda e {2} kt de trav\u00e9s.', 'On {0}: {1} kt tailwind and {2} kt across.', r.id, n(Math.abs(x.head)), n(Math.abs(x.cross)))) : null))));
     }
 
     /** Kilograms on the screen: the plan's, or what the pilot set. */
@@ -2014,28 +2851,29 @@
         if (!r || !m)
             return a.t('Sem METAR.', 'No METAR.');
         if (m.dir === null)
-            return a.t(`Vento vari\u00e1vel, ${m.kt} kt.`, `Wind variable, ${m.kt} kt.`);
+            return a.t('Vento vari\u00e1vel, {0} kt.', 'Wind variable, {0} kt.', m.kt);
         const x = windOn(r.crs, m.dir, m.kt);
-        return a.t(`Vento: ${Math.abs(Math.round(x.head))} kt de ${x.head >= 0 ? 'proa' : 'cauda'}, ${Math.abs(Math.round(x.cross))} kt de trav\u00e9s.`, `Wind: ${Math.abs(Math.round(x.head))} kt ${x.head >= 0 ? 'head' : 'tail'}, ${Math.abs(Math.round(x.cross))} kt across.`);
+        const along = Math.abs(Math.round(x.head)), across = Math.abs(Math.round(x.cross));
+        return x.head >= 0 ? a.t('Vento: {0} kt de proa, {1} kt de trav\u00e9s.', 'Wind: {0} kt head, {1} kt across.', along, across) : a.t('Vento: {0} kt de cauda, {1} kt de trav\u00e9s.', 'Wind: {0} kt tail, {1} kt across.', along, across);
     }
     function takeoff(a) {
         var _a, _b, _c, _d, _e;
         const { t, n, w } = a, b = a.balance(), kg = kgStep(a, 'toKg', kgOf(b.tow)).v, f = a.field('dep'), r = a.runway('dep'), q = takeoffRunway(kg, f.pa, f.oat), c = climbLimit(f.pa, f.oat), key = a.speedKey('to', kg);
         const lim = c.v === undefined ? 11990 : Math.min(11990, c.v), heavy = kg > lim;
-        return [h('div.grow.stack', null, conditions(a, 'dep', 'toKg', kgOf(b.tow)), card(t('Pista necess\u00e1ria, flap 15', 'Runway needed, flap 15'), h('div.side', null, room(a, q.v, (_a = r === null || r === void 0 ? void 0 : r.m) !== null && _a !== void 0 ? _a : 0), btn(t('Outra pista', 'Other runway'), nextRw(a, 'dep'), { off: !a.orig })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, (_b = r === null || r === void 0 ? void 0 : r.m) !== null && _b !== void 0 ? _b : 0, r ? `${(_c = a.orig) === null || _c === void 0 ? void 0 : _c.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(t(`Seca, plana, sem sangria e sem contar o vento. ${wind(a, 'dep')}`, `Dry, level, bleed off, wind not counted. ${wind(a, 'dep')}`))), h('div.cols.grow', null, cardC('half', t('Se um motor falhar depois da V1', 'If an engine fails after V1'), null, h('ol', null, [t('Rodar a 7\u00b0, trem em cima subindo', 'Rotate to 7\u00b0, gear up climbing'), t('Subir na V2, nariz at\u00e9 12\u00b0', 'Climb at V2, nose no higher than 12\u00b0'), t('Nivelar; flap 0 a partir de V2 + 20', 'Level off; flap 0 from V2 + 20'), t('Seguir na VFS, m\u00e1xima cont\u00ednua', 'Go on at VFS, max continuous')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))), cardC('half l', t('Peso m\u00e1ximo', 'Highest weight'), null, row(t('Pela estrutura', 'Structure'), w(lbOf(11990))), row(t('Pela subida', 'Climb'), c.v ? w(lbOf(Math.min(12500, c.v))) : '---'), row(t('Este peso', 'This weight'), h('span', { class: heavy ? 'warnt' : undefined }, w(lbOf(kg)))), heavy ? h('p.warnt', null, t(`Tire ${w(lbOf(kg - lim))}.`, `Take off ${w(lbOf(kg - lim))}.`)) : small(c.off ? offText(a, c.off) : t('Com um motor, flap 15, sem sangria.', 'One engine, flap 15, bleed off.'))))),
+        return [h('div.grow.stack', null, conditions(a, 'dep', 'toKg', kgOf(b.tow)), card(t('Pista necess\u00e1ria, flap 15', 'Runway needed, flap 15'), h('div.side', null, room(a, q.v, (_a = r === null || r === void 0 ? void 0 : r.m) !== null && _a !== void 0 ? _a : 0), btn(t('Outra pista', 'Other runway'), nextRw(a, 'dep'), { off: !a.orig })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, (_b = r === null || r === void 0 ? void 0 : r.m) !== null && _b !== void 0 ? _b : 0, r ? `${(_c = a.orig) === null || _c === void 0 ? void 0 : _c.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(t('Seca, plana, sem sangria e sem contar o vento. {0}', 'Dry, level, bleed off, wind not counted. {0}', wind(a, 'dep')))), h('div.cols.grow', null, cardC('half', t('Se um motor falhar depois da V1', 'If an engine fails after V1'), null, h('ol', null, [t('Rodar a 7\u00b0, trem em cima subindo', 'Rotate to 7\u00b0, gear up climbing'), t('Subir na V2, nariz at\u00e9 12\u00b0', 'Climb at V2, nose no higher than 12\u00b0'), t('Nivelar; flap 0 a partir de V2 + 20', 'Level off; flap 0 from V2 + 20'), t('Seguir na VFS, m\u00e1xima cont\u00ednua', 'Go on at VFS, max continuous')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))), cardC('half l', t('Peso m\u00e1ximo', 'Highest weight'), null, row(t('Pela estrutura', 'Structure'), w(lbOf(11990))), row(t('Pela subida', 'Climb'), c.v ? w(lbOf(Math.min(12500, c.v))) : '---'), row(t('Este peso', 'This weight'), h('span', { class: heavy ? 'warnt' : undefined }, w(lbOf(kg)))), heavy ? h('p.warnt', null, t('Tire {0}.', 'Take off {0}.', w(lbOf(kg - lim)))) : small(c.off ? offText(a, c.off) : t('Com um motor, flap 15, sem sangria.', 'One engine, flap 15, bleed off.'))))),
             cardC('w380', t('Velocidades', 'Speeds'), h('span.dim', null, w(lbOf(Math.round(kg / 250) * 250))), h('div.bugs', null, bugs(a, key, [['v1', 'V1'], ['vr', 'VR'], ['v2', 'V2'], ['vfs', 'VFS']])), h('p.warnt.small', null, t('Sem tabela confi\u00e1vel. Voc\u00ea digita, e o tablet guarda por peso.', 'No reliable table. You type them and the tablet keeps them by weight.')), row(t('Flap 0 a partir de', 'Flap 0 from'), ((_d = a.speeds[key]) === null || _d === void 0 ? void 0 : _d.v2) ? `${a.speeds[key].v2 + 20} kt` : 'V2 + 20'), row(t('Subida, n\u00edvel do mar', 'Climb, sea level'), '170 kt'), row(t('Subida, FL200 e acima', 'Climb, FL200 and up'), '155 kt'), row(t('M\u00ednima com gelo', 'Lowest in ice'), '160 kt'), h('span.grow', null), btn(t('Mandar V1, VR e V2 ao FMC', 'Send V1, VR and V2 to the FMC'), () => a.sendSpeeds(key, a.speedKey('ld', kgOf(b.ldw))), { main: true, cls: 'full', off: !((_e = a.speeds[key]) === null || _e === void 0 ? void 0 : _e.v2) }))];
     }
     function descent(a) {
         const { t, n } = a, crz = a.cruise() || 16000, app = a.appAlt(), tod = Math.max(0, ((crz - app) / 1000) * 3 + 5), left = a.toDest(), gs = a.live.gs > 60 ? a.live.gs : 250, cab = a.dest ? Math.round(a.dest.elev - 300) : NaN;
         const FL = `FL${String(Math.round(crz / 100)).padStart(3, '0')}`;
-        return [h('div.grow.stack', null, card(null, null, h('div.fields', null, step(t('Altitude de cruzeiro', 'Cruise altitude'), FL, (d) => { a.over.crz = Math.max(4000, Math.min(32000, crz + d * 1000)); }, typeIn(a, 'crz', t('Cruzeiro (FL)', 'Cruise (FL)'), 4000, 32000, 100)), step(t('In\u00edcio da aproxima\u00e7\u00e3o', 'Start of the approach'), `${n(app)} ft`, (d) => { a.over.app = Math.max(500, Math.min(15000, app + d * 500)); }, typeIn(a, 'app', t('Altitude (ft)', 'Altitude (ft)'), 500, 15000)))), cardC('grow', t('Comece a descer a', 'Begin the descent at'), !a.live.ground && left > 0 ? h('span.dim', null, t(`Faltam ${n(Math.max(0, left - tod))} NM para o ponto`, `${n(Math.max(0, left - tod))} NM to the point`)) : null, h('p.huge.mono', null, `${n(tod)} NM`), h('p.dim', null, t('Diferen\u00e7a em milhares de p\u00e9s, vezes 3, mais 5 para reduzir.', 'Thousands of feet to lose, times 3, plus 5 to slow down.')), svg('0 0 700 230', { class: 'desc' }, p('M20 50H190L560 170H680', 's-accent'), p('M190 50V200M560 170V200', 's-mag dash2'), p('M190 197H560', 's-mag'), tx(20, 36, FL, '', 'start', 18), tx(680, 158, `${n(app)} ft`, '', 'end', 18), tx(375, 222, `${n(tod)} NM`, '', 'middle', 18), tx(395, 100, t(`${n(Math.round(gs * 0.53) * 10)} ft/min a ${n(gs)} kt`, `${n(Math.round(gs * 0.53) * 10)} ft/min at ${n(gs)} kt`), 'dimt', 'start', 17)))),
-            cardC('w380', t('Para a descida', 'For the descent'), null, row(t('Acima de 10.000 ft', 'Above 10,000 ft'), '262 kt'), row(t('Abaixo de 10.000 ft', 'Below 10,000 ft'), '250 kt'), row(t('Turbul\u00eancia', 'Turbulence'), '175 kt'), row(t('Com gelo, m\u00ednima', 'In ice, lowest'), '160 kt'), row(t('Raz\u00e3o perto do ch\u00e3o', 'Sink near the ground'), t('at\u00e9 1.000 ft/min', 'to 1,000 ft/min')), row(t('Cabine no cruzeiro', 'Cabin in cruise'), `${n(Math.round(cabinAlt(crz) / 100) * 100)} ft`), row(t('Bot\u00e3o ALT da cabine', 'Cabin ALT knob'), isFinite(cab) ? `${n(cab)} ft` : '---'), small(a.dest ? t(`300 ft abaixo da eleva\u00e7\u00e3o de ${a.dest.id}, ${n(a.dest.elev)} ft.`, `300 ft below ${a.dest.id}, ${n(a.dest.elev)} ft.`) : t('Escolha o destino para ter este n\u00famero.', 'Choose a destination for this figure.')), h('span.grow', null), btn(t('Abrir checklist DESCENT', 'Open DESCENT checklist'), () => a.openList('DESCENT'), { main: true, cls: 'full' }))];
+        return [h('div.grow.stack', null, card(null, null, h('div.fields', null, step(t('Altitude de cruzeiro', 'Cruise altitude'), FL, (d) => { a.over.crz = Math.max(4000, Math.min(32000, crz + d * 1000)); }, typeIn(a, 'crz', t('Cruzeiro (FL)', 'Cruise (FL)'), 4000, 32000, 100)), step(t('In\u00edcio da aproxima\u00e7\u00e3o', 'Start of the approach'), `${n(app)} ft`, (d) => { a.over.app = Math.max(500, Math.min(15000, app + d * 500)); }, typeIn(a, 'app', t('Altitude (ft)', 'Altitude (ft)'), 500, 15000)))), cardC('grow', t('Comece a descer a', 'Begin the descent at'), !a.live.ground && left > 0 ? h('span.dim', null, t('Faltam {0} NM para o ponto', '{0} NM to the point', n(Math.max(0, left - tod)))) : null, h('p.huge.mono', null, `${n(tod)} NM`), h('p.dim', null, t('Diferen\u00e7a em milhares de p\u00e9s, vezes 3, mais 5 para reduzir.', 'Thousands of feet to lose, times 3, plus 5 to slow down.')), svg('0 0 700 230', { class: 'desc' }, p('M20 50H190L560 170H680', 's-accent'), p('M190 50V200M560 170V200', 's-mag dash2'), p('M190 197H560', 's-mag'), tx(20, 36, FL, '', 'start', 18), tx(680, 158, `${n(app)} ft`, '', 'end', 18), tx(375, 222, `${n(tod)} NM`, '', 'middle', 18), tx(395, 100, t('{0} ft/min a {1} kt', '{0} ft/min at {1} kt', n(Math.round(gs * 0.53) * 10), n(gs)), 'dimt', 'start', 17)))),
+            cardC('w380', t('Para a descida', 'For the descent'), null, row(t('Acima de 10.000 ft', 'Above 10,000 ft'), '262 kt'), row(t('Abaixo de 10.000 ft', 'Below 10,000 ft'), '250 kt'), row(t('Turbul\u00eancia', 'Turbulence'), '175 kt'), row(t('Com gelo, m\u00ednima', 'In ice, lowest'), '160 kt'), row(t('Raz\u00e3o perto do ch\u00e3o', 'Sink near the ground'), t('at\u00e9 1.000 ft/min', 'to 1,000 ft/min')), row(t('Cabine no cruzeiro', 'Cabin in cruise'), `${n(Math.round(cabinAlt(crz) / 100) * 100)} ft`), row(t('Bot\u00e3o ALT da cabine', 'Cabin ALT knob'), isFinite(cab) ? `${n(cab)} ft` : '---'), small(a.dest ? t('300 ft abaixo da eleva\u00e7\u00e3o de {0}, {1} ft.', '300 ft below {0}, {1} ft.', a.dest.id, n(a.dest.elev)) : t('Escolha o destino para ter este n\u00famero.', 'Choose a destination for this figure.')), h('span.grow', null), btn(t('Abrir checklist DESCENT', 'Open DESCENT checklist'), () => a.openList('DESCENT'), { main: true, cls: 'full' }))];
     }
     function landing(a) {
         var _a, _b, _c, _d, _e;
         const { t, n } = a, b = a.balance(), kg = kgStep(a, 'ldKg', kgOf(b.ldw)).v, f = a.field('arr'), r = a.runway('arr'), there = r ? r.m - r.thr : 0, q = landingRunway(kg, f.pa), key = a.speedKey('ld', kg), m = a.dest ? a.metar[a.dest.id] : null;
         const head = r && m && m.dir !== null ? windOn(r.crs, m.dir, m.kt).head : 0, st = (_a = a.over.wind) !== null && _a !== void 0 ? _a : Math.max(0, Math.round(head)), gu = (_c = (_b = a.over.gust) !== null && _b !== void 0 ? _b : m === null || m === void 0 ? void 0 : m.gust) !== null && _c !== void 0 ? _c : 0, add = windAdd(st, gu), vref = (_d = a.speeds[key]) === null || _d === void 0 ? void 0 : _d.vref, isa = Math.abs(f.oat - (15 - 1.98 * f.pa / 1000));
-        return [h('div.grow.stack', null, conditions(a, 'arr', 'ldKg', kgOf(b.ldw)), card(t('Pista necess\u00e1ria, flap 45', 'Runway needed, flap 45'), h('div.side', null, room(a, q.v, there), btn(t('Outra pista', 'Other runway'), nextRw(a, 'arr'), { off: !a.dest })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, there, r ? `${(_e = a.dest) === null || _e === void 0 ? void 0 : _e.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(t(`Pista seca e plana, sem vento, temperatura padr\u00e3o${isa > 5 ? ` (hoje s\u00e3o ${n(isa)} \u00b0C de diferen\u00e7a)` : ''}. Molhada n\u00e3o tem n\u00famero confi\u00e1vel.`, `Dry, level runway, no wind, standard temperature${isa > 5 ? ` (today is ${n(isa)} \u00b0C off)` : ''}. There is no reliable figure for a wet one.`))), h('div.cols.grow', null, cardC('half', t('Vento na final', 'Wind on final'), null, h('div.fields', null, step(t('Constante, proa', 'Steady, head'), `${st} kt`, (d) => { a.over.wind = Math.max(0, st + d); }), step(t('Rajada a mais', 'Gust above it'), `${gu} kt`, (d) => { a.over.gust = Math.max(0, gu + d); })), row(t('Somar \u00e0 VREF', 'Add to VREF'), `${add} kt`)), cardC('half l', t('Se arremeter', 'Going around'), null, h('ol', null, [t('Pot\u00eancia de arremetida', 'Go-around power'), 'Flap 15', t('Trem em cima, subindo', 'Gear up once climbing'), t('Flap 0 a partir de V2 + 20', 'Flap 0 from V2 + 20')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))))),
+        return [h('div.grow.stack', null, conditions(a, 'arr', 'ldKg', kgOf(b.ldw)), card(t('Pista necess\u00e1ria, flap 45', 'Runway needed, flap 45'), h('div.side', null, room(a, q.v, there), btn(t('Outra pista', 'Other runway'), nextRw(a, 'arr'), { off: !a.dest })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, there, r ? `${(_e = a.dest) === null || _e === void 0 ? void 0 : _e.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(isa > 5 ? t('Pista seca e plana, sem vento, temperatura padr\u00e3o (hoje s\u00e3o {0} \u00b0C de diferen\u00e7a). Molhada n\u00e3o tem n\u00famero confi\u00e1vel.', 'Dry, level runway, no wind, standard temperature (today is {0} \u00b0C off). There is no reliable figure for a wet one.', n(isa)) : t('Pista seca e plana, sem vento, temperatura padr\u00e3o. Molhada n\u00e3o tem n\u00famero confi\u00e1vel.', 'Dry, level runway, no wind, standard temperature. There is no reliable figure for a wet one.'))), h('div.cols.grow', null, cardC('half', t('Vento na final', 'Wind on final'), null, h('div.fields', null, step(t('Constante, proa', 'Steady, head'), `${st} kt`, (d) => { a.over.wind = Math.max(0, st + d); }), step(t('Rajada a mais', 'Gust above it'), `${gu} kt`, (d) => { a.over.gust = Math.max(0, gu + d); })), row(t('Somar \u00e0 VREF', 'Add to VREF'), `${add} kt`)), cardC('half l', t('Se arremeter', 'Going around'), null, h('ol', null, [t('Pot\u00eancia de arremetida', 'Go-around power'), 'Flap 15', t('Trem em cima, subindo', 'Gear up once climbing'), t('Flap 0 a partir de V2 + 20', 'Flap 0 from V2 + 20')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))))),
             cardC('w380', t('Cart\u00e3o de pouso', 'Landing card'), h('span.dim', null, a.w(lbOf(Math.round(kg / 250) * 250))), h('div.bugs.three', null, bugs(a, key, [['vref', 'VREF'], ['v2', 'V2'], ['vfs', 'VFS']])), h('p.warnt.small', null, t('Voc\u00ea digita as tr\u00eas; o tablet soma o vento.', 'You type the three; the tablet adds the wind.')), row(t('Na final', 'On final'), vref ? `${vref + add} kt` : `VREF + ${add}`), row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), small(t('Marcadores: VREF amarelo, V2 branco, VFS verde.', 'Bugs: VREF yellow, V2 white, VFS green.')), h('span.grow', null), btn(t('Mandar a VREF ao FMC', 'Send VREF to the FMC'), () => a.sendSpeeds(a.speedKey('to', kgOf(b.tow)), key), { main: true, cls: 'full', off: !vref }))];
     }
     function perf(a) {
@@ -2047,7 +2885,7 @@
     const STOWED = 'EMB120_EFB_STOW';
     function setup(a) {
         const { t } = a, s = a.set, yes = (v, put) => seg([['1', t('Sim', 'Yes')], ['0', t('N\u00e3o', 'No')]], v ? '1' : '0', (x) => put(x === '1')), line = (n, c) => h('div.opt', null, h('span', null, n), c);
-        return h('div.page', null, title(t('Ajustes', 'Settings')), h('div.cols.whole', null, cardC('half', 'Tablet', null, line(t('Tela', 'Screen'), seg([['day', t('Dia', 'Day')], ['night', t('Noite', 'Night')]], s.theme, (v) => { a.change('theme', v); a.showPage(a.ch.page); })), line(t('Noite autom\u00e1tica', 'Automatic night'), yes(s.autoNight, (v) => a.change('autoNight', v))), line(t('Brilho', 'Brightness'), h('div.seg', null, btn('-', () => a.change('dim', Math.min(6, s.dim + 1)), { cls: 'sq', off: s.dim >= 6 }), h('span.mono.pct', null, `${100 - s.dim * 13} %`), btn('+', () => a.change('dim', Math.max(0, s.dim - 1)), { cls: 'sq', off: s.dim <= 0 }))), line(t('Peso', 'Weight'), seg([['kg', 'kg'], ['lb', 'lb']], s.unit, (v) => a.change('unit', v))), line(t('Idioma', 'Language'), seg([['pt', 'Portugu\u00eas'], ['en', 'English']], s.lang, (v) => a.change('lang', v))), line(t('Lugar na cabine', 'Place in the cockpit'), seg([['0', t('Janela', 'Window')], ['1', t('Guardado', 'Folded')]], a.sim.get('L:' + STOWED, 'number') > 0 ? '1' : '0', (v) => a.sim.setL(STOWED, Number(v))))), cardC('half l16', t('Voo', 'Flight'), null, line(t('SimBrief', 'SimBrief'), btn(s.user || t('Digite seu usu\u00e1rio', 'Type your name'), () => { a.keys = { title: t('Usu\u00e1rio ou n\u00famero do SimBrief', 'SimBrief name or number'), value: s.user, num: false, done: (v) => a.change('user', v.trim()) }; })), line(t('Mudar de fase sozinho', 'Follow the phase by itself'), yes(s.autoPhase, (v) => a.change('autoPhase', v))), line(t('Avisar antes da descida', 'Warn before the descent'), yes(s.todWarn, (v) => a.change('todWarn', v))), line(t('Marcar itens medidos', 'Tick measured items'), yes(s.autoTick, (v) => a.change('autoTick', v))), line(t('Usar o GSX se aberto', 'Use GSX when running'), yes(s.gsx, (v) => a.change('gsx', v))), small(t('S\u00f3 para o simulador. N\u00e3o use em voo real.', 'For the simulator only. Not for real flight.')))));
+        return h('div.page', null, title(t('Ajustes', 'Settings')), h('div.cols.whole', null, cardC('half', 'Tablet', null, line(t('Tela', 'Screen'), seg([['day', t('Dia', 'Day')], ['night', t('Noite', 'Night')]], s.theme, (v) => { a.change('theme', v); a.showPage(a.ch.page); })), line(t('Noite autom\u00e1tica', 'Automatic night'), yes(s.autoNight, (v) => a.change('autoNight', v))), line(t('Brilho', 'Brightness'), h('div.seg', null, btn('-', () => a.change('dim', Math.min(6, s.dim + 1)), { cls: 'sq', off: s.dim >= 6 }), h('span.mono.pct', null, `${100 - s.dim * 13} %`), btn('+', () => a.change('dim', Math.max(0, s.dim - 1)), { cls: 'sq', off: s.dim <= 0 }))), line(t('Peso', 'Weight'), seg([['kg', 'kg'], ['lb', 'lb']], s.unit, (v) => a.change('unit', v))), h('div.opt.langs', null, h('span', null, t('Idioma', 'Language')), h('div.stack', null, [LANGS.slice(0, 3), LANGS.slice(3)].map((q) => seg(q, s.lang, (v) => a.change('lang', v))))), line(t('Lugar na cabine', 'Place in the cockpit'), seg([['0', t('Janela', 'Window')], ['1', t('Guardado', 'Folded')]], a.sim.get('L:' + STOWED, 'number') > 0 ? '1' : '0', (v) => a.sim.setL(STOWED, Number(v))))), cardC('half l16', t('Voo', 'Flight'), null, line(t('SimBrief', 'SimBrief'), btn(s.user || t('Digite seu usu\u00e1rio', 'Type your name'), () => { a.keys = { title: t('Usu\u00e1rio ou n\u00famero do SimBrief', 'SimBrief name or number'), value: s.user, num: false, done: (v) => a.change('user', v.trim()) }; })), line(t('Mudar de fase sozinho', 'Follow the phase by itself'), yes(s.autoPhase, (v) => a.change('autoPhase', v))), line(t('Avisar antes da descida', 'Warn before the descent'), yes(s.todWarn, (v) => a.change('todWarn', v))), line(t('Marcar itens medidos', 'Tick measured items'), yes(s.autoTick, (v) => a.change('autoTick', v))), line(t('Usar o GSX se aberto', 'Use GSX when running'), yes(s.gsx, (v) => a.change('gsx', v))), small(t('S\u00f3 para o simulador. N\u00e3o use em voo real.', 'For the simulator only. Not for real flight.')))));
     }
 
     /**
@@ -2211,14 +3049,13 @@
             this.sw = (x) => this.L('SW_' + x);
             this.volts = (i) => this.L('ELEC_V_' + i);
             this.lit = (id) => { var _a, _b; return Boolean((_b = (_a = RULES[id])[2]) === null || _b === void 0 ? void 0 : _b.call(_a, this.a.sim)); };
-            this.yes = (v, pt, en) => this.t(...[pt[v ? 0 : 1], en[v ? 0 : 1]]);
-            this.open = (v) => this.yes(v, ['Aberta', 'Fechada'], ['Open', 'Closed']);
-            this.running = (v) => this.yes(v, ['Ligada', 'Desligada'], ['On', 'Off']);
+            this.open = (v) => (v ? this.t('Aberta', 'Open') : this.t('Fechada', 'Closed'));
+            this.running = (v) => (v ? this.t('Ligada', 'On') : this.t('Desligada', 'Off'));
             this.bar = (name, v, max, unit, c, d = 0) => h('div.gauge', null, h('span.dim', null, name), h('div.track', null, h('div', { class: 'fill ' + c, style: `width:${Math.max(0, Math.min(100, (v / max) * 100)).toFixed(0)}%` })), h('span.mono', { class: c === 'ok' ? undefined : c === 'warn' ? 'warnt' : 'badt' }, `${this.n(v, d)} ${unit}`));
             /** A box of a diagram: solid green when it works, dashed grey when it does not. */
             this.node = (x, y, wd, name, state, sub) => [box(x, y, wd, 52, 'bus ' + (state === true ? 'green' : state === false ? 'grey' : state), { rx: 6 }), tx(x + wd / 2, y + (sub === undefined ? 32 : 22), name, '', 'middle', 17), ...(sub === undefined ? [] : [tx(x + wd / 2, y + 43, sub, 'dimt', 'middle', 16)])];
             this.wire = (d, live) => p(d, live ? 's-ok' : 's-muted dash2');
-            this.onOff = (v) => this.yes(v, ['Ligado', 'Desligado'], ['On', 'Off']);
+            this.onOff = (v) => (v ? this.t('Ligado', 'On') : this.t('Desligado', 'Off'));
             this.perGal = () => this.get('FUEL WEIGHT PER GALLON', 'pounds') || 6.7;
             /** Pounds in the left and right wing. */
             this.tanks = () => [1, 2].map((i) => this.get(`FUELSYSTEM TANK QUANTITY:${i}`, 'gallons') * this.perGal());
@@ -2244,7 +3081,7 @@
     }
     function apu(r) {
         const { t, n } = r, rpm = r.get('APU PCT RPM', 'percent'), egt = r.L('APU_EGT'), master = r.L('APU_MASTER') > 0, ready = r.L('APU_READY') > 0;
-        return [cardC('grow', 'APU', h('span', { class: ready ? 'okt' : 'dim' }, ready ? t('Pronta para carga', 'Ready for load') : master ? t('Partindo ou parando', 'Starting or stopping') : t('Desligada', 'Off')), r.bar(t('Rota\u00e7\u00e3o', 'Speed'), rpm, 120, '%', rpm < 1 ? 'ok' : grade(rpm, [0, 104], [104, 110])), r.bar('EGT', egt, 900, '\u00b0C', grade(egt, [-99, 680], [680, 732])), h('div.gap', null), row(t('Chave geral', 'Master switch'), r.running(master)), row(t('Gerador', 'Generator'), master && !r.lit('APU_GEN') ? t('Na barra Central', 'On the Central bus') : t('Fora', 'Off line')), row(t('Sangria', 'Bleed'), r.open(master && !r.lit('APU_BLD'))), row(t('V\u00e1lvula de combust\u00edvel', 'Fuel valve'), r.open(master && r.sw('APUSOV') === 0)), row(t('Detec\u00e7\u00e3o de fogo', 'Fire detection'), r.lit('APU_DET') ? t('Inoperante', 'Inoperative') : t('Funcionando', 'Working')), row(t('Garrafa do extintor', 'Extinguisher bottle'), r.lit('APU_BTL') ? t('Usada', 'Used') : t('Cheia', 'Full')), h('span.grow', null), small(t(`Aceita carga ${n(4)} s depois de passar de 95 %. No solo, desliga sozinha com fogo, \u00f3leo baixo ou EGT acima de 732 \u00b0C.`, `Takes load ${n(4)} s after 95 %. On the ground it shuts itself down for fire, low oil or an EGT over 732 \u00b0C.`)))];
+        return [cardC('grow', 'APU', h('span', { class: ready ? 'okt' : 'dim' }, ready ? t('Pronta para carga', 'Ready for load') : master ? t('Partindo ou parando', 'Starting or stopping') : t('Desligada', 'Off')), r.bar(t('Rota\u00e7\u00e3o', 'Speed'), rpm, 120, '%', rpm < 1 ? 'ok' : grade(rpm, [0, 104], [104, 110])), r.bar('EGT', egt, 900, '\u00b0C', grade(egt, [-99, 680], [680, 732])), h('div.gap', null), row(t('Chave geral', 'Master switch'), r.running(master)), row(t('Gerador', 'Generator'), master && !r.lit('APU_GEN') ? t('Na barra Central', 'On the Central bus') : t('Fora', 'Off line')), row(t('Sangria', 'Bleed'), r.open(master && !r.lit('APU_BLD'))), row(t('V\u00e1lvula de combust\u00edvel', 'Fuel valve'), r.open(master && r.sw('APUSOV') === 0)), row(t('Detec\u00e7\u00e3o de fogo', 'Fire detection'), r.lit('APU_DET') ? t('Inoperante', 'Inoperative') : t('Funcionando', 'Working')), row(t('Garrafa do extintor', 'Extinguisher bottle'), r.lit('APU_BTL') ? t('Usada', 'Used') : t('Cheia', 'Full')), h('span.grow', null), small(t('Aceita carga {0} s depois de passar de 95 %. No solo, desliga sozinha com fogo, \u00f3leo baixo ou EGT acima de 732 \u00b0C.', 'Takes load {0} s after 95 %. On the ground it shuts itself down for fire, low oil or an EGT over 732 \u00b0C.', n(4))))];
     }
     function fuel(r) {
         const { t, n, w, a } = r, per = r.perGal(), q = r.tanks(), psi = [r.L('FUEL_PSI_1'), r.L('FUEL_PSI_2')], x = r.lit('XFEED');
@@ -2267,7 +3104,7 @@
     }
     function air(r) {
         const { t, n } = r, bl = [!r.lit('BCL1'), !r.lit('BCL2')], feed = [bl[0] && r.a.live.run[0], bl[1] && r.a.live.run[1]], x = r.lit('XBLD'), ab = r.L('APU_READY') > 0 && !r.lit('APU_BLD'), left = feed[0] || ab || (x && feed[1]), right = feed[1] || (x && (feed[0] || ab)), pack = [1, 2].map((i) => r.sw(`PACK${i}`) > 0 && !r.lit(i === 1 ? 'PACK1' : 'PACK2')), alt = r.L('CAB_ALT');
-        return [cardC('grow', t('Do motor \u00e0 cabine', 'From engine to cabin'), null, r.pic([0, 1].map((i) => { const c = i ? 625 : 135; return [r.wire(`M${c} 62V110`, feed[i]), r.wire(`M${c} 162V270`, i ? right : left), r.wire(`M${c} 322V400H${i ? 470 : 290}`, pack[i]), r.node(c - 85, 10, 170, i ? t('Motor direito', 'Right engine') : t('Motor esquerdo', 'Left engine'), r.a.live.run[i]), r.node(c - 85, 110, 170, t('Sangria', 'Bleed'), bl[i], r.open(bl[i])), r.node(c - 85, 270, 170, i ? t('Ar-condicionado 2', 'Pack 2') : t('Ar-condicionado 1', 'Pack 1'), pack[i], r.yes(pack[i], ['Ligado', 'Parado'], ['On', 'Stopped']))]; }), r.wire('M135 216H625', x && (left || right)), r.node(300, 190, 160, t('Liga\u00e7\u00e3o cruzada', 'Crossbleed'), x, r.open(x)), r.wire('M380 62V86H240V216H135', ab), r.node(310, 10, 140, 'APU', ab, r.open(ab)), r.node(290, 374, 180, t('Cabine', 'Cabin'), pack[0] || pack[1], `${n(Math.round(alt / 10) * 10)} ft`)))];
+        return [cardC('grow', t('Do motor \u00e0 cabine', 'From engine to cabin'), null, r.pic([0, 1].map((i) => { const c = i ? 625 : 135; return [r.wire(`M${c} 62V110`, feed[i]), r.wire(`M${c} 162V270`, i ? right : left), r.wire(`M${c} 322V400H${i ? 470 : 290}`, pack[i]), r.node(c - 85, 10, 170, i ? t('Motor direito', 'Right engine') : t('Motor esquerdo', 'Left engine'), r.a.live.run[i]), r.node(c - 85, 110, 170, t('Sangria', 'Bleed'), bl[i], r.open(bl[i])), r.node(c - 85, 270, 170, i ? t('Ar-condicionado 2', 'Pack 2') : t('Ar-condicionado 1', 'Pack 1'), pack[i], pack[i] ? t('Ligado', 'On') : t('Parado', 'Stopped'))]; }), r.wire('M135 216H625', x && (left || right)), r.node(300, 190, 160, t('Liga\u00e7\u00e3o cruzada', 'Crossbleed'), x, r.open(x)), r.wire('M380 62V86H240V216H135', ab), r.node(310, 10, 140, 'APU', ab, r.open(ab)), r.node(290, 374, 180, t('Cabine', 'Cabin'), pack[0] || pack[1], `${n(Math.round(alt / 10) * 10)} ft`)))];
     }
     function airFigures(r) {
         var _a;
@@ -2279,20 +3116,20 @@
         // leading edges in the order they inflate: outer wings, middle wings, inner wings with the inner tailplane, outer tailplane with the fin
         const BOOT = [[1, 'M22 312L80 303M438 312L380 303'], [2, 'M88 301L140 293M372 301L320 293'], [3, 'M148 292L205 283M312 292L255 283M224 524L198 531M236 524L262 531'], [4, 'M192 532L160 540M268 532L300 540M230 500V518']], both = r.sw('WSH1') + r.sw('WSH2');
         const seen = (v, off) => (v ? t('Ligado', 'On') : off), no = t('Desligado', 'Off'), inl = (i) => (r.sw(`INL${i}`) <= 0 ? no : r.lit(i === 1 ? 'INL_N1' : 'INL_N2') ? t('Normal', 'Normal') : t('Sem ar bastante', 'Not enough air'));
-        return [h('div.cols.grow', null, cardC('grow', t('Onde est\u00e1 degelando agora', 'What is deicing now'), null, svg('10 80 440 490', { class: 'elec' }, h('path', { class: 'plane', d: 'M208 282L22 312V336L208 350ZM252 282L438 312V336L252 350ZM118 236q14 -26 28 0V372q-14 26 -28 0ZM314 236q14 -26 28 0V372q-14 26 -28 0ZM230 522L302 540V562L230 556L158 562V540Z' }), h('path', { class: 'plane', d: 'M230 90C246 90 254 128 254 160V430C254 480 240 530 234 556H226C220 530 206 480 206 430V160C206 128 214 90 230 90Z' }), BOOT.map(([k, d]) => p(d, stage === k ? 's-mag thick' : on && full ? 's-ok thick' : 's-muted thick')), p('M88 232H176', prop && (step === 1 || step === 3) ? 's-mag thick' : prop ? 's-ok thick' : 's-muted thick'), p('M284 232H372', prop && (step === 2 || step === 4) ? 's-mag thick' : prop ? 's-ok thick' : 's-muted thick'), p('M215 140Q230 122 245 140', both > 0 ? 's-ok thick' : 's-muted thick'))), cardC('w330', t('Chaves', 'Switches'), null, row(t('Botas das asas', 'Wing boots'), on ? (r.sw('LEHVY') > 0 ? t('Gelo forte', 'Heavy') : t('Gelo leve', 'Light')) : no), row(t('H\u00e9lices', 'Propellers'), prop ? (r.sw('PRCOLD') > 0 ? t('Frio', 'Cold') : t('Normal', 'Normal')) : no), row(t('Entrada motor esq.', 'Left inlet'), inl(1)), row(t('Entrada motor dir.', 'Right inlet'), inl(2)), row(t('Para-brisas', 'Windshields'), both > 1 ? t('Os dois', 'Both') : seen(both > 0, no)), row(t('Sondas aquecidas', 'Heated probes'), t(`${probes} de 7`, `${probes} of 7`)), row(t('Detector', 'Detector'), r.L('ICE_COND') > 0 ? t('Gelo', 'Ice') : t('Sem gelo', 'No ice')), row(t('Gelo na estrutura', 'Ice on the airframe'), `${n(pct)} %`), row(t('Temperatura total', 'Total temperature'), `${n(tat)} \u00b0C`))),
+        return [h('div.cols.grow', null, cardC('grow', t('Onde est\u00e1 degelando agora', 'What is deicing now'), null, svg('10 80 440 490', { class: 'elec' }, h('path', { class: 'plane', d: 'M208 282L22 312V336L208 350ZM252 282L438 312V336L252 350ZM118 236q14 -26 28 0V372q-14 26 -28 0ZM314 236q14 -26 28 0V372q-14 26 -28 0ZM230 522L302 540V562L230 556L158 562V540Z' }), h('path', { class: 'plane', d: 'M230 90C246 90 254 128 254 160V430C254 480 240 530 234 556H226C220 530 206 480 206 430V160C206 128 214 90 230 90Z' }), BOOT.map(([k, d]) => p(d, stage === k ? 's-mag thick' : on && full ? 's-ok thick' : 's-muted thick')), p('M88 232H176', prop && (step === 1 || step === 3) ? 's-mag thick' : prop ? 's-ok thick' : 's-muted thick'), p('M284 232H372', prop && (step === 2 || step === 4) ? 's-mag thick' : prop ? 's-ok thick' : 's-muted thick'), p('M215 140Q230 122 245 140', both > 0 ? 's-ok thick' : 's-muted thick'))), cardC('w330', t('Chaves', 'Switches'), null, row(t('Botas das asas', 'Wing boots'), on ? (r.sw('LEHVY') > 0 ? t('Gelo forte', 'Heavy') : t('Gelo leve', 'Light')) : no), row(t('H\u00e9lices', 'Propellers'), prop ? (r.sw('PRCOLD') > 0 ? t('Frio', 'Cold') : t('Normal', 'Normal')) : no), row(t('Entrada motor esq.', 'Left inlet'), inl(1)), row(t('Entrada motor dir.', 'Right inlet'), inl(2)), row(t('Para-brisas', 'Windshields'), both > 1 ? t('Os dois', 'Both') : seen(both > 0, no)), row(t('Sondas aquecidas', 'Heated probes'), t('{0} de 7', '{0} of 7', probes)), row(t('Detector', 'Detector'), r.L('ICE_COND') > 0 ? t('Gelo', 'Ice') : t('Sem gelo', 'No ice')), row(t('Gelo na estrutura', 'Ice on the airframe'), `${n(pct)} %`), row(t('Temperatura total', 'Total temperature'), `${n(tat)} \u00b0C`))),
             small(t('Verde: ligado. Rosa: inflando ou aquecendo agora. Cinza: desligado.', 'Green: on. Pink: inflating or heating now. Grey: off.'))];
     }
     function gear(r) {
         const { t, n } = r, leg = (k) => r.get(`GEAR ${k} POSITION`, 'percent'), say = (v) => (v > 99 ? t('Embaixo', 'Down') : v < 1 ? t('Recolhido', 'Up') : t('Em movimento', 'Moving')), st = (v) => (v > 99 ? 'green' : v < 1 ? 'grey' : 'amber'), down = r.on('GEAR HANDLE POSITION'), L = leg('LEFT'), C = leg('CENTER'), R = leg('RIGHT');
         const brake = (k) => r.get(`BRAKE ${k} POSITION`, 'percent'), park = r.on('BRAKE PARKING POSITION'), skid = (k) => r.onOff(r.sw(k) > 0);
-        return [cardC('grow', t('Trem de pouso', 'Landing gear'), h('span.dim', null, t(`Alavanca ${down ? 'embaixo' : 'em cima'}`, `Lever ${down ? 'down' : 'up'}`)), svg('0 0 760 300', { class: 'elec' }, r.wire('M380 72V150H150V200', L > 99), r.wire('M380 72V150H610V200', R > 99), r.node(290, 20, 180, t('Nariz', 'Nose'), st(C), say(C)), r.node(60, 200, 180, t('Esquerdo', 'Left'), st(L), say(L)), r.node(520, 200, 180, t('Direito', 'Right'), st(R), say(R)))),
+        return [cardC('grow', t('Trem de pouso', 'Landing gear'), h('span.dim', null, down ? t('Alavanca embaixo', 'Lever down') : t('Alavanca em cima', 'Lever up')), svg('0 0 760 300', { class: 'elec' }, r.wire('M380 72V150H150V200', L > 99), r.wire('M380 72V150H610V200', R > 99), r.node(290, 20, 180, t('Nariz', 'Nose'), st(C), say(C)), r.node(60, 200, 180, t('Esquerdo', 'Left'), st(L), say(L)), r.node(520, 200, 180, t('Direito', 'Right'), st(R), say(R)))),
             h('div.cols', null, cardC('half', t('Freios', 'Brakes'), null, r.bar(t('Esquerdo', 'Left'), brake('LEFT'), 100, '%', 'ok'), r.bar(t('Direito', 'Right'), brake('RIGHT'), 100, '%', 'ok'), row(t('Estacionamento', 'Parking'), park ? t('Puxado', 'Set') : t('Solto', 'Off'))), cardC('half l', t('Limites e antiderrapante', 'Limits and anti-skid'), null, row(t('Antiderrapante externo', 'Outboard anti-skid'), skid('ASK_O')), row(t('Antiderrapante interno', 'Inboard anti-skid'), skid('ASK_I')), row(t('M\u00e1xima com trem', 'Highest speed, gear'), `${n(200)} kt`)))];
     }
     function controls(r) {
         var _a;
         const { t, n } = r, now = [r.L('FLP_O'), r.L('FLP_N'), r.L('FLP_I')], idx = r.get('FLAPS HANDLE INDEX'), want = (_a = [0, 15, 25, 45][Math.round(idx)]) !== null && _a !== void 0 ? _a : 0, vfe = { 15: 200, 25: 150, 45: 135 }, trim = (k) => r.get(`${k} TRIM PCT`, 'percent');
         const flap = (name, v) => r.bar(name, v, 45, '\u00b0', Math.abs(v - want) > 1 ? 'warn' : 'ok'), tr = (name, v, neg, pos) => h('div.gauge', null, h('span.dim', null, name), h('div.track', null, h('div.mid', { style: `left:${(50 + Math.max(-48, Math.min(48, v / 2))).toFixed(0)}%` })), h('span.mono', null, Math.abs(v) < 0.5 ? '0 %' : `${n(Math.abs(v))} % ${v < 0 ? neg : pos}`));
-        return [cardC('', 'Flap', h('span.dim', null, t(`Alavanca em ${want}\u00b0`, `Lever at ${want}\u00b0`) + (vfe[want] ? t(`, at\u00e9 ${vfe[want]} kt`, `, ${vfe[want]} kt at most`) : '')), flap(t('Externo', 'Outboard'), now[0]), flap(t('Nacele', 'Nacelle'), now[1]), flap(t('Interno', 'Inboard'), now[2])),
+        return [cardC('', 'Flap', h('span.dim', null, vfe[want] ? t('Alavanca em {0}\u00b0, at\u00e9 {1} kt', 'Lever at {0}\u00b0, {1} kt at most', want, vfe[want]) : t('Alavanca em {0}\u00b0', 'Lever at {0}\u00b0', want)), flap(t('Externo', 'Outboard'), now[0]), flap(t('Nacele', 'Nacelle'), now[1]), flap(t('Interno', 'Inboard'), now[2])),
             cardC('', t('Compensadores', 'Trims'), null, tr(t('Profundor', 'Elevator'), trim('ELEVATOR'), t('picar', 'down'), t('cabrar', 'up')), tr(t('Aileron', 'Aileron'), trim('AILERON'), t('esq.', 'left'), t('dir.', 'right')), tr(t('Leme', 'Rudder'), trim('RUDDER'), t('esq.', 'left'), t('dir.', 'right'))),
             cardC('grow', t('Estado', 'State'), null, h('div.cols', null, h('div.half', null, row(t('Trava de rajada', 'Gust lock'), h('span', { class: r.L('GUST_LOCK') > 0 ? 'warnt' : undefined }, r.L('GUST_LOCK') > 0 ? t('Travada', 'Locked') : t('Solta', 'Free'))), row(t('Piloto autom\u00e1tico', 'Autopilot'), r.onOff(r.on('AUTOPILOT MASTER'))), row('Yaw damper', r.onOff(r.on('AUTOPILOT YAW DAMPER')))), h('div.half.l', null, row(t('Aviso de estol', 'Stall warning'), [1, 2].every((i) => r.sw(`STLS${i}`) <= 0) ? t('Os dois ligados', 'Both on') : t('Desligado', 'Off')), row(t('Ailerons', 'Ailerons'), r.L('AIL_DISC') > 0 ? t('Separados', 'Disconnected') : t('Juntos', 'Joined')), row(t('Profundores', 'Elevators'), r.L('ELEV_DISC') > 0 ? t('Separados', 'Disconnected') : t('Juntos', 'Joined')))))];
     }
@@ -2314,7 +3151,7 @@
         var _a;
         const { t } = a, r = new Reader(a), cur = (_a = TABS.find((q) => q.id === a.sysTab)) !== null && _a !== void 0 ? _a : TABS[0], lit = (q) => q.watch.filter(([id]) => r.lit(id)), busy = a.live.run.some(Boolean) || !a.live.ground;
         const mine = lit(cur), most = cur.side ? 5 : 11, quiet = !a.live.run.some(Boolean) && a.live.ground;
-        return h('div.page', null, title(t('Sistemas', 'Systems'), cur.table ? btn(t('Abrir a tabela', 'Open the table'), () => { a.table = cur.table; a.go('tables'); }) : null), h('div.seg.tabs', null, TABS.map((q) => { const w = q.id === cur.id ? [] : lit(q), red = w.some(([id]) => RULES[id][1] === RED); return btn([red || (busy && w.length) ? h('i.dot', { class: red ? 'bad' : 'warn' }) : null, h('span', null, t(q.pt, q.en))], () => { a.sysTab = q.id; }, { on: q.id === cur.id }); })), h('div.cols.whole', { key: cur.id }, h('div.stack.grow', null, cur.draw(r)), h('div.stack.' + (cur.side ? 'w330' : 'w300'), null, cur.side ? card(null, null, cur.side(r)) : null, cardC('grow', t('Pede aten\u00e7\u00e3o', 'Needs attention'), null, mine.length ? mine.slice(0, most).map(([id, pt, en]) => h('div.lamp', null, h('i.dot', { class: RULES[id][1] === RED ? 'bad' : 'warn' }), h('span', null, t(pt, en)))) : h('p.okt', null, t('Nada neste sistema.', 'Nothing in this system.')), mine.length > most ? small(t(`E mais ${mine.length - most}.`, `And ${mine.length - most} more.`)) : null, h('span.grow', null), quiet && mine.length ? small(t('Normal com os motores parados.', 'Normal with the engines stopped.')) : null))));
+        return h('div.page', null, title(t('Sistemas', 'Systems'), cur.table ? btn(t('Abrir a tabela', 'Open the table'), () => { a.table = cur.table; a.go('tables'); }) : null), h('div.seg.tabs', null, TABS.map((q) => { const w = q.id === cur.id ? [] : lit(q), red = w.some(([id]) => RULES[id][1] === RED); return btn([red || (busy && w.length) ? h('i.dot', { class: red ? 'bad' : 'warn' }) : null, h('span', null, t(q.pt, q.en))], () => { a.sysTab = q.id; }, { on: q.id === cur.id }); })), h('div.cols.whole', { key: cur.id }, h('div.stack.grow', null, cur.draw(r)), h('div.stack.' + (cur.side ? 'w330' : 'w300'), null, cur.side ? card(null, null, cur.side(r)) : null, cardC('grow', t('Pede aten\u00e7\u00e3o', 'Needs attention'), null, mine.length ? mine.slice(0, most).map(([id, pt, en]) => h('div.lamp', null, h('i.dot', { class: RULES[id][1] === RED ? 'bad' : 'warn' }), h('span', null, t(pt, en)))) : h('p.okt', null, t('Nada neste sistema.', 'Nothing in this system.')), mine.length > most ? small(t('E mais {0}.', 'And {0} more.', mine.length - most)) : null, h('span.grow', null), quiet && mine.length ? small(t('Normal com os motores parados.', 'Normal with the engines stopped.')) : null))));
     }
 
     const grid = (head, lines, cls = '') => h('div.table', { class: cls || undefined }, h('div.tr.th', null, head.map((x) => h('span', null, x))), lines.map((l) => h('div.tr', { class: l.on ? 'on' : undefined }, l.c.map((x, i) => h('span', { class: i ? undefined : 'dim' }, x)))));
@@ -2340,7 +3177,7 @@
     }
     function speeds(a) {
         const { t } = a;
-        return h('div.cols.whole', null, h('div.stack.w330', null, card(t('M\u00e1ximas', 'Highest'), null, row('VMO', '272 kt'), row('MMO', '0,52'.replace(',', a.set.lang === 'pt' ? ',' : '.')), row(t('Trem', 'Gear'), '200 kt'), row('Flap 15', '200 kt'), row('Flap 25', '150 kt'), row('Flap 45', '135 kt'), row(t('Turbul\u00eancia', 'Turbulence'), '175 kt')), cardC('grow', t('Manobra e subida', 'Manoeuvre and climb'), null, row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), row(t('Subida, mar a FL200', 'Climb, sea level to FL200'), '170-155 kt'), row(t('Etapa curta e baixa', 'Short and low leg'), '190 kt'), row(t('AP com um motor', 'AP on one engine'), t('m\u00edn. 120 kt', 'min 120 kt')))), cardC('grow', t('Perfis de voo', 'Flight profiles'), null, grid(['', t('Dois motores', 'Two engines'), t('Um motor', 'One engine')], [
+        return h('div.cols.whole', null, h('div.stack.w330', null, card(t('M\u00e1ximas', 'Highest'), null, row('VMO', '272 kt'), row('MMO', a.n(0.52, 2)), row(t('Trem', 'Gear'), '200 kt'), row('Flap 15', '200 kt'), row('Flap 25', '150 kt'), row('Flap 45', '135 kt'), row(t('Turbul\u00eancia', 'Turbulence'), '175 kt')), cardC('grow', t('Manobra e subida', 'Manoeuvre and climb'), null, row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), row(t('Subida, mar a FL200', 'Climb, sea level to FL200'), '170-155 kt'), row(t('Etapa curta e baixa', 'Short and low leg'), '190 kt'), row(t('AP com um motor', 'AP on one engine'), t('m\u00edn. 120 kt', 'min 120 kt')))), cardC('grow', t('Perfis de voo', 'Flight profiles'), null, grid(['', t('Dois motores', 'Two engines'), t('Um motor', 'One engine')], [
             { c: [t('Decolagem', 'Takeoff'), t('Flap 15, girar at\u00e9 7\u00b0, trem em cima subindo, flap 0 acima de V2 + 20', 'Flap 15, rotate to 7\u00b0, gear up climbing, flap 0 above V2 + 20'), t('V2, no m\u00e1ximo 12\u00b0, flap 0 a V2 + 20, subir na VFS com m\u00e1xima cont\u00ednua', 'V2, 12\u00b0 at most, flap 0 at V2 + 20, climb at VFS, max continuous')] },
             { c: [t('Espera e in\u00edcio', 'Hold and start'), t('160 kt, limpo', '160 kt, clean'), t('Igual', 'Same')] }, { c: [t('Intercepta\u00e7\u00e3o', 'Intercept'), t('Flap 15, 140 kt', 'Flap 15, 140 kt'), t('Igual', 'Same')] },
             { c: [t('Descida final', 'Final descent'), t('Trem e flap 25, 130 kt', 'Gear and flap 25, 130 kt'), t('Trem e flap 25, j\u00e1 \u00e9 o final', 'Gear and flap 25, the final setting')] }, { c: [t('Final', 'Final'), t('Flap 45 ou 25, VREF + vento', 'Flap 45 or 25, VREF + wind'), t('VREF de flap 25 + vento', 'Flap 25 VREF + wind')] },
@@ -2352,11 +3189,11 @@
         const { t, n, w } = a, hot = ((_a = a.tv.isa) !== null && _a !== void 0 ? _a : 0) > 0, f = a.field(land ? 'arr' : 'dep'), b = a.balance(), kg = kgOf(land ? b.ldw : b.tow);
         const alts = land ? LAND.alt : TKOF.alt, ws = land ? [8000, 8500, 9000, 9500, 10000, 10500, 11000, 11500, 12000] : TKOF.isa[0].map((_, i) => TKOF.kg0 + i * TKOF.step), rows = ws.map((q) => ({ c: [w(lbOf(q)), ...alts.map((_, k) => n(Math.round(land ? LAND.m[k][0] + ((LAND.m[k][1] - LAND.m[k][0]) * (q - 8000)) / 4000 : (hot ? TKOF.isa15 : TKOF.isa)[k][(q - TKOF.kg0) / TKOF.step])))], on: Math.abs(q - kg) <= (land ? 250 : 125) }));
         const now = land ? landingRunway(kg, f.pa) : takeoffRunway(kg, f.pa, f.oat);
-        return cardC('grow', land ? t('Pista de pouso, flap 45, em metros', 'Landing runway, flap 45, metres') : t('Pista de decolagem, flap 15, em metros', 'Takeoff runway, flap 15, metres'), land ? null : seg([['0', 'ISA'], ['1', 'ISA + 15']], hot ? '1' : '0', (v) => { a.tv.isa = Number(v); }), grid([t('Peso', 'Weight'), ...alts.map((q) => (q ? `${n(q)} ft` : t('Mar', 'Sea level')))], rows, land ? 'tall' : 'dense'), small(t(`Pista seca e plana, sem vento${land ? ', temperatura padr\u00e3o' : ', sem sangria'}. O seu voo: ${w(lbOf(kg))} d\u00e1 ${now.off ? offText(a, now.off).toLowerCase() : n(Math.round(now.v / 10) * 10) + ' m'}.`, `Dry, level runway, no wind${land ? ', standard temperature' : ', bleed off'}. Your flight: ${w(lbOf(kg))} needs ${now.off ? offText(a, now.off).toLowerCase() : n(Math.round(now.v / 10) * 10) + ' m'}.`)));
+        return cardC('grow', land ? t('Pista de pouso, flap 45, em metros', 'Landing runway, flap 45, metres') : t('Pista de decolagem, flap 15, em metros', 'Takeoff runway, flap 15, metres'), land ? null : seg([['0', 'ISA'], ['1', 'ISA + 15']], hot ? '1' : '0', (v) => { a.tv.isa = Number(v); }), grid([t('Peso', 'Weight'), ...alts.map((q) => (q ? `${n(q)} ft` : t('Mar', 'Sea level')))], rows, land ? 'tall' : 'dense'), small((land ? t('Pista seca e plana, sem vento, temperatura padr\u00e3o.', 'Dry, level runway, no wind, standard temperature.') : t('Pista seca e plana, sem vento, sem sangria.', 'Dry, level runway, no wind, bleed off.')) + ' ' + (now.off ? t('O seu voo, {0}: {1}.', 'Your flight, {0}: {1}.', w(lbOf(kg)), offText(a, now.off)) : t('O seu voo, {0}: {1} m.', 'Your flight, {0}: {1} m.', w(lbOf(kg)), n(Math.round(now.v / 10) * 10)))));
     }
     function climb(a) {
         const { t, n, w } = a, f = a.field('dep'), c = climbLimit(f.pa, f.oat), b = a.balance(), X = (v) => 80 + ((v + 10) / 65) * 940, Y = (k) => 440 - ((k - 8500) / 4000) * 400;
-        return cardC('grow', t('Peso limitado pela subida, flap 15', 'Climb limited weight, flap 15'), h('span.dim', null, t('Um motor, sem sangria', 'One engine, bleed off')), svg('0 0 1060 490', { class: 'big' }, [8500, 9500, 10500, 11500, 12500].map((k) => [p(`M80 ${Y(k)}H1020`, 's-line'), tx(72, Y(k) + 5, w(lbOf(k), false), 'dimt', 'end', 16)]), [-10, 0, 10, 20, 30, 40, 50].map((v) => [p(`M${X(v)} 40V440`, 's-line'), tx(X(v), 462, `${n(v)} \u00b0C`, 'dimt', 'middle', 16)]), p(`M${X(-10)} ${Y(11990)}H${X(55)}`, 's-warn dash2'), tx(X(55), Y(11990) - 8, t('M\u00e1ximo da estrutura', 'Structural limit'), '', 'end', 15), CLIMB.map((q) => [p('M' + [[-10, q.pts[0][1]], ...q.pts].map(([x, y]) => `${X(x).toFixed(0)} ${Y(y).toFixed(0)}`).join('L'), 's-accent'), tx(X(q.pts[q.pts.length - 1][0]) + 6, Y(q.pts[q.pts.length - 1][1]) + 5, q.alt ? `${n(q.alt)} ft` : t('Mar', 'Sea level'), '', 'start', 16)]), [h('circle', { cx: X(Math.max(-10, Math.min(55, f.oat))), cy: Y(Math.max(8500, kgOf(b.tow))), r: 9, class: 'dot1' })]), small(t(`Seu voo: ${w(b.tow)}, ${n(f.oat)} \u00b0C a ${n(f.pa)} ft de altitude press\u00e3o. Limite: ${c.off ? offText(a, c.off).toLowerCase() : w(lbOf(c.v))}.`, `Your flight: ${w(b.tow)}, ${n(f.oat)} \u00b0C at ${n(f.pa)} ft pressure altitude. Limit: ${c.off ? offText(a, c.off).toLowerCase() : w(lbOf(c.v))}.`)));
+        return cardC('grow', t('Peso limitado pela subida, flap 15', 'Climb limited weight, flap 15'), h('span.dim', null, t('Um motor, sem sangria', 'One engine, bleed off')), svg('0 0 1060 490', { class: 'big' }, [8500, 9500, 10500, 11500, 12500].map((k) => [p(`M80 ${Y(k)}H1020`, 's-line'), tx(72, Y(k) + 5, w(lbOf(k), false), 'dimt', 'end', 16)]), [-10, 0, 10, 20, 30, 40, 50].map((v) => [p(`M${X(v)} 40V440`, 's-line'), tx(X(v), 462, `${n(v)} \u00b0C`, 'dimt', 'middle', 16)]), p(`M${X(-10)} ${Y(11990)}H${X(55)}`, 's-warn dash2'), tx(X(55), Y(11990) - 8, t('M\u00e1ximo da estrutura', 'Structural limit'), '', 'end', 15), CLIMB.map((q) => [p('M' + [[-10, q.pts[0][1]], ...q.pts].map(([x, y]) => `${X(x).toFixed(0)} ${Y(y).toFixed(0)}`).join('L'), 's-accent'), tx(X(q.pts[q.pts.length - 1][0]) + 6, Y(q.pts[q.pts.length - 1][1]) + 5, q.alt ? `${n(q.alt)} ft` : t('Mar', 'Sea level'), '', 'start', 16)]), [h('circle', { cx: X(Math.max(-10, Math.min(55, f.oat))), cy: Y(Math.max(8500, kgOf(b.tow))), r: 9, class: 'dot1' })]), small(t('Seu voo: {0}, {1} \u00b0C a {2} ft de altitude press\u00e3o. Limite: {3}.', 'Your flight: {0}, {1} \u00b0C at {2} ft pressure altitude. Limit: {3}.', w(b.tow), n(f.oat), n(f.pa), c.off ? offText(a, c.off).toLowerCase() : w(lbOf(c.v)))));
     }
     function range(a) {
         const { t, n, w } = a, nm = a.tv.nm, pay = a.tv.pay, X = (v) => 90 + (v / 1800) * 590, Y = (k) => 560 - (k / 3500) * 520, line = (q) => 'M' + [[0, RANGE.maxPayload], ...q].map(([x, y]) => `${X(x).toFixed(0)} ${Y(y).toFixed(0)}`).join('L'), f = fuelFor(nm, pay), use = () => { a.fuelWant = lbOf(Math.min(LIMIT.fuel, Math.ceil(f / 10) * 10) + 45); a.tell(t('Combust\u00edvel levado para Pesos', 'Fuel taken to Weights')); };
@@ -2368,17 +3205,19 @@
         const off = (r[2] + r[3]) / 2; // the turn centre lies on the line of the main gear
         return h('div.cols.whole', null, cardC('grow', t('Giro no solo', 'Turning on the ground'), null, svg('0 0 700 710', { class: 'big fit' }, [[4, 's-mag'], [6, 's-muted'], [1, 's-accent']].map(([i, c]) => h('circle', { cx, cy, r: (r[i] * k).toFixed(0), class: 'ring ' + c })), h('circle', { cx, cy, r: 5, class: 'f-ink' }), h('g', { transform: `translate(${(cx - off * k).toFixed(0)} ${cy}) scale(${k})` }, h('path', { class: 'plane', d: 'M0 -9.8C.9 -9.8 1.1 -8 1.1 -6.5V6C1.1 8 .4 9.8 0 10.2C-.4 9.8 -1.1 8 -1.1 6V-6.5C-1.1 -8 -.9 -9.8 0 -9.8ZM1 -1.6L9.9 -.3V.8L1 1.4ZM-1 -1.6L-9.9 -.3V.8L-1 1.4ZM.4 8.2L3.4 9V9.9L.4 10ZM-.4 8.2L-3.4 9V9.9L-.4 10Z' })), tx(16, 28, t('Rosa: ponta da asa', 'Pink: wing tip'), 'dimt'), tx(16, 60, t('Cinza: cauda', 'Grey: tail'), 'dimt'), tx(16, 92, t('Azul: roda do nariz', 'Blue: nose wheel'), 'dimt'))), cardC('w400', t('Raios em metros', 'Radii in metres'), null, step(t('\u00c2ngulo da roda do nariz', 'Nose wheel angle'), `${g}\u00b0`, (d) => { a.tv.nose = Math.max(30, Math.min(50, g + d)); }), names.map((x, i) => row(x, n(r[i], 1))), h('span.gap', null), row(t('Pista para dar 180\u00b0', 'Pavement for a 180\u00b0 turn'), `${n(TURN.pavement180, 1)} m`), row(t('Tamanho', 'Length, span'), `${n(SIZE.length, 1)} x ${n(SIZE.span, 1)} m`), row(t('Altura', 'Height'), `${n(SIZE.height, 1)} m`), row(t('Manche lateral e pedais', 'Tiller and pedals'), '50\u00b0 + 7\u00b0')));
     }
+    /** Electrical buses: name, number of its voltage, what it feeds. */
+    const BUSES = [
+        ['DC 1', 'DC 1', 2, 'Bomba traseira esquerda, NH, NL, Np, \u00f3leo e combust\u00edvel do motor 1, sincronismo, strobe, stick pusher 1, avisos sonoros, dados de ar 1', 'Left rear pump, engine 1 NH, NL, Np, oil and fuel, prop sync, strobe, stick pusher 1, aural warnings, air data 1'],
+        ['DC 2', 'DC 2', 3, 'Bomba traseira direita, indicadores do motor 2, totalizador, inversor 1, luz de navega\u00e7\u00e3o, beacon, pressuriza\u00e7\u00e3o, pitot 2, alt\u00edmetro 2', 'Right rear pump, engine 2 indicators, totalizer, inverter 1, nav lights, beacon, pressurisation, pitot 2, altimeter 2'],
+        ['DC 3', 'DC 3', 4, 'Luz do logo, luz do painel de teto, crossbleed', 'Logo light, overhead panel light, crossbleed'],
+        ['Emerg. 1', 'Emer. 1', 6, 'Veloc\u00edmetro e alt\u00edmetro 1, EEC 1, bomba dianteira esquerda, crossfeed, igni\u00e7\u00e3o 1, inversor 2, torque e T6 do motor 1, leme verde, dire\u00e7\u00e3o da bequilha, horizonte reserva', 'Airspeed and altimeter 1, EEC 1, left front pump, crossfeed, ignition 1, inverter 2, engine 1 torque and T6, green rudder, nose steering, standby horizon'],
+        ['Emerg. 2', 'Emer. 2', 7, 'Veloc\u00edmetro 2, EEC 2, bomba dianteira direita, igni\u00e7\u00e3o 2, comando do trem, torque e T6 do motor 2, leme azul, fogo do APU, pitot 1, farol esquerdo', 'Airspeed 2, EEC 2, right front pump, ignition 2, gear control, engine 2 torque and T6, blue rudder, APU fire, pitot 1, left landing light'],
+        ['Radio master', 'Radio master', 12, 'EADI e EHSI dos dois lados, MFD, radar, VOR, DME, ADF 2, VHF 2, r\u00e1dio-alt\u00edmetro. ADF 1 e transponder 1 ficam na de emerg\u00eancia', 'EADI and EHSI of both sides, MFD, radar, VOR, DME, ADF 2, VHF 2, radio altimeter. ADF 1 and transponder 1 are on the emergency one'],
+        ['Bateria direta', 'Hot battery', 8, 'Rel\u00f3gio, luz de cortesia, extintores, v\u00e1lvulas de corte, porta de entrada', 'Clock, courtesy light, extinguishers, shut-off valves, entry door']
+    ];
     function buses(a) {
-        const { t } = a, v = (i) => a.sim.get(`L:EMB120_ELEC_V_${i}`, 'number') > 18, B = [
-            ['DC 1', 2, 'Bomba traseira esquerda, NH, NL, Np, \u00f3leo e combust\u00edvel do motor 1, sincronismo, strobe, stick pusher 1, avisos sonoros, dados de ar 1', 'Left rear pump, engine 1 NH, NL, Np, oil and fuel, prop sync, strobe, stick pusher 1, aural warnings, air data 1'],
-            ['DC 2', 3, 'Bomba traseira direita, indicadores do motor 2, totalizador, inversor 1, luz de navega\u00e7\u00e3o, beacon, pressuriza\u00e7\u00e3o, pitot 2, alt\u00edmetro 2', 'Right rear pump, engine 2 indicators, totalizer, inverter 1, nav lights, beacon, pressurisation, pitot 2, altimeter 2'],
-            ['DC 3', 4, 'Luz do logo, luz do painel de teto, crossbleed', 'Logo light, overhead panel light, crossbleed'],
-            [t('Emerg. 1', 'Emer. 1'), 6, 'Veloc\u00edmetro e alt\u00edmetro 1, EEC 1, bomba dianteira esquerda, crossfeed, igni\u00e7\u00e3o 1, inversor 2, torque e T6 do motor 1, leme verde, dire\u00e7\u00e3o da bequilha, horizonte reserva', 'Airspeed and altimeter 1, EEC 1, left front pump, crossfeed, ignition 1, inverter 2, engine 1 torque and T6, green rudder, nose steering, standby horizon'],
-            [t('Emerg. 2', 'Emer. 2'), 7, 'Veloc\u00edmetro 2, EEC 2, bomba dianteira direita, igni\u00e7\u00e3o 2, comando do trem, torque e T6 do motor 2, leme azul, fogo do APU, pitot 1, farol esquerdo', 'Airspeed 2, EEC 2, right front pump, ignition 2, gear control, engine 2 torque and T6, blue rudder, APU fire, pitot 1, left landing light'],
-            ['Radio master', 12, 'EADI e EHSI dos dois lados, MFD, radar, VOR, DME, ADF 2, VHF 2, r\u00e1dio-alt\u00edmetro. ADF 1 e transponder 1 ficam na de emerg\u00eancia', 'EADI and EHSI of both sides, MFD, radar, VOR, DME, ADF 2, VHF 2, radio altimeter. ADF 1 and transponder 1 are on the emergency one'],
-            [t('Bateria direta', 'Hot battery'), 8, 'Rel\u00f3gio, luz de cortesia, extintores, v\u00e1lvulas de corte, porta de entrada', 'Clock, courtesy light, extinguishers, shut-off valves, entry door']
-        ];
-        return h('div.stack.whole', null, cardC('grow', t('O que se perde com cada barra', 'What goes with each bus'), null, h('div.table.text.bus', null, B.map(([k, i, pt, en]) => h('div.tr', null, h('span', null, h('b', null, k), h('em', { class: v(i) ? 'okt' : 'dim' }, v(i) ? t('com energia', 'powered') : t('sem energia', 'dead'))), h('span', null, t(pt, en)))))), h('div.cols', null, card(t('Fontes', 'Sources'), null, row(t('Gerador principal', 'Main generator'), '400 A'), row(t('acima do FL270', 'above FL270'), '380 A'), row(t('Gerador auxiliar', 'Auxiliary generator'), '150 A'), row(t('acima do FL180', 'above FL180'), '140 A')), cardC('grow l16', t('Bateria', 'Battery'), null, row(t('S\u00f3 na bateria', 'On battery alone'), '30 min'), row(t('Capacidade', 'Capacity'), '24 V, 36 Ah'), row(t('Horizonte reserva', 'Standby horizon'), t('abaixo de 19 V, 30 min', 'below 19 V, 30 min')), row(t('Temperatura', 'Temperature'), t('verde at\u00e9 60, vermelha de 70 a 85 \u00b0C', 'green to 60, red 70 to 85 \u00b0C')))));
+        const { t } = a, v = (i) => a.sim.get(`L:EMB120_ELEC_V_${i}`, 'number') > 18;
+        return h('div.stack.whole', null, cardC('grow', t('O que se perde com cada barra', 'What goes with each bus'), null, h('div.table.text.bus', null, BUSES.map(([kp, ke, i, pt, en]) => h('div.tr', null, h('span', null, h('b', null, t(kp, ke)), h('em', { class: v(i) ? 'okt' : 'dim' }, v(i) ? t('com energia', 'powered') : t('sem energia', 'dead'))), h('span', null, t(pt, en)))))), h('div.cols', null, card(t('Fontes', 'Sources'), null, row(t('Gerador principal', 'Main generator'), '400 A'), row(t('acima do FL270', 'above FL270'), '380 A'), row(t('Gerador auxiliar', 'Auxiliary generator'), '150 A'), row(t('acima do FL180', 'above FL180'), '140 A')), cardC('grow l16', t('Bateria', 'Battery'), null, row(t('S\u00f3 na bateria', 'On battery alone'), '30 min'), row(t('Capacidade', 'Capacity'), '24 V, 36 Ah'), row(t('Horizonte reserva', 'Standby horizon'), t('abaixo de 19 V, 30 min', 'below 19 V, 30 min')), row(t('Temperatura', 'Temperature'), t('verde at\u00e9 60, vermelha de 70 a 85 \u00b0C', 'green to 60, red 70 to 85 \u00b0C')))));
     }
     function press(a) {
         const { t, n } = a, fl = a.tv.fl, X = (v) => 92 + (v / 32) * 540, Y = (v) => 560 - (v / 10) * 510, pts = [...Array(33).keys()].map((k) => `${X(k).toFixed(0)} ${Y(cabinAlt(k * 1000) / 1000).toFixed(1)}`).join('L');
@@ -2386,7 +3225,7 @@
     }
     function ice(a) {
         const { t, n } = a, c = a.sim.get('TOTAL AIR TEMPERATURE', 'celsius'), wet = a.sim.get('AMBIENT IN CLOUD', 'bool') > 0 || a.sim.get('AMBIENT PRECIP STATE', 'mask') > 2, bad = c <= 10 && wet;
-        return h('div.stack.whole', null, h('div.cols', null, cardC('half', t('Quando ligar', 'When to use it'), null, h('p', null, t('Umidade vis\u00edvel e temperatura de +10 \u00b0C ou menos.', 'Visible moisture and +10 \u00b0C or colder.')), h('p.big', { class: bad ? 'warnt' : 'okt' }, bad ? t(`Agora: ${n(c)} \u00b0C com umidade. Ligue.`, `Now: ${n(c)} \u00b0C and moisture. Use it.`) : t(`Agora: ${n(c)} \u00b0C${wet ? '' : ', sem umidade'}.`, `Now: ${n(c)} \u00b0C${wet ? '' : ', dry air'}.`))), cardC('half l', t('Velocidades com gelo', 'Speeds in ice'), null, row(t('M\u00ednima', 'Lowest'), '160 kt'), row(t('Religar o piloto autom\u00e1tico', 'Autopilot back on'), t('acima de 170 kt', 'above 170 kt')), row(t('Alarme de baixa velocidade', 'Low speed alarm'), t('abaixo de 160 kt', 'below 160 kt')))), cardC('grow', t('Sistemas', 'Systems'), null, grid(['', t('Quando', 'When'), t('Ciclo e m\u00ednimos', 'Cycle and minimums')], [
+        return h('div.stack.whole', null, h('div.cols', null, cardC('half', t('Quando ligar', 'When to use it'), null, h('p', null, t('Umidade vis\u00edvel e temperatura de +10 \u00b0C ou menos.', 'Visible moisture and +10 \u00b0C or colder.')), h('p.big', { class: bad ? 'warnt' : 'okt' }, bad ? t('Agora: {0} \u00b0C com umidade. Ligue.', 'Now: {0} \u00b0C and moisture. Use it.', n(c)) : wet ? t('Agora: {0} \u00b0C.', 'Now: {0} \u00b0C.', n(c)) : t('Agora: {0} \u00b0C, sem umidade.', 'Now: {0} \u00b0C, dry air.', n(c)))), cardC('half l', t('Velocidades com gelo', 'Speeds in ice'), null, row(t('M\u00ednima', 'Lowest'), '160 kt'), row(t('Religar o piloto autom\u00e1tico', 'Autopilot back on'), t('acima de 170 kt', 'above 170 kt')), row(t('Alarme de baixa velocidade', 'Low speed alarm'), t('abaixo de 160 kt', 'below 160 kt')))), cardC('grow', t('Sistemas', 'Systems'), null, grid(['', t('Quando', 'When'), t('Ciclo e m\u00ednimos', 'Cycle and minimums')], [
             { c: [t('Entradas de ar', 'Engine inlets'), t('Em toda condi\u00e7\u00e3o de gelo', 'In any icing conditions'), t('Ciclo de 3 minutos', '3 minute cycle')] }, { c: [t('Bordos de ataque', 'Leading edges'), t('Aos primeiros sinais; na decolagem, espere a VFS', 'At the first sign; after takeoff, wait for VFS'), t('6 s cada, a cada 60 s; NH 80 % e Np 85 % no m\u00ednimo', '6 s each, every 60 s; at least NH 80 % and Np 85 %')] },
             { c: [t('H\u00e9lices, NORM', 'Propellers, NORM'), t('Acima de -10 \u00b0C', 'Above -10 \u00b0C'), t('10 s a cada 60 s', '10 s every 60 s')] }, { c: [t('H\u00e9lices, COLD', 'Propellers, COLD'), t('Abaixo de -10 \u00b0C', 'Below -10 \u00b0C'), t('20 s a cada 60 s', '20 s every 60 s')] },
             { c: [t('Para-brisa', 'Windshield'), t('Abaixo de 10 \u00b0C', 'Below 10 \u00b0C'), t('Desligar de 10 \u00b0C para cima', 'Off at 10 \u00b0C and above')] }, { c: [t('Detector', 'Detector'), t('Acende a luz ICE CONDITION', 'Lights ICE CONDITION'), t('Sinal de 60 s', '60 s signal')] }
@@ -2395,13 +3234,13 @@
     function service(a) {
         var _a;
         const { t, n } = a, stop = ((_a = a.tv.stop) !== null && _a !== void 0 ? _a : 0) > 0, X = (m) => 40 + m * 25.5 + (m === SERVICE[1].x ? -14 : m === SERVICE[2].x ? 14 : 0), list = TURNAROUND.filter((q) => (stop ? q.stop : q.full)[1] > 0), end = Math.max(...list.map((q) => { const v = stop ? q.stop : q.full; return v[0] + v[1]; }));
-        return h('div.stack.whole', null, h('div.cols', null, cardC('grow', t('Pontos de servi\u00e7o', 'Service points'), null, svg('0 0 600 330', { class: 'serv fit' }, h('path', { class: 'plane', transform: 'translate(40 165) scale(25.5)', d: 'M0 0C.3 -.7 1.6 -1.1 3 -1.1H15.5C17.5 -1.1 19.4 -.4 20 0C19.4 .4 17.5 1.1 15.5 1.1H3C1.6 1.1 .3 .7 0 0ZM8 -1L8.7 -6.2H10L10.8 -1ZM8 1L8.7 6.2H10L10.8 1ZM17.8 -.4L18.8 -3H19.6L19.8 -.3ZM17.8 .4L18.8 3H19.6L19.8 .3Z' }), SERVICE.map((q, i) => { const y = 165 + (q.left ? 1 : -1) * Math.min(6, q.side) * 25.5; return [h('circle', { cx: X(q.x), cy: y, r: 19, class: 'pin' }), tx(X(q.x), y + 9, i + 1, 'onacc', 'middle', 16)]; }))), cardC('w560', t('Medidas a partir do nariz', 'Measured from the nose'), null, grid(['', t('Tr\u00e1s', 'Aft'), t('Lado', 'Side'), t('Altura', 'Height')], SERVICE.map((q, i) => ({ c: [`${i + 1}  ${t(q.pt, q.en)}`, `${n(q.x, 1)} m`, `${n(q.side, 1)} ${q.left ? t('esq.', 'L') : t('dir.', 'R')}`, `${n(q.h, 1)} m`] })), 'serv'))), cardC('grow', t(`Tempo no p\u00e1tio: ${end} min`, `Time on the stand: ${end} min`), seg([['0', t('Fim da linha', 'Turnaround')], ['1', t('Escala', 'Stop on the way')]], stop ? '1' : '0', (v) => { a.tv.stop = Number(v); }), svg(`0 0 1080 ${list.length * 30 + 10}`, { class: 'gantt' }, list.map((q, i) => { const v = stop ? q.stop : q.full, S = 800 / 10; return [tx(0, i * 30 + 20, t(q.pt, q.en), '', 'start', 16), box(230 + v[0] * S, i * 30 + 4, v[1] * S, 18, 'f-accent'), tx(236 + (v[0] + v[1]) * S, i * 30 + 20, `${v[1]} min`, 'dimt', 'start', 15)]; }))));
+        return h('div.stack.whole', null, h('div.cols', null, cardC('grow', t('Pontos de servi\u00e7o', 'Service points'), null, svg('0 0 600 330', { class: 'serv fit' }, h('path', { class: 'plane', transform: 'translate(40 165) scale(25.5)', d: 'M0 0C.3 -.7 1.6 -1.1 3 -1.1H15.5C17.5 -1.1 19.4 -.4 20 0C19.4 .4 17.5 1.1 15.5 1.1H3C1.6 1.1 .3 .7 0 0ZM8 -1L8.7 -6.2H10L10.8 -1ZM8 1L8.7 6.2H10L10.8 1ZM17.8 -.4L18.8 -3H19.6L19.8 -.3ZM17.8 .4L18.8 3H19.6L19.8 .3Z' }), SERVICE.map((q, i) => { const y = 165 + (q.left ? 1 : -1) * Math.min(6, q.side) * 25.5; return [h('circle', { cx: X(q.x), cy: y, r: 19, class: 'pin' }), tx(X(q.x), y + 9, i + 1, 'onacc', 'middle', 16)]; }))), cardC('w560', t('Medidas a partir do nariz', 'Measured from the nose'), null, grid(['', t('Tr\u00e1s', 'Aft'), t('Lado', 'Side'), t('Altura', 'Height')], SERVICE.map((q, i) => ({ c: [`${i + 1}  ${t(q.pt, q.en)}`, `${n(q.x, 1)} m`, `${n(q.side, 1)} ${q.left ? t('esq.', 'L') : t('dir.', 'R')}`, `${n(q.h, 1)} m`] })), 'serv'))), cardC('grow', t('Tempo no p\u00e1tio: {0} min', 'Time on the stand: {0} min', end), seg([['0', t('Fim da linha', 'Turnaround')], ['1', t('Escala', 'Stop on the way')]], stop ? '1' : '0', (v) => { a.tv.stop = Number(v); }), svg(`0 0 1080 ${list.length * 30 + 10}`, { class: 'gantt' }, list.map((q, i) => { const v = stop ? q.stop : q.full, S = 800 / 10; return [tx(0, i * 30 + 20, t(q.pt, q.en), '', 'start', 16), box(230 + v[0] * S, i * 30 + 4, v[1] * S, 18, 'f-accent'), tx(236 + (v[0] + v[1]) * S, i * 30 + 20, `${v[1]} min`, 'dimt', 'start', 15)]; }))));
     }
     function stick(a) {
         const { t, n, w } = a, i = a.tv.stick, top = STICK[i - 1][2], r = Math.min(top, a.tv.read), l = stickLitres(i, r), dens = (a.sim.get('FUEL WEIGHT PER GALLON', 'pounds') || 6.7) / 3.785412, lb = l * dens;
         const col = [0.1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9.5];
-        return h('div.cols.whole', null, cardC('grow', t('Combust\u00edvel em cada asa, litros', 'Fuel in each wing, litres'), null, grid([t('Leitura', 'Reading'), ...[1, 2, 3, 4].map((k) => t(`Vareta ${k}`, `Stick ${k}`))], col.map((q) => ({ c: [n(q, 1), ...[1, 2, 3, 4].map((k) => (q <= STICK[k - 1][2] + 0.01 ? n(stickLitres(k, q)) : '-'))], on: Math.abs(q - r) < 0.5 })), 'tall'), small(t('Comece pela vareta 4, na ponta, e venha para a raiz at\u00e9 achar a primeira que n\u00e3o marca zero. Avi\u00e3o nivelado.', 'Begin with stick 4, at the tip, and move inboard to the first one that does not read zero. Aircraft level.'))), cardC('w400', t('Converter a leitura', 'Convert the reading'), null, h('span.dim', null, t('Vareta, da raiz para a ponta', 'Stick, root to tip')), seg([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], String(i), (v) => { a.tv.stick = Number(v); }, 'four'), step(t('Leitura', 'Reading'), n(r, 1), (d) => { a.tv.read = Math.max(0.1, Math.min(top, Math.round((r + d * 0.1) * 10) / 10)); }, () => { a.keys = { title: t('Leitura da vareta', 'Stick reading'), value: '', num: true, done: (s) => { const v = Number(s.replace(',', '.')); if (v > 0)
-                a.tv.read = Math.min(top, v); } }; }), h('p.huge.mono', null, w(lb)), h('p.dim', null, t(`nesta asa, ${n(l)} litros`, `in this wing, ${n(l)} litres`)), row(t('Nas duas, se iguais', 'Both, if the same'), w(lb * 2)), row(t('O avi\u00e3o indica', 'The aircraft shows'), `${w(a.sim.get('FUELSYSTEM TANK QUANTITY:1', 'gallons') * dens * 3.785412, false)} + ${w(a.sim.get('FUELSYSTEM TANK QUANTITY:2', 'gallons') * dens * 3.785412)}`), row(t('Um tanque cheio', 'One tank full'), w(441 * dens * 3.785412)), small(t('A vareta 3 de cada asa funciona no avi\u00e3o: clique nela do lado de fora.', 'Stick 3 of each wing works on the aircraft: click it from outside.'))));
+        return h('div.cols.whole', null, cardC('grow', t('Combust\u00edvel em cada asa, litros', 'Fuel in each wing, litres'), null, grid([t('Leitura', 'Reading'), ...[1, 2, 3, 4].map((k) => t('Vareta {0}', 'Stick {0}', k))], col.map((q) => ({ c: [n(q, 1), ...[1, 2, 3, 4].map((k) => (q <= STICK[k - 1][2] + 0.01 ? n(stickLitres(k, q)) : '-'))], on: Math.abs(q - r) < 0.5 })), 'tall'), small(t('Comece pela vareta 4, na ponta, e venha para a raiz at\u00e9 achar a primeira que n\u00e3o marca zero. Avi\u00e3o nivelado.', 'Begin with stick 4, at the tip, and move inboard to the first one that does not read zero. Aircraft level.'))), cardC('w400', t('Converter a leitura', 'Convert the reading'), null, h('span.dim', null, t('Vareta, da raiz para a ponta', 'Stick, root to tip')), seg([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], String(i), (v) => { a.tv.stick = Number(v); }, 'four'), step(t('Leitura', 'Reading'), n(r, 1), (d) => { a.tv.read = Math.max(0.1, Math.min(top, Math.round((r + d * 0.1) * 10) / 10)); }, () => { a.keys = { title: t('Leitura da vareta', 'Stick reading'), value: '', num: true, done: (s) => { const v = Number(s.replace(',', '.')); if (v > 0)
+                a.tv.read = Math.min(top, v); } }; }), h('p.huge.mono', null, w(lb)), h('p.dim', null, t('nesta asa, {0} litros', 'in this wing, {0} litres', n(l))), row(t('Nas duas, se iguais', 'Both, if the same'), w(lb * 2)), row(t('O avi\u00e3o indica', 'The aircraft shows'), `${w(a.sim.get('FUELSYSTEM TANK QUANTITY:1', 'gallons') * dens * 3.785412, false)} + ${w(a.sim.get('FUELSYSTEM TANK QUANTITY:2', 'gallons') * dens * 3.785412)}`), row(t('Um tanque cheio', 'One tank full'), w(441 * dens * 3.785412)), small(t('A vareta 3 de cada asa funciona no avi\u00e3o: clique nela do lado de fora.', 'Stick 3 of each wing works on the aircraft: click it from outside.'))));
     }
     function start(a) {
         const { t } = a;
@@ -2421,7 +3260,7 @@
     const NAV = [
         ['now', 'Agora', 'Now', 'M12 3v9l6 3M12 21a9 9 0 1 1 0-18a9 9 0 0 1 0 18', now], ['flight', 'Voo', 'Flight', 'M4 19L20 5M4 19h5M20 5v5M4 5h4M16 19h4', flight], ['charts', 'Cartas', 'Charts', 'M4 5l5-2l6 2l5-2v16l-5 2l-6-2l-5 2ZM9 3v16M15 5v16', charts],
         ['perf', 'Desemp.', 'Perform.', 'M8 3L4 21M16 3l4 18M12 4v3M12 10v4M12 17v4', perf], ['load', 'Pesos', 'Weights', 'M12 4v16M5 20h14M4 8h16M4 8l-2 6h5ZM20 8l-2 6h5Z', load], ['lists', 'Listas', 'Lists', 'M4 6l2 2l3-4M4 14l2 2l3-4M12 6h8M12 14h8M12 20h8', lists],
-        ['tables', 'Tabelas', 'Tables', 'M4 4h16v16H4ZM4 9h16M4 14h16M10 4v16', tables], ['ground', 'Solo', 'Ground', 'M3 17h13V7H3ZM16 11h4l2 3v3h-6M7 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4M18 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4', ground], ['sys', 'Sistemas', 'Systems', 'M3 12h4l2-6l4 12l3-9l2 3h3', sys], ['set', 'Ajustes', 'Settings', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6', setup],
+        ['tables', 'Tabelas', 'Tables', 'M4 4h16v16H4ZM4 9h16M4 14h16M10 4v16', tables], ['ground', 'Solo', 'Ground', 'M3 17h13V7H3ZM16 11h4l2 3v3h-6M7 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4M18 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4', ground], ['sys', 'Sistemas', 'Systems', 'M3 12h4l2-6l4 12l3-9l2 3h3', sys], ['set', 'Ajustes', 'Setup', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6', setup],
     ];
     const PH = { prep: ['Preparar', 'Prepare'], board: ['Embarcar', 'Board'], out: ['Sair', 'Leave'], fly: ['Voar', 'Fly'], down: ['Descer', 'Descend'], in: ['Chegar', 'Arrive'] };
     function keyboard(a) {
@@ -2437,7 +3276,7 @@
         const q = a.report;
         if (!q)
             return null;
-        return h('div.veil', null, h('div.ask.report', null, h('p.big', null, q.title), h('div.lines', null, q.lines.map((l) => h('div.rep', null, h('div.row', null, h('span.dim', null, l.name), h('span.mono', { class: l.warn ? 'warnt' : undefined }, l.was && l.was !== l.now ? a.t(`${l.now} (era ${l.was})`, `${l.now} (was ${l.was})`) : l.now)), l.warn ? h('p.small.warnt', null, l.warn) : null))), h('p.small', null, q.foot), h('div.seg.wide', null, btn(a.t('Fechar', 'Close'), () => { a.report = null; }), a.screen !== 'load' ? btn(a.t('Abrir Pesos', 'Open Weights'), () => { a.report = null; a.go('load'); }, { main: true }) : null)));
+        return h('div.veil', null, h('div.ask.report', null, h('p.big', null, q.title), h('div.lines', null, q.lines.map((l) => h('div.rep', null, h('div.row', null, h('span.dim', null, l.name), h('span.mono', { class: l.warn ? 'warnt' : undefined }, l.was && l.was !== l.now ? a.t('{0} (era {1})', '{0} (was {1})', l.now, l.was) : l.now)), l.warn ? h('p.small.warnt', null, l.warn) : null))), h('p.small', null, q.foot), h('div.seg.wide', null, btn(a.t('Fechar', 'Close'), () => { a.report = null; }), a.screen !== 'load' ? btn(a.t('Abrir Pesos', 'Open Weights'), () => { a.report = null; a.go('load'); }, { main: true }) : null)));
     }
     /** The whole tablet. */
     function shell(a) {

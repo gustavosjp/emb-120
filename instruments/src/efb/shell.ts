@@ -12,12 +12,12 @@ import { tables } from './screens/tables';
 import { btn, p, svg } from './ui';
 import { h, VNode } from './vdom';
 
-const NAV: [Screen, string, string, string, (a: App) => VNode][] = [
+export const NAV: [Screen, string, string, string, (a: App) => VNode][] = [
   ['now', 'Agora', 'Now', 'M12 3v9l6 3M12 21a9 9 0 1 1 0-18a9 9 0 0 1 0 18', now], ['flight', 'Voo', 'Flight', 'M4 19L20 5M4 19h5M20 5v5M4 5h4M16 19h4', flight], ['charts', 'Cartas', 'Charts', 'M4 5l5-2l6 2l5-2v16l-5 2l-6-2l-5 2ZM9 3v16M15 5v16', charts],
   ['perf', 'Desemp.', 'Perform.', 'M8 3L4 21M16 3l4 18M12 4v3M12 10v4M12 17v4', perf], ['load', 'Pesos', 'Weights', 'M12 4v16M5 20h14M4 8h16M4 8l-2 6h5ZM20 8l-2 6h5Z', load], ['lists', 'Listas', 'Lists', 'M4 6l2 2l3-4M4 14l2 2l3-4M12 6h8M12 14h8M12 20h8', lists],
-  ['tables', 'Tabelas', 'Tables', 'M4 4h16v16H4ZM4 9h16M4 14h16M10 4v16', tables], ['ground', 'Solo', 'Ground', 'M3 17h13V7H3ZM16 11h4l2 3v3h-6M7 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4M18 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4', ground], ['sys', 'Sistemas', 'Systems', 'M3 12h4l2-6l4 12l3-9l2 3h3', sys], ['set', 'Ajustes', 'Settings', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6', setup],
+  ['tables', 'Tabelas', 'Tables', 'M4 4h16v16H4ZM4 9h16M4 14h16M10 4v16', tables], ['ground', 'Solo', 'Ground', 'M3 17h13V7H3ZM16 11h4l2 3v3h-6M7 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4M18 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4', ground], ['sys', 'Sistemas', 'Systems', 'M3 12h4l2-6l4 12l3-9l2 3h3', sys], ['set', 'Ajustes', 'Setup', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6', setup],
 ];
-const PH: Record<Phase, [string, string]> = { prep: ['Preparar', 'Prepare'], board: ['Embarcar', 'Board'], out: ['Sair', 'Leave'], fly: ['Voar', 'Fly'], down: ['Descer', 'Descend'], in: ['Chegar', 'Arrive'] };
+export const PH: Record<Phase, [string, string]> = { prep: ['Preparar', 'Prepare'], board: ['Embarcar', 'Board'], out: ['Sair', 'Leave'], fly: ['Voar', 'Fly'], down: ['Descer', 'Descend'], in: ['Chegar', 'Arrive'] };
 
 function keyboard(a: App): VNode | null {
   const k = a.keys; if (!k) return null;
@@ -29,7 +29,7 @@ function keyboard(a: App): VNode | null {
 /** What an import brought, with what does not fit. */
 function report(a: App): VNode | null {
   const q = a.report; if (!q) return null;
-  return h('div.veil', null, h('div.ask.report', null, h('p.big', null, q.title), h('div.lines', null, q.lines.map((l) => h('div.rep', null, h('div.row', null, h('span.dim', null, l.name), h('span.mono', { class: l.warn ? 'warnt' : undefined }, l.was && l.was !== l.now ? a.t(`${l.now} (era ${l.was})`, `${l.now} (was ${l.was})`) : l.now)), l.warn ? h('p.small.warnt', null, l.warn) : null))),
+  return h('div.veil', null, h('div.ask.report', null, h('p.big', null, q.title), h('div.lines', null, q.lines.map((l) => h('div.rep', null, h('div.row', null, h('span.dim', null, l.name), h('span.mono', { class: l.warn ? 'warnt' : undefined }, l.was && l.was !== l.now ? a.t('{0} (era {1})', '{0} (was {1})', l.now, l.was) : l.now)), l.warn ? h('p.small.warnt', null, l.warn) : null))),
     h('p.small', null, q.foot), h('div.seg.wide', null, btn(a.t('Fechar', 'Close'), () => { a.report = null; }), a.screen !== 'load' ? btn(a.t('Abrir Pesos', 'Open Weights'), () => { a.report = null; a.go('load'); }, { main: true }) : null)));
 }
 

@@ -12,7 +12,7 @@ function sheet(a: App): VNode {
     a.sv.map.size(v.w, v.h); a.sv.map.range(c.nm); a.sv.map.route(a.points());
     return h('div.sheetbox', { style: st, key: 'map', wheel: (d: 1 | -1) => zoom(a, d) }, h('div.mapbox', { style: st, host: (el: HTMLElement) => a.sv.map.attach(el) }));
   }
-  const say = c.state === 'busy' ? t('Buscando as cartas...', 'Fetching the charts...') : c.state === 'none' ? t(`${c.from} não tem cartas de ${c.apt}. Tente a outra fonte.`, `${c.from} has no charts for ${c.apt}. Try the other source.`) : c.state === 'fail' ? t('O simulador não respondeu.', 'The sim did not answer.') : !c.open ? t('Escolha uma carta na lista.', 'Choose a chart from the list.') : !c.src ? t('Abrindo a carta...', 'Opening the chart...') : '';
+  const say = c.state === 'busy' ? t('Buscando as cartas...', 'Fetching the charts...') : c.state === 'none' ? t('{0} não tem cartas de {1}. Tente a outra fonte.', '{0} has no charts for {1}. Try the other source.', c.from, c.apt) : c.state === 'fail' ? t('O simulador não respondeu.', 'The sim did not answer.') : !c.open ? t('Escolha uma carta na lista.', 'Choose a chart from the list.') : !c.src ? t('Abrindo a carta...', 'Opening the chart...') : '';
   if (!pg || !c.src) return h('div.sheetbox', { style: st, key: 'none' }, h('div.empty', null, h('p.dim', null, say)));
   const fit = Math.min(v.w / pg.w, v.h / pg.h), k = fit * c.zoom, w = pg.w * k, ht = pg.h * k, fix = pg.place(a.live.lat, a.live.lon, a.live.hdg);
   if (c.follow && fix) { c.x = w / 2 - fix.x * k; c.y = ht / 2 - fix.y * k; }

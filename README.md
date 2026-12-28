@@ -9,7 +9,7 @@ Current version: **0.9.0** (prototype). It has passed the checks we run outside 
 ### New since 0.8.40
 
 - A fuller FMC: SIDs, STARs, approaches, airways, holdings, altitude and speed limits, and a route the autopilot follows.
-- A tablet (EFB) at the captain's side window: SimBrief flight plan, charts, map, performance, loading, checklists, ground services and reference tables. It shares the route with the FMC.
+- A tablet (EFB) at the captain's side window: SimBrief flight plan, charts, map, performance, loading, checklists, ground services and reference tables. In English, Portuguese, French, German, Italian and Spanish. It shares the route with the FMC.
 - Digital vertical speed indicators that also show TCAS traffic, with the TCAS panel and its voice alerts.
 - Radios and audio panels that work, and keys and knobs that move.
 - Redrawn EHSI rose, with the keys below it and the autopilot mode panel as solid parts.

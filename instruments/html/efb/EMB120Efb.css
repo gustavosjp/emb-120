@@ -169,6 +169,7 @@
 .efb .tabs { flex: 0 0 auto; margin-bottom: 14px; } .efb .tabs > .btn { flex: 1 1 auto; padding: 0 6px; font-size: 17px; }
 .efb .dot { display: block; width: 12px; height: 12px; border-radius: 6px; margin-right: 8px; flex: 0 0 auto; } .efb .dot.warn { background: var(--bwarn); } .efb .dot.bad { background: var(--bbad); }
 .efb .lamp { display: flex; align-items: center; min-height: 38px; border-bottom: 1px solid var(--line); font-size: 17px; line-height: 1.2; }
-.efb .thick { stroke-width: 9; } .efb .thick.s-muted { opacity: 0.55; } .efb .track { position: relative; } .efb .mid { position: absolute; top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 6px; background: var(--accent); }
+.efb .thick { stroke-width: 9; } .efb .thick.s-muted { opacity: 0.55; } .efb .track { position: relative; } .efb .track .mid { position: absolute; top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 6px; background: var(--accent); }
 .efb .wxbar { display: flex; align-items: center; margin-top: 12px; } .efb .wxbar > * + * { margin-left: 10px; } .efb .wxbar .wx { margin: 0; font-size: 16px; line-height: 1.3; } .efb .wxbar .btn { flex: 0 0 auto; }
 .efb .report .lines { margin-top: 12px; } .efb .rep .small { margin: 2px 0 6px; } .efb .rep .row { min-height: 42px; }
+.efb .opt.langs { padding: 10px 0; } .efb .opt.langs .stack { width: 390px; } .efb .opt.langs .seg + .seg { margin-top: 8px; } .efb .opt.langs .btn { flex: 1 1 0; padding: 0 4px; }
