@@ -4,7 +4,7 @@
 
 Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and the Passaredo livery (`PT-SLE`).
 
-Current version: **0.8.42** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
+Current version: **0.8.43** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
 
 ### New since 0.8.40
 
@@ -15,6 +15,7 @@ Current version: **0.8.42** (prototype). It has passed the checks we run outside
 - New lever for the side windows, grab strap, escape rope cover and open-grid rudder pedals, with a crank that adjusts them.
 - Windshear warning based on the wind, revised autopilot limits and go-around switches.
 - New thumbnails for the aircraft selection screen.
+- The power-up test of the aural warnings ("Aural unit OK") is back; it was missing from 0.8.41 and 0.8.42.
 
 Some functions are estimates, such as the MODE, A/B and RNG keys of the TCAS panel.
 

@@ -4,7 +4,7 @@
 
 Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e pintura da Passaredo (`PT-SLE`).
 
-Versão atual: **0.8.42** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
+Versão atual: **0.8.43** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
 
 ### Novidades desde a 0.8.40
 
@@ -15,6 +15,7 @@ Versão atual: **0.8.42** (protótipo). Ela passou nas verificações feitas for
 - Nova alavanca das janelas laterais, puxador, tampa da corda de emergência e pedais em grade, com uma manivela que os ajusta.
 - Alerta de windshear calculado pelo vento, limites do piloto automático revistos e botões de arremetida.
 - Novas miniaturas na tela de escolha do avião.
+- O teste dos avisos sonoros ao ligar a bateria ("Aural unit OK") voltou; ele faltava na 0.8.41 e na 0.8.42.
 
 Algumas funções são estimativas, como as das teclas MODE, A/B e RNG do painel do TCAS.
 
