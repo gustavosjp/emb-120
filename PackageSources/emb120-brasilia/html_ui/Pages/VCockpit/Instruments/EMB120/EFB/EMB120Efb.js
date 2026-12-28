@@ -1,7 +1,7 @@
 (function (msfsSdk) {
     'use strict';
 
-    let air = null, airReady = false;
+    let air$2 = null, airReady = false;
     const realSim = {
         get: (name, unit) => Number(SimVar.GetSimVarValue(name, unit)) || 0,
         getString: (name) => { var _a; return String((_a = SimVar.GetSimVarValue(name, 'string')) !== null && _a !== void 0 ? _a : ''); },
@@ -19,9 +19,9 @@
         },
         traffic: () => {
             const g = (typeof globalThis !== 'undefined' ? globalThis : window);
-            if (!air && g.RegisterViewListener)
-                air = g.RegisterViewListener('JS_LISTENER_AIR_TRAFFIC', () => { airReady = true; });
-            return air && airReady ? Promise.race([air.call('GET_AIR_TRAFFIC'), new Promise((r) => { setTimeout(() => r(null), 1000); })]) : Promise.resolve(null);
+            if (!air$2 && g.RegisterViewListener)
+                air$2 = g.RegisterViewListener('JS_LISTENER_AIR_TRAFFIC', () => { airReady = true; });
+            return air$2 && airReady ? Promise.race([air$2.call('GET_AIR_TRAFFIC'), new Promise((r) => { setTimeout(() => r(null), 1000); })]) : Promise.resolve(null);
         },
         now: () => Date.now(),
     };
@@ -242,26 +242,46 @@
     ];
 
     /** Circuit breakers of the overhead (tools/breakers.mjs). Name = row + column, 'G22'. L:EMB120_CB_<name> = 1 when pulled. */
+    /** Is one of these pulled? 'F26+F27' counts only with both out: two supplies, either is enough. */
+    const cb = (s, ...ids) => ids.some((e) => e.split('+').every((k) => s.get(`L:EMB120_CB_${k}`, 'bool') > 0));
+    /** Breakers behind the overhead switches: with one of them out the lever still moves, but the system is as with the switch OFF. What a system does without its
+     * power (valve shut, heater cold) is read from the breaker's name; the manual at hand does not list it [EST]. */
+    const GATE = {
+        INV1: ['F2'], INV2: ['F3'], AUXG1: ['G7'], AUXG2: ['G8'],
+        PMP_LF: ['E18', 'E22'], PMP_LR: ['E19', 'E23'], PMP_RR: ['E20', 'E24'], PMP_RF: ['E21', 'E25'],
+        HYD1: ['J7', 'J13'], HYD2: ['J8', 'J14'], RUD1: ['F16'], RUD2: ['F17'], ASK_I: ['B28'], ASK_O: ['B29'],
+        FTHR1: ['C7'], FTHR2: ['C8'], PSYNC: ['C4'], EEC1: ['D6'], EEC2: ['D7'], BLD1: ['C27'], BLD2: ['C28'], PACK1: ['C29'], PACK2: ['C30'], XBLD: ['C31'], RECIRC1: ['C21'], RECIRC2: ['C22'],
+        LETMR: ['A1+A2'], PRTMR: ['B3+B4', 'B1+B2'], INL1: ['A3'], INL2: ['A4'], TAT: ['A7'], SLIP: ['A9'], AOA1: ['A11'], AOA2: ['A13'], PIT1: ['B12'], PIT2: ['B14'], PITX: ['B16'],
+        WSH1: ['B6', 'B7'], WSH2: ['B8', 'B9'], WIP1: ['B10'], WIP2: ['B11'], SMKDET: ['E15'], NOSMK: ['A33'],
+    };
+    /** Position that means OFF, where it is not 0. */
+    const REST = { LETMR: 1, PRTMR: 1 };
+    /** Breakers of the indications: the annunciator stays dark. */
+    const DARK = {
+        EEC1: ['D8'], EEC2: ['D9'], XFEED: ['E29'], RUD_G: ['E16'], RUD_B: ['E17'], TAT: ['A8'], SLIP: ['A10'], AOA1: ['A12'], AOA2: ['A14'], PIT1: ['B13'], PIT2: ['B15'], PITX: ['B17'],
+        APU_FIRE: ['C9'], APU_DET: ['C10'], APU_BTL: ['C11'], APU_ABLE: ['C11'], APU_FSOV: ['C13'], APU_DUCT: ['C17'], MON: ['A5+A6'],
+        ESS115: ['F6'], EMG115: ['F6'], BUS1: ['F7'], BUS2: ['F8'], EMBUS: ['F9+F10'], BRK_LO: ['B27'], BRK_LI: ['B27'], BRK_RI: ['B27'], BRK_RO: ['B27'], DR_ACT: ['A32'], DR_FWD: ['A32'], DR_CRG: ['A32'], DR_SVC: ['A32'],
+    };
     for (const i of [1, 2]) {
         for (const k of ['LP', 'LL', 'MP', 'OH', 'FL', 'EP'])
-            ['J17'];
+            DARK[`HY${i}_${k}`] = ['J17'];
         for (const k of ['DOH', 'PACK', 'BOH', 'DLK', 'BCL'])
-            [`C${18 + i}`];
+            DARK[`${k}${i}`] = [`C${18 + i}`];
     }
 
     /**
      * Letters as the EFIS tubes write them: strokes of one width on a grid 4 wide and 6 high with cut corners.
      * Each letter: strokes apart by a space, points as two digits (x from the left, y from the bottom). Letters without strokes here fall back to the font.
      */
-    const G = {
+    const G$1 = {
         A: '00 04 26 44 40|02 42', B: '00 06 36 45 44 33 03|33 42 41 30 00', C: '45 36 16 05 01 10 30 41', D: '00 06 26 44 42 20 00', E: '46 06 00 40|03 33', F: '46 06 00|03 33', G: '45 36 16 05 01 10 30 41 43 23', H: '00 06|40 46|03 43',
         I: '10 30|20 26|16 36', J: '46 41 30 10 01', K: '00 06|46 03 40', L: '06 00 40', M: '00 06 23 46 40', N: '00 06 40 46', O: '10 01 05 16 36 45 41 30 10', P: '00 06 36 45 44 33 03', Q: '10 01 05 16 36 45 41 30 10|22 40', R: '00 06 36 45 44 33 03|23 40',
         S: '45 36 16 05 04 13 33 42 41 30 10 01', T: '06 46|26 20', U: '06 01 10 30 41 46', V: '06 20 46', W: '06 10 23 30 46', X: '00 46|06 40', Y: '06 23 46|23 20', Z: '06 46 00 40',
         0: '10 01 05 16 36 45 41 30 10', 1: '15 26 20|10 30', 2: '05 16 36 45 44 00 40', 3: '05 16 36 45 44 33 13|33 42 41 30 10 01', 4: '30 36 02 42', 5: '46 06 03 33 42 41 30 10 01', 6: '45 36 16 05 01 10 30 41 42 33 03', 7: '06 46 10', 8: '13 04 05 16 36 45 44 33 13 02 01 10 30 41 42 33', 9: '01 10 30 41 45 36 16 05 04 13 43',
         '-': '03 43', '+': '03 43|21 25', '.': '20 21', '/': '00 46', ':': '21 22|24 25', '\u00b0': '14 15 25 24 14', ' ': '',
     };
-    for (const k of Object.keys(G))
-        G[k].split('|').filter(Boolean).map((s) => s.split(' ').map((q) => [Number(q[0]), Number(q[1])]));
+    for (const k of Object.keys(G$1))
+        G$1[k].split('|').filter(Boolean).map((s) => s.split(' ').map((q) => [Number(q[0]), Number(q[1])]));
 
     /** PW118 real torque %: prefers TURB ENG MAX TORQUE PERCENT:i, falling back to ENG TORQUE:i / 7272 lb.ft. */
     function readTorquePct(s, i) {
@@ -472,24 +492,24 @@
      * Items of the normal checklists that the aircraft can answer by itself: true = as asked, false = not yet. The rest gives null and is ticked by hand.
      * Items about a check done by eye or a test are left to the pilot even where a switch could be read.
      */
-    const on = (s, n) => s.get(n, 'bool') > 0, sw = (s, id) => s.get(`L:EMB120_SW_${id}`, 'number');
-    const all = (s, ids, ok) => ids.every((i) => ok(sw(s, i)));
-    const PUMPS = ['PMP_LF', 'PMP_LR', 'PMP_RF', 'PMP_RR'], flap = (s) => s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees');
+    const on = (s, n) => s.get(n, 'bool') > 0, sw$1 = (s, id) => s.get(`L:EMB120_SW_${id}`, 'number');
+    const all = (s, ids, ok) => ids.every((i) => ok(sw$1(s, i)));
+    const PUMPS$1 = ['PMP_LF', 'PMP_LR', 'PMP_RF', 'PMP_RR'], flap = (s) => s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees');
     const lights = (s, any) => { const l = ['LIGHT LANDING:1', 'LIGHT LANDING:2'].map((n) => on(s, n)); return any ? l.every(Boolean) : !l.some(Boolean); };
     const BY = {
         'PARK BRAKE|SET': (s) => on(s, 'BRAKE PARKING POSITION'),
-        'EMERG LIGHTS|ARMED': (s) => sw(s, 'EMLT') === 1, 'EMERG LIGHTS|OFF': (s) => sw(s, 'EMLT') === 0,
-        'BACKUP BATT|ON': (s) => sw(s, 'BKB') > 0, 'BACKUP BATT|OFF': (s) => sw(s, 'BKB') === 0,
+        'EMERG LIGHTS|ARMED': (s) => sw$1(s, 'EMLT') === 1, 'EMERG LIGHTS|OFF': (s) => sw$1(s, 'EMLT') === 0,
+        'BACKUP BATT|ON': (s) => sw$1(s, 'BKB') > 0, 'BACKUP BATT|OFF': (s) => sw$1(s, 'BKB') === 0,
         'ROTATE BCN|ON': (s) => on(s, 'LIGHT BEACON'), 'ROTATE BCN|OFF': (s) => !on(s, 'LIGHT BEACON'),
-        'FUEL PUMPS|ON': (s) => all(s, PUMPS, (v) => v > 0),
-        'RADIO MASTER|ON': (s) => sw(s, 'RMN') > 0, 'RADIO MASTER|OFF': (s) => sw(s, 'RMN') === 0,
+        'FUEL PUMPS|ON': (s) => all(s, PUMPS$1, (v) => v > 0),
+        'RADIO MASTER|ON': (s) => sw$1(s, 'RMN') > 0, 'RADIO MASTER|OFF': (s) => sw$1(s, 'RMN') === 0,
         'DOORS/WINDOW|CLOSED': (s) => [0, 1].every((i) => s.get(`INTERACTIVE POINT OPEN:${i}`, 'percent') < 1),
         'SEAT BELTS|ON': (s) => on(s, 'CABIN SEATBELTS ALERT SWITCH'), 'SEAT BELTS|OFF': (s) => !on(s, 'CABIN SEATBELTS ALERT SWITCH'),
         'AIR COND|OFF': (s) => all(s, ['PACK1', 'PACK2'], (v) => v === 0),
         'FLAPS|15': (s) => Math.abs(flap(s) - 15) < 1, 'FLAPS|15 SET': (s) => Math.abs(flap(s) - 15) < 1, 'FLAPS|0': (s) => flap(s) < 1, 'FLAPS|UP': (s) => flap(s) < 1,
-        'PROP SYNC|ON': (s) => sw(s, 'PSYNC') > 0, 'PROP SYNC|OFF': (s) => sw(s, 'PSYNC') === 0,
+        'PROP SYNC|ON': (s) => sw$1(s, 'PSYNC') > 0, 'PROP SYNC|OFF': (s) => sw$1(s, 'PSYNC') === 0,
         'EL HYD PUMPS|AUTO': (s) => all(s, ['HYD1', 'HYD2'], (v) => v === 1), 'EL HYD PUMPS|OFF': (s) => all(s, ['HYD1', 'HYD2'], (v) => v === 0),
-        'AUTOFEATHER|ON': (s) => sw(s, 'AFTHR') > 0, 'AUTOFEATHER|OFF': (s) => sw(s, 'AFTHR') === 0,
+        'AUTOFEATHER|ON': (s) => sw$1(s, 'AFTHR') > 0, 'AUTOFEATHER|OFF': (s) => sw$1(s, 'AFTHR') === 0,
         'PITOT STATIC|ON': (s) => all(s, ['PIT1', 'PIT2', 'PITX'], (v) => v > 0),
         'TRANSPONDER|ON ALT': (s) => s.get('TRANSPONDER STATE:1', 'enum') === 4,
         'ANTI-SKID|ON': (s) => all(s, ['ASK_O', 'ASK_I'], (v) => v > 0), 'ANTI-SKID|OFF': (s) => all(s, ['ASK_O', 'ASK_I'], (v) => v === 0),
@@ -500,11 +520,25 @@
         'MAIN GENS|OFF': (s) => [1, 2].every((i) => !on(s, `GENERAL ENG MASTER ALTERNATOR:${i}`)),
         'ICE/PITOT|OFF': (s) => all(s, ['PIT1', 'PIT2', 'PITX', 'INL1', 'INL2', 'WSH1', 'WSH2'], (v) => v === 0),
         'INVRTR 2 - 1|OFF': (s) => all(s, ['INV1', 'INV2'], (v) => v === 0),
-        'APU/GPU|OFF': (s) => sw(s, 'EXT') === 0 && s.get('APU PCT RPM', 'percent') < 5,
+        'APU/GPU|OFF': (s) => sw$1(s, 'EXT') === 0 && s.get('APU PCT RPM', 'percent') < 5,
         'GUST LOCK|LOCKED': (s) => on(s, 'L:EMB120_GUST_LOCK'),
-        'PWR SELECT|OFF': (s) => !on(s, 'ELECTRICAL MASTER BATTERY:1') && sw(s, 'EXT') === 0,
+        'PWR SELECT|OFF': (s) => !on(s, 'ELECTRICAL MASTER BATTERY:1') && sw$1(s, 'EXT') === 0,
     };
     const measured = (s, _list, item, want) => { const f = BY[`${item}|${want}`]; return f ? f(s) : null; };
+
+    /** Reads the figures of a METAR written out in full: what the tablet uses of it. null = not a METAR. */
+    function parseMetar(raw) {
+        const s = ` ${raw.trim().toUpperCase().split(/\s(?:TEMPO|BECMG|NOSIG|RMK)\b/)[0]} `, wind = /\s(\d{3}|VRB|\/\/\/)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS|KMH)\s/.exec(s), temp = /\s(M?\d{2})\/(?:M?\d{2}|\/\/)?\s/.exec(s), q = /\s([QA])(\d{4})\b/.exec(s);
+        if (!wind && !temp && !q)
+            return null;
+        const k = (wind === null || wind === void 0 ? void 0 : wind[4]) === 'MPS' ? 1.94384 : (wind === null || wind === void 0 ? void 0 : wind[4]) === 'KMH' ? 0.539957 : 1, kt = wind ? Math.round(Number(wind[2]) * k) : 0;
+        return {
+            raw: raw.trim(), dir: wind && /\d/.test(wind[1]) ? Number(wind[1]) : null, kt, gust: (wind === null || wind === void 0 ? void 0 : wind[3]) ? Math.max(0, Math.round(Number(wind[3]) * k) - kt) : 0,
+            temp: temp ? Number(temp[1].replace('M', '-')) : null, qnh: q ? (q[1] === 'Q' ? Number(q[2]) : Math.round((Number(q[2]) / 100) * 33.8639)) : null,
+        };
+    }
+    /** Time of the observation in minutes of the day, UTC; null when the report does not give it. */
+    function metarTime(raw) { const m = /\b\d{2}(\d{2})(\d{2})Z\b/.exec(raw); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
 
     /** `message` is 'net' or what SimBrief said. */
     class OfpError extends Error {
@@ -523,6 +557,17 @@
             images.push(m[1]);
         return { text: plainText(part), images };
     }).filter((p) => p.text !== '' || p.images.length > 0);
+    /** The reports in the plan; SimBrief gives the same one in two places, and not always both. */
+    function weather(j) {
+        var _a, _b, _c;
+        const out = {};
+        for (const [end, short] of [['origin', 'orig'], ['destination', 'dest'], ['alternate', 'altn']]) {
+            const id = str((_a = j === null || j === void 0 ? void 0 : j[end]) === null || _a === void 0 ? void 0 : _a.icao_code), raw = str((_b = j === null || j === void 0 ? void 0 : j[end]) === null || _b === void 0 ? void 0 : _b.metar) || str((_c = j === null || j === void 0 ? void 0 : j.weather) === null || _c === void 0 ? void 0 : _c[short + '_metar']);
+            if (id && raw)
+                out[id] = raw;
+        }
+        return out;
+    }
     /** SimBrief's answer as an Ofp. */
     function readOfp(j) {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11;
@@ -540,7 +585,7 @@
                 ident: str(f === null || f === void 0 ? void 0 : f.ident), type: str(f === null || f === void 0 ? void 0 : f.type), via: str(f === null || f === void 0 ? void 0 : f.via_airway), lat: num(f === null || f === void 0 ? void 0 : f.pos_lat), lon: num(f === null || f === void 0 ? void 0 : f.pos_long), sidStar: str(f === null || f === void 0 ? void 0 : f.is_sid_star) === '1', alt: num(f === null || f === void 0 ? void 0 : f.altitude_feet),
                 nm: num(f === null || f === void 0 ? void 0 : f.distance), sec: num(f === null || f === void 0 ? void 0 : f.time_total), fuel: w(f === null || f === void 0 ? void 0 : f.fuel_plan_onboard), windDir: num(f === null || f === void 0 ? void 0 : f.wind_dir), windKt: num(f === null || f === void 0 ? void 0 : f.wind_spd),
             })),
-            pages: planPages(str((_11 = j === null || j === void 0 ? void 0 : j.text) === null || _11 === void 0 ? void 0 : _11.plan_html)),
+            metars: weather(j), pages: planPages(str((_11 = j === null || j === void 0 ? void 0 : j.text) === null || _11 === void 0 ? void 0 : _11.plan_html)),
         };
     }
     /** `user`: the SimBrief name, or the number of the account. */
@@ -569,7 +614,7 @@
     const PHASES = ['prep', 'board', 'out', 'fly', 'down', 'in'];
     const DEFAULTS = { theme: 'day', autoNight: true, unit: 'kg', lang: 'pt', user: '', autoPhase: true, todWarn: true, autoTick: true, gsx: true, dim: 0, realTime: true };
     const RATE = { pax: 5, off: 8, bagKg: 150, fuelKg: 320 }; // passengers and kilograms a minute, at a small stand with one truck
-    const SEATS = 30, STOP_KT = 0.5;
+    const SEATS = 30, STOP_KT = 0.5, SETTLE_MS = 10000, JUMP_NM = 5;
     /** Seat 0..29 = row * 3 + column (A alone, then B and C across the aisle) to payload station 1-based. */
     const stationOf = (seat) => { const r = Math.floor(seat / 3); return r < 3 ? 4 : r < 7 ? 5 : 6; };
     class App {
@@ -580,6 +625,7 @@
             this.phase = 'prep';
             this.keys = null;
             this.ask = null;
+            this.report = null;
             /** Message at the foot of the screen and when it goes. */
             this.note = null;
             // flight
@@ -591,6 +637,7 @@
             this.dest = null;
             this.altn = null;
             this.metar = {};
+            this.wxBusy = false;
             this.fmc = null;
             this.sent = 'no';
             this.missing = [];
@@ -604,6 +651,10 @@
             this.touch = NaN;
             this.wasGround = true;
             this.warned = false;
+            /** In the air long enough and fast enough to be a flight; the first moments of a load can look airborne. */ this.flew = false;
+            this.upFor = 0;
+            this.settle = 0;
+            this.polled = 0;
             // charts
             this.ch = { apt: '', group: 'apt', from: 'LIDO', list: [], state: 'idle', open: null, pages: [], page: 0,
                 src: '', zoom: 1, x: 0, y: 0, follow: false, full: false, map: false, nm: 20, draw: false, first: 0, night: true };
@@ -624,6 +675,7 @@
             // checklists: "n0:3" = normal list 0, item 3
             this.list = { emerg: false, i: 0, page: 0 };
             this.ticks = {};
+            this.sysTab = 'eng';
             this.table = 'eng';
             this.tv = { nose: 45, stick: 3, read: 3, nm: 300, pay: 2500, fl: 250, zoom: 0 };
             this.push = '';
@@ -651,13 +703,38 @@
             sv.askRoute();
             sv.onRouteResult((r) => { if (r.id !== this.asked)
                 return; this.missing = r.missing; this.sent = r.ok && !r.missing.length ? 'ok' : 'part'; });
-            // a tablet started in flight, or on the ground with the engines running, begins at that phase
-            this.phase = !this.live.ground ? 'fly' : this.live.run.some(Boolean) ? 'out' : 'prep';
-            this.wasGround = this.live.ground;
-            if (!this.live.ground) {
-                this.offAt = this.live.sim;
-                this.offFuel = this.live.fuel;
-            }
+            this.settle = sim.now() + SETTLE_MS;
+            this.begin();
+        }
+        /** A tablet started in flight, or on the ground with the engines running, begins at that phase. */
+        begin() {
+            const l = this.live;
+            this.phase = !l.ground ? 'fly' : l.run.some(Boolean) ? 'out' : 'prep';
+            this.wasGround = l.ground;
+            this.flew = false;
+            this.upFor = 0;
+            this.offAt = l.ground ? 0 : l.sim;
+            this.offFuel = l.ground ? 0 : l.fuel;
+            this.onAt = 0;
+            this.touch = NaN;
+            this.warned = false;
+        }
+        /** Forgets the flight that ended: plan, places, ticks and typed figures. What is on board and the settings stay. */
+        newFlight() {
+            this.ofp = null;
+            this.orig = this.dest = this.altn = null;
+            this.rwyDep = this.rwyArr = '';
+            this.sent = 'no';
+            this.missing = [];
+            this.over = {};
+            this.ticks = {};
+            this.ofpPage = -1;
+            this.metar = {};
+            this.stopLoad();
+            this.begin();
+            this.syncLoad();
+            this.nextNear = 0;
+            this.screen = 'now';
         }
         tell(text, warn = false) { this.note = { text, warn, until: this.sim.now() + (warn ? 9000 : 5000) }; }
         read(k, d) { try {
@@ -701,13 +778,27 @@
                 this.set.theme = l.tod === 1 ? 'day' : 'night';
             this.load(this.lastSim < 0 ? 0 : Math.max(0, Math.min(5, l.sim - this.lastSim)));
             this.lastSim = l.sim;
+            // a new flight loaded without starting the tablet again: the aircraft is suddenly somewhere else
+            if (l.ground && this.polled && now - this.polled < SETTLE_MS && gc(was, l).nm > JUMP_NM) {
+                this.newFlight();
+                this.settle = now + SETTLE_MS;
+            }
+            this.polled = now;
+            // while a flight loads the sim's figures come in pieces
+            if (now < this.settle && !this.ofp && !this.loading.pax && !this.loading.fuel) {
+                this.begin();
+                this.syncLoad();
+            }
+            this.upFor = l.ground ? 0 : this.upFor + Math.max(0, Math.min(5, l.sim - was.sim));
+            if (this.upFor > 60 && l.ias > 60)
+                this.flew = true;
             if (this.wasGround && !l.ground) {
                 this.offAt = l.sim;
                 this.offFuel = l.fuel;
                 this.onAt = 0;
                 this.warned = false;
             }
-            if (!this.wasGround && l.ground) {
+            if (!this.wasGround && l.ground && this.flew) {
                 this.onAt = l.sim;
                 this.touch = this.sim.get('PLANE TOUCHDOWN NORMAL VELOCITY', 'feet per second') * 60;
             }
@@ -740,7 +831,9 @@
                     n = (tod > 0 && d > 0 && d < tod + 1 && (l.vs < -300 || this.offAt + 600 < l.sim)) || (l.vs < -700 && l.sim - this.offAt > 600) ? 'down' : 'fly';
             }
             else if (p === 'fly' || p === 'down')
-                n = 'in';
+                n = this.flew ? 'in' : run ? 'out' : 'prep';
+            else if (p === 'in' && this.pushing())
+                n = 'out';
             else if ((p === 'prep' || p === 'board') && (run || this.pushing()))
                 n = 'out';
             else if (p === 'prep' && (this.loading.pax || this.loading.fuel))
@@ -749,7 +842,6 @@
                 this.phase = n;
             }
         }
-        /** A tap on a phase; the last one, once at rest, starts a new flight. */
         pick(p) { this.phase = p; this.screen = 'now'; }
         // ---- places ----
         locate() {
@@ -769,7 +861,73 @@
             this[as] = a;
             void this.wx(id);
         }
-        async wx(id) { this.metar[id] = await within(this.sv.metar(id)).catch(() => { var _a; return (_a = this.metar[id]) !== null && _a !== void 0 ? _a : null; }); }
+        /** The latest report: the sim's, else the one in the SimBrief plan. */
+        async wx(id) {
+            var _a, _b;
+            const m = await within(this.sv.metar(id)).catch(() => null), raw = (_a = this.ofp) === null || _a === void 0 ? void 0 : _a.metars[id], old = !m && raw ? parseMetar(raw) : null;
+            return (this.metar[id] = m !== null && m !== void 0 ? m : (old ? Object.assign(Object.assign({}, old), { from: 'SimBrief' }) : (_b = this.metar[id]) !== null && _b !== void 0 ? _b : null));
+        }
+        /** "12:00Z", and a warning when that is more than two hours from the sim's clock. */
+        wxTime(m) {
+            const v = metarTime(m.raw);
+            if (v === null)
+                return { at: '', far: false };
+            const d = Math.abs(v - this.live.utc / 60) % 1440;
+            return { at: `${this.hm(v * 60)}Z`, far: Math.min(d, 1440 - d) > 120 };
+        }
+        /** Asks for an airport on the keyboard. */
+        askAirport(as, then) {
+            this.keys = { title: as === 'orig' ? this.t('Aeroporto de sa\u00edda (c\u00f3digo ICAO)', 'Departure airport (ICAO code)') : this.t('Aeroporto de chegada (c\u00f3digo ICAO)', 'Arrival airport (ICAO code)'), value: '', num: false, done: (v) => { const id = v.trim(); if (id)
+                    void this.airport(id, as).then(() => { var _a; if (((_a = this[as]) === null || _a === void 0 ? void 0 : _a.id) !== id)
+                        return; if (as === 'orig')
+                        this.rwyDep = '';
+                    else
+                        this.rwyArr = ''; then === null || then === void 0 ? void 0 : then(); }); } };
+        }
+        /** The button: brings the report now and puts its temperature, QNH and wind in the runway figures of that end, over what was typed. */
+        importMetar(ends) {
+            const has = ends.filter((e) => (e === 'dep' ? this.orig : this.dest));
+            if (!has.length) {
+                const e = ends[0];
+                this.askAirport(e === 'dep' ? 'orig' : 'dest', () => this.importMetar([e]));
+                return;
+            }
+            if (this.wxBusy)
+                return;
+            this.wxBusy = true;
+            Promise.all(has.map(async (e) => {
+                const id = (e === 'dep' ? this.orig : this.dest).id, before = this.metar[id];
+                this.metar[id] = null;
+                const m = await this.wx(id);
+                if (!m) {
+                    this.metar[id] = before !== null && before !== void 0 ? before : null;
+                    return { id, ok: false };
+                }
+                for (const [k, v] of [['T', m.temp], ['Q', m.qnh]]) {
+                    if (v !== null)
+                        this.over[e + k] = v;
+                    else
+                        delete this.over[e + k];
+                }
+                if (e === 'arr') {
+                    delete this.over.wind;
+                    delete this.over.gust;
+                }
+                return { id, ok: true };
+            })).then((r) => {
+                const good = r.filter((x) => x.ok).map((x) => x.id), none = r.filter((x) => !x.ok).map((x) => x.id), and = this.t(' e ', ' and ');
+                this.tell([good.length ? this.t(`METAR de ${good.join(and)} aplicado`, `${good.join(and)} METAR applied`) : '', none.length ? this.t(`${none.join(and)} n\u00e3o tem METAR agora`, `No METAR for ${none.join(and)} now`) : ''].filter(Boolean).join('. '), none.length > 0);
+            }).then(() => { this.wxBusy = false; }, () => { this.wxBusy = false; });
+        }
+        /** Standing at the departure airport, or at one not chosen yet: the air around the aircraft is the air of the runway. */
+        atOrigin() { return this.live.ground && (!this.orig || gc(this.live, this.orig).nm < JUMP_NM); }
+        /** Weather around the aircraft, straight from the sim: only for the airport it stands on. */
+        weatherHere() {
+            const l = this.live;
+            this.over.depT = Math.round(l.oat);
+            this.over.depQ = Math.round(l.qnh);
+            this.tell(this.t(`Tempo do simulador: ${this.n(l.oat)} \u00b0C, QNH ${this.n(l.qnh)}, vento ${String(Math.round(l.windDir) % 360).padStart(3, '0')}/${Math.round(l.windKt)} kt`, `Weather in the sim: ${this.n(l.oat)} \u00b0C, QNH ${this.n(l.qnh)}, wind ${String(Math.round(l.windDir) % 360).padStart(3, '0')}/${Math.round(l.windKt)} kt`));
+        }
         weather() { for (const a of [this.orig, this.dest, this.altn])
             if (a)
                 void this.wx(a.id); }
@@ -826,27 +984,71 @@
                         this.importOfp(); } };
                 return;
             }
+            this.fetchPlan((o) => { this.takePlan(o); this.report = this.takeLoad(o); });
+        }
+        /** Weights only, from the latest plan. When that plan is another flight, asks before it takes the whole of it. */
+        importLoad() {
+            if (!this.set.user) {
+                this.keys = { title: this.t('Usu\u00e1rio ou n\u00famero do SimBrief', 'SimBrief name or number'), value: '', num: false, done: (v) => { this.change('user', v.trim()); if (v.trim())
+                        this.importLoad(); } };
+                return;
+            }
+            this.fetchPlan((o) => {
+                const old = this.ofp, whole = () => { this.takePlan(o); this.report = this.takeLoad(o); };
+                if (!old)
+                    whole();
+                else if (old.orig === o.orig && old.dest === o.dest) {
+                    this.ofp = Object.assign(Object.assign({}, o), { fixes: old.fixes, route: old.route, sid: old.sid, sidTrans: old.sidTrans, star: old.star, starTrans: old.starTrans });
+                    delete this.over.toKg;
+                    delete this.over.ldKg;
+                    this.report = this.takeLoad(o);
+                }
+                else
+                    this.ask = { text: this.t(`O plano mais novo do SimBrief \u00e9 ${o.orig} a ${o.dest}, e aqui est\u00e1 ${old.orig} a ${old.dest}. Trocar o voo todo?`, `The latest SimBrief plan is ${o.orig} to ${o.dest}, and this is ${old.orig} to ${old.dest}. Change the whole flight?`), yes: this.t('Trocar o voo', 'Change it'), go: whole };
+            });
+        }
+        fetchPlan(use) {
             if (this.ofpBusy)
                 return;
             this.ofpBusy = true;
-            within(this.sv.ofp(this.set.user), 30000).then((o) => {
-                this.ofp = o;
-                this.rwyDep = o.origRwy;
-                this.rwyArr = o.destRwy;
-                this.sent = 'no';
-                this.over = {};
-                this.fuelWant = Math.min(lbOf(LIMIT.fuel), o.block);
-                this.seats = this.spread(Math.min(SEATS, o.pax));
-                if (o.paxLb > 0)
-                    this.paxLb = o.paxLb;
-                const max = lbOf(LIMIT.bagRear);
-                this.bagRear = Math.min(max, o.bagLb);
-                this.bagFwd = Math.min(100, o.bagLb - this.bagRear);
-                void this.airport(o.orig, 'orig');
-                void this.airport(o.dest, 'dest');
-                void this.airport(o.altn, 'altn');
-                this.tell(this.t(`Voo ${o.orig} a ${o.dest} importado`, `Flight ${o.orig} to ${o.dest} imported`));
-            }, (e) => this.tell(e instanceof OfpError && e.message !== 'net' ? `SimBrief: ${e.message}` : this.t('Sem resposta do SimBrief', 'No answer from SimBrief'), true)).then(() => { this.ofpBusy = false; });
+            within(this.sv.ofp(this.set.user), 30000).then(use).catch((e) => this.tell(e instanceof OfpError && e.message !== 'net' ? `SimBrief: ${e.message}` : this.t('Sem resposta do SimBrief', 'No answer from SimBrief'), true)).then(() => { this.ofpBusy = false; });
+        }
+        takePlan(o) {
+            if (this.phase === 'in' && this.still && !this.live.run.some(Boolean)) {
+                this.ticks = {};
+                this.begin();
+            } // the next flight of the day
+            this.ofp = o;
+            this.rwyDep = o.origRwy;
+            this.rwyArr = o.destRwy;
+            this.sent = 'no';
+            this.over = {};
+            void this.airport(o.orig, 'orig');
+            void this.airport(o.dest, 'dest');
+            void this.airport(o.altn, 'altn');
+        }
+        /** Passengers, baggage and fuel of the plan into the weights screen, as far as they fit. Nothing goes on board yet. */
+        takeLoad(o) {
+            var _a;
+            const { t, w } = this, pax = this.pax, bag = this.bagRear + this.bagFwd, fuel = this.fuelWant, max = lbOf(LIMIT.bagRear), top = lbOf(LIMIT.fuel);
+            this.seats = this.spread(Math.min(SEATS, o.pax));
+            if (o.paxLb > 0)
+                this.paxLb = o.paxLb;
+            this.bagRear = Math.min(max, o.bagLb);
+            this.bagFwd = Math.min(100, o.bagLb - this.bagRear);
+            this.fuelWant = Math.min(top, o.block);
+            const b = this.balance(), left = o.bagLb - this.bagRear - this.bagFwd, over = (v, kg) => (v > lbOf(kg) + 1 ? t(`Passa ${w(v - lbOf(kg))} do limite de ${w(lbOf(kg))}`, `${w(v - lbOf(kg))} over the limit of ${w(lbOf(kg))}`) : undefined);
+            const off = o.zfw > 0 && Math.abs(o.zfw - b.zfw) > lbOf(100) && left < 1 && o.pax <= SEATS ? t(`O SimBrief conta ${w(o.zfw)}: usa outro peso vazio`, `SimBrief has ${w(o.zfw)}: another empty weight`) : undefined;
+            return {
+                title: t(`SimBrief: ${o.orig} a ${o.dest}`, `SimBrief: ${o.orig} to ${o.dest}`),
+                lines: [
+                    { name: t('Passageiros', 'Passengers'), was: String(pax), now: String(this.pax), warn: o.pax > SEATS ? t(`O plano tem ${o.pax}, cabem ${SEATS}`, `The plan has ${o.pax}, ${SEATS} fit`) : undefined },
+                    { name: t('Bagagem', 'Baggage'), was: w(bag), now: w(this.bagRear + this.bagFwd), warn: left > 1 ? t(`${w(left)} do plano n\u00e3o cabem`, `${w(left)} of the plan do not fit`) : undefined },
+                    { name: t('Combust\u00edvel', 'Fuel'), was: w(fuel), now: w(this.fuelWant), warn: o.block > top + 1 ? t(`O plano pede ${w(o.block)}, cabem ${w(top)}`, `The plan wants ${w(o.block)}, ${w(top)} fit`) : undefined },
+                    { name: t('Zero combust\u00edvel', 'Zero fuel'), was: '', now: w(b.zfw), warn: (_a = over(b.zfw, LIMIT.mzfw)) !== null && _a !== void 0 ? _a : off }, { name: t('Decolagem', 'Takeoff'), was: '', now: w(b.tow), warn: over(b.tow, LIMIT.mtow) }, { name: t('Pouso', 'Landing'), was: '', now: w(b.ldw), warn: over(b.ldw, LIMIT.mlw) },
+                ],
+                foot: t('Nada subiu no avi\u00e3o ainda. Em Pesos, toque em Embarcar e em Abastecer.', 'Nothing is on board yet. In Weights, tap Board and Fuel.'),
+            };
         }
         /** Reads the route of the sim's own planner (world map). */
         importSim() {
@@ -860,7 +1062,7 @@
                 for (let i = 1; i < all.length; i++)
                     nm += gc(all[i - 1], all[i]).nm;
                 this.ofp = { orig: r.orig, origName: '', origRwy: '', dest: r.dest, destName: '', destRwy: '', altn: '', route: all.map((x) => (x.via ? x.via + ' ' : '') + x.ident).join(' '), cruise: r.cruiseFt, nm, ete: 0, flight: '', made: 0,
-                    block: 0, trip: 0, taxi: 0, reserve: 0, altnFuel: 0, zfw: 0, tow: 0, ldw: 0, pax: 0, paxLb: 0, bagLb: 0, sid: r.sid, sidTrans: '', star: r.star, starTrans: '',
+                    block: 0, trip: 0, taxi: 0, reserve: 0, altnFuel: 0, zfw: 0, tow: 0, ldw: 0, pax: 0, paxLb: 0, bagLb: 0, metars: {}, sid: r.sid, sidTrans: '', star: r.star, starTrans: '',
                     fixes: all.map((x) => ({ ident: x.ident, type: 'wpt', via: x.via, lat: x.lat, lon: x.lon, sidStar: false, alt: r.cruiseFt, nm: 0, sec: 0, fuel: 0, windDir: 0, windKt: 0 })), pages: [] };
                 this.sent = 'no';
                 this.over = {};
@@ -1122,7 +1324,7 @@
         // ---- figures for the runway ----
         field(which) {
             var _a, _b, _c, _d, _e;
-            const a = which === 'dep' ? this.orig : this.dest, m = a ? this.metar[a.id] : null, here = which === 'dep' && this.live.ground, k = which, elev = (_a = a === null || a === void 0 ? void 0 : a.elev) !== null && _a !== void 0 ? _a : 0;
+            const a = which === 'dep' ? this.orig : this.dest, m = a ? this.metar[a.id] : null, here = which === 'dep' && this.atOrigin(), k = which, elev = (_a = a === null || a === void 0 ? void 0 : a.elev) !== null && _a !== void 0 ? _a : 0;
             const oat = (_b = this.over[k + 'T']) !== null && _b !== void 0 ? _b : (here ? Math.round(this.live.oat) : (_c = m === null || m === void 0 ? void 0 : m.temp) !== null && _c !== void 0 ? _c : 15), qnh = (_e = (_d = this.over[k + 'Q']) !== null && _d !== void 0 ? _d : m === null || m === void 0 ? void 0 : m.qnh) !== null && _e !== void 0 ? _e : Math.round(this.live.qnh);
             return { oat, qnh, elev, pa: pressureAlt(elev, qnh) };
         }
@@ -1524,7 +1726,7 @@
     const cardC = (cls, title, side, ...kids) => { const c = card(title, side, ...kids); c.attrs.class += ' ' + cls; return c; };
     const row = (a, b, cls = '') => h('div.row', { class: cls || undefined }, h('span.dim', null, a), h('span.mono', null, b));
     const btn = (text, tap, o = {}) => { var _a; return h('div.btn', { class: [o.main || o.on ? 'main' : '', o.off ? 'off' : '', (_a = o.cls) !== null && _a !== void 0 ? _a : ''].filter(Boolean).join(' ') || undefined, tap: o.off ? undefined : tap }, text); };
-    const tag = (text, k) => h('span.tag.' + k, null, text);
+    const tag$1 = (text, k) => h('span.tag.' + k, null, text);
     const small = (text, cls = '') => h('p.small', { class: cls || undefined }, text);
     /** Minus, value, plus; a tap on the value types it. */
     const step = (label, value, by, type) => h('div.field', null, label ? h('span.dim', null, label) : null, h('div.step', null, h('div.pm', { tap: () => by(-1) }, '-'), h('div.val', { tap: type }, value), h('div.pm', { tap: () => by(1) }, '+')));
@@ -1537,13 +1739,21 @@
     const tx = (x, y, s, cls = '', anchor = 'start', size = 16) => h('text', { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, 'text-anchor': anchor, 'font-size': size, class: 'tx ' + cls }, s);
     const box = (x, y, w, ht, cls, a = {}) => h('rect', Object.assign({ x, y, width: Math.max(0, w), height: Math.max(0, ht), class: cls }, a));
     const PLANE = 'M0 -13L4 -4L15 3V7L4 4L3 11L7 14V16L0 14L-7 16V14L-3 11L-4 4L-15 7V3L-4 -4Z';
+    /** The report of an airport, where it came from and its time when that is far from the sim's clock. */
+    function wxLine(a, id) {
+        const m = a.metar[id];
+        if (!m)
+            return h('p.mono.wx', null, `${id}: ${a.t('sem METAR', 'no METAR')}`);
+        const q = a.wxTime(m), more = [m.from ? a.t('do SimBrief', 'from SimBrief') : '', q.far ? a.t(`das ${q.at}, longe da hora do simulador`, `of ${q.at}, far from the sim's time`) : ''].filter(Boolean).join(', ');
+        return h('p.mono.wx', null, m.raw, more ? h('span.warnt', null, ` (${more})`) : null);
+    }
     /** Runway seen from above with the part a takeoff or landing takes. */
     function runwayBar(a, need, there, name) {
         const x = need && there ? Math.min(760, (need / there) * 760) : 0;
         return svg('0 0 760 140', { class: 'rwy' }, box(0, 40, 760, 62, 'f-rwy'), p('M60 71H740', 's-white dash'), [46, 58, 78, 90].map((y) => box(10, y, 34, 6, 'f-white')), need ? [box(0, 40, x, 62, 'f-accent half'), p(`M${x.toFixed(0)} 28V108`, 's-mag'), tx(Math.max(40, Math.min(720, x)), 20, `${a.n(Math.round(need / 10) * 10)} m`, 'bold', 'middle', 20)] : null, tx(760, 130, there ? `${name}, ${a.n(there)} m` : name, '', 'end', 18));
     }
     /** Is there room? */
-    const room = (a, need, there) => (need && there ? (need <= there ? tag(a.t(`Sobram ${a.n(Math.floor((there - need) / 10) * 10)} m`, `${a.n(Math.floor((there - need) / 10) * 10)} m to spare`), 'ok') : tag(a.t('N\u00e3o cabe', 'Too short'), 'bad')) : null);
+    const room = (a, need, there) => (need && there ? (need <= there ? tag$1(a.t(`Sobram ${a.n(Math.floor((there - need) / 10) * 10)} m`, `${a.n(Math.floor((there - need) / 10) * 10)} m to spare`), 'ok') : tag$1(a.t('N\u00e3o cabe', 'Too short'), 'bad')) : null);
     const offText = (a, off) => (off === 'alt' ? a.t('Altitude acima da tabela', 'Altitude above the table') : off === 'temp' ? a.t('Temperatura acima da tabela', 'Temperature above the table') : a.t('Peso acima da tabela', 'Weight above the table'));
 
     const VIEW = { w: 815, h: 588 }, FULL = { w: 1135, h: 640 };
@@ -1711,7 +1921,7 @@
         return h('div.page', null, h('div.cols.whole', null, h('div.stack.w250', null, seg([['n', t('Normais', 'Normal')], ['e', t('Pane', 'Trouble')]], L.emerg ? 'e' : 'n', (v) => { a.list = { emerg: v === 'e', i: 0, page: 0 }; }, 'two'), all.map((x, i) => btn(x.title, () => { L.i = i; L.page = 0; }, { on: i === L.i, cls: 'line fill' }))), h('div.card.grow.col', null, title(c.title, h('span.dim', null, t(`${n} de ${real.length}`, `${n} of ${real.length}`))), h('div.cols.items', { key: `${L.emerg}${L.i}${L.page}` }, h('div.half', null, show.slice(0, PER / 2).map(cell)), h('div.half.l', null, show.slice(PER / 2).map(cell))), h('span.grow', null), h('div.bar', null, h('span.dim.grow', null, L.emerg ? t('S\u00f3 os casos que t\u00eam procedimento conhecido.', 'Only the cases with a known procedure.') : t('Os itens com "mede" o avi\u00e3o marca sozinho. Tocar marca os outros.', 'Items with "auto" are ticked by the aircraft. Tap the others.')), btn(t('Limpar', 'Clear'), () => c.lines.forEach((_, i) => delete a.ticks[a.tickKey(i)])), pages > 1 ? btn(t(`P\u00e1gina ${L.page + 1} de ${pages}`, `Page ${L.page + 1} of ${pages}`), () => { L.page = (L.page + 1) % pages; }) : null, btn(L.page < pages - 1 ? t('Continuar', 'Go on') : t('Pr\u00f3xima lista', 'Next list'), next, { main: true })))));
     }
 
-    const X = (c) => 50 + c * 6.6, Y = (lb) => 262 - ((lb - 14000) / 14000) * 234, at = (q) => `${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`;
+    const X = (c) => 50 + c * 6.6, Y$1 = (lb) => 262 - ((lb - 14000) / 14000) * 234, at = (q) => `${X(q[0]).toFixed(1)} ${Y$1(q[1]).toFixed(1)}`;
     function load(a) {
         const { t, n, w } = a, b = a.balance(), seat = (i) => () => { if (!a.loading.pax)
             a.seats[i] = !a.seats[i]; }, u = a.set.unit === 'kg' ? 2.204623 : 1;
@@ -1723,7 +1933,7 @@
         const line = (name, v, max) => h('div.row', null, h('span.dim', null, name), h('span.mono', { class: v > max + 1 ? 'warnt' : undefined }, `${w(v, false)} / ${w(max)}`));
         const cell = (r, c) => h('div.seat', { class: a.occupied(r * 3 + c) ? 'on' : undefined, tap: seat(r * 3 + c) }, String(r + 1)), rows = (c) => h('div.seats', null, [...Array(10).keys()].map((r) => cell(r, c)));
         const busy = a.loading.pax, max = lbOf(LIMIT.fuel);
-        return h('div.page', null, title(t('Pesos e balanceamento', 'Weight and balance'), btn(t('Ler do avi\u00e3o', 'Read the aircraft'), () => a.syncLoad()), btn(t('Esvaziar', 'Empty'), () => { a.seats.fill(false); a.bagRear = 0; a.bagFwd = 0; }), btn(t('Lotar', 'Fill'), () => { a.seats.fill(true); })), h('div.cols.whole', null, h('div.grow.stack', null, card(t(`Cabine, ${busy ? a.paxAboard : a.pax} de 30`, `Cabin, ${busy ? a.paxAboard : a.pax} of 30`), h('span.dim', null, t('Toque num assento', 'Tap a seat')), h('div.cabin', null, rows(2), rows(1), h('div.aisle', null), rows(0))), card(null, null, h('div.fields', null, step(t('Bagagem atr\u00e1s', 'Rear baggage'), w(a.bagRear), (d) => { a.bagRear = by(a.bagRear, d * 50 * u, lbOf(LIMIT.bagRear)); }, put(t('Bagagem atr\u00e1s', 'Rear baggage'), lbOf(LIMIT.bagRear), (v) => { a.bagRear = v; })), step(t('Bagagem na frente', 'Front baggage'), w(a.bagFwd), (d) => { a.bagFwd = by(a.bagFwd, d * 10 * u, 100); }, put(t('Bagagem na frente', 'Front baggage'), 100, (v) => { a.bagFwd = v; })), step(t('Combust\u00edvel', 'Fuel'), w(a.fuelWant), (d) => { a.fuelWant = by(a.fuelWant, d * 50 * u, max); }, put(t('Combust\u00edvel', 'Fuel'), max, (v) => { a.fuelWant = v; })))), cardC('grow', a.pax >= a.paxAboard ? t('Embarque', 'Boarding') : t('Desembarque', 'Leaving'), seg([['1', t('Aos poucos', 'Real pace')], ['0', t('De uma vez', 'At once')]], a.set.realTime ? '1' : '0', (v) => a.change('realTime', v === '1')), small(busy ? t(`A bordo: ${a.paxAboard} de ${a.pax}. Bagagem atr\u00e1s: ${w(a.live.st[6])}.`, `On board: ${a.paxAboard} of ${a.pax}. Rear baggage: ${w(a.live.st[6])}.`) : a.set.realTime ? t('Abre a porta e o bagageiro, e as fileiras enchem uma pessoa por vez.', 'Opens the door and the hold; people come in one at a time.') : t('P\u00f5e tudo no avi\u00e3o na hora.', 'Puts everything on board now.')), h('span.grow', null), h('div.seg.wide', null, busy || a.loading.fuel ? btn(t('Parar', 'Stop'), () => a.stopLoad()) : null, btn(a.loading.fuel ? t(`Tanques: ${w(a.live.fuel)}`, `Tanks: ${w(a.live.fuel)}`) : t('Abastecer', 'Fuel'), () => a.refuel(a.set.realTime), { off: a.loading.fuel }), btn(busy ? t('Em andamento...', 'Under way...') : a.pax >= a.paxAboard ? t('Embarcar', 'Board') : t('Desembarcar', 'Everyone off'), () => a.board(a.set.realTime), { main: true, off: busy })))), cardC('w430', t('Centro de gravidade', 'Centre of gravity'), heavy ? tag(t('Pesado demais', 'Too heavy'), 'bad') : ok ? tag(t('Dentro', 'Inside'), 'ok') : tag(t('Fora do limite', 'Out of limits'), 'bad'), svg('-16 0 406 296', { class: 'cg' }, [262, 203.5, 145, 86.5, 28].map((y) => p(`M50 ${y}H380`, 's-line')), [14000, 21000, 28000].map((v) => tx(44, Y(v) + 5, w(v, false), 'dimt', 'end', 15)), tx(50, 288, '0', 'dimt', 'start', 15), tx(182, 288, '20', 'dimt', 'middle', 15), tx(314, 288, '40', 'dimt', 'middle', 15), tx(382, 288, '% MAC', 'dimt', 'end', 15), p('M' + BALANCE.ground.map(at).join('L') + 'Z', 'env'), BALANCE.flight.map((s) => p('M' + s.map(at).join('L'), 's-muted dash2')), p(`M${at([b.cgZfw, b.zfw])}L${at([b.cgTow, b.tow])}`, 's-mag'), h('circle', { cx: X(b.cgZfw).toFixed(1), cy: Y(b.zfw).toFixed(1), r: 6, class: 'dot0' }), h('circle', { cx: X(b.cgTow).toFixed(1), cy: Y(b.tow).toFixed(1), r: 8, class: 'dot1' })), line(t('Zero combust\u00edvel', 'Zero fuel'), b.zfw, lim.z), line(t('Decolagem', 'Takeoff'), b.tow, lim.t), line(t('Pouso', 'Landing'), b.ldw, lim.l), h('div.row', null, h('span.dim', null, t('CG na decolagem', 'CG at takeoff')), h('span.mono', null, `${n(b.cgTow, 1)} %`)), h('div.row', null, h('span.dim', null, t('No avi\u00e3o agora', 'Aircraft now')), h('span.mono', null, `${w(a.live.weight)}, ${n(a.live.mac * (Math.abs(a.live.mac) <= 1 ? 100 : 1), 1)} %`)))));
+        return h('div.page', null, title(t('Pesos e balanceamento', 'Weight and balance'), btn(a.ofpBusy ? t('Buscando...', 'Fetching...') : t('Trazer do SimBrief', 'Get from SimBrief'), () => a.importLoad(), { main: true }), btn(t('Ler do avi\u00e3o', 'Read the aircraft'), () => a.syncLoad()), btn(t('Esvaziar', 'Empty'), () => { a.seats.fill(false); a.bagRear = 0; a.bagFwd = 0; }), btn(t('Lotar', 'Fill'), () => { a.seats.fill(true); })), h('div.cols.whole', null, h('div.grow.stack', null, card(t(`Cabine, ${busy ? a.paxAboard : a.pax} de 30`, `Cabin, ${busy ? a.paxAboard : a.pax} of 30`), h('span.dim', null, t('Toque num assento', 'Tap a seat')), h('div.cabin', null, rows(2), rows(1), h('div.aisle', null), rows(0))), card(null, null, h('div.fields', null, step(t('Bagagem atr\u00e1s', 'Rear baggage'), w(a.bagRear), (d) => { a.bagRear = by(a.bagRear, d * 50 * u, lbOf(LIMIT.bagRear)); }, put(t('Bagagem atr\u00e1s', 'Rear baggage'), lbOf(LIMIT.bagRear), (v) => { a.bagRear = v; })), step(t('Bagagem na frente', 'Front baggage'), w(a.bagFwd), (d) => { a.bagFwd = by(a.bagFwd, d * 10 * u, 100); }, put(t('Bagagem na frente', 'Front baggage'), 100, (v) => { a.bagFwd = v; })), step(t('Combust\u00edvel', 'Fuel'), w(a.fuelWant), (d) => { a.fuelWant = by(a.fuelWant, d * 50 * u, max); }, put(t('Combust\u00edvel', 'Fuel'), max, (v) => { a.fuelWant = v; })))), cardC('grow', a.pax >= a.paxAboard ? t('Embarque', 'Boarding') : t('Desembarque', 'Leaving'), seg([['1', t('Aos poucos', 'Real pace')], ['0', t('De uma vez', 'At once')]], a.set.realTime ? '1' : '0', (v) => a.change('realTime', v === '1')), small(busy ? t(`A bordo: ${a.paxAboard} de ${a.pax}. Bagagem atr\u00e1s: ${w(a.live.st[6])}.`, `On board: ${a.paxAboard} of ${a.pax}. Rear baggage: ${w(a.live.st[6])}.`) : a.set.realTime ? t('Abre a porta e o bagageiro, e as fileiras enchem uma pessoa por vez.', 'Opens the door and the hold; people come in one at a time.') : t('P\u00f5e tudo no avi\u00e3o na hora.', 'Puts everything on board now.')), h('span.grow', null), h('div.seg.wide', null, busy || a.loading.fuel ? btn(t('Parar', 'Stop'), () => a.stopLoad()) : null, btn(a.loading.fuel ? t(`Tanques: ${w(a.live.fuel)}`, `Tanks: ${w(a.live.fuel)}`) : t('Abastecer', 'Fuel'), () => a.refuel(a.set.realTime), { off: a.loading.fuel }), btn(busy ? t('Em andamento...', 'Under way...') : a.pax >= a.paxAboard ? t('Embarcar', 'Board') : t('Desembarcar', 'Everyone off'), () => a.board(a.set.realTime), { main: true, off: busy })))), cardC('w430', t('Centro de gravidade', 'Centre of gravity'), heavy ? tag$1(t('Pesado demais', 'Too heavy'), 'bad') : ok ? tag$1(t('Dentro', 'Inside'), 'ok') : tag$1(t('Fora do limite', 'Out of limits'), 'bad'), svg('-16 0 406 296', { class: 'cg' }, [262, 203.5, 145, 86.5, 28].map((y) => p(`M50 ${y}H380`, 's-line')), [14000, 21000, 28000].map((v) => tx(44, Y$1(v) + 5, w(v, false), 'dimt', 'end', 15)), tx(50, 288, '0', 'dimt', 'start', 15), tx(182, 288, '20', 'dimt', 'middle', 15), tx(314, 288, '40', 'dimt', 'middle', 15), tx(382, 288, '% MAC', 'dimt', 'end', 15), p('M' + BALANCE.ground.map(at).join('L') + 'Z', 'env'), BALANCE.flight.map((s) => p('M' + s.map(at).join('L'), 's-muted dash2')), p(`M${at([b.cgZfw, b.zfw])}L${at([b.cgTow, b.tow])}`, 's-mag'), h('circle', { cx: X(b.cgZfw).toFixed(1), cy: Y$1(b.zfw).toFixed(1), r: 6, class: 'dot0' }), h('circle', { cx: X(b.cgTow).toFixed(1), cy: Y$1(b.tow).toFixed(1), r: 8, class: 'dot1' })), line(t('Zero combust\u00edvel', 'Zero fuel'), b.zfw, lim.z), line(t('Decolagem', 'Takeoff'), b.tow, lim.t), line(t('Pouso', 'Landing'), b.ldw, lim.l), h('div.row', null, h('span.dim', null, t('CG na decolagem', 'CG at takeoff')), h('span.mono', null, `${n(b.cgTow, 1)} %`)), h('div.row', null, h('span.dim', null, t('No avi\u00e3o agora', 'Aircraft now')), h('span.mono', null, `${w(a.live.weight)}, ${n(a.live.mac * (Math.abs(a.live.mac) <= 1 ? 100 : 1), 1)} %`)))));
     }
 
     /** Runway needed for the plan, metres: takeoff or landing; undefined outside the tables. */
@@ -1778,7 +1988,7 @@
         };
         const f = F[a.phase], end = a.phase === 'prep' || a.phase === 'board' || a.phase === 'out' ? 'dep' : 'arr', r = a.runway(end), ap = end === 'dep' ? a.orig : a.dest, mt = ap ? a.metar[ap.id] : null;
         const x = r && mt && mt.dir !== null ? windOn(r.crs, mt.dir, mt.kt) : null;
-        return h('div.page', null, title(f[0], h('span.dim', null, f[1])), h('div.cols', null, h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))), h('div.stack.w400', null, card(t('N\u00fameros desta fase', 'Figures for now'), null, f[3].map((k) => row(k[0], k[1]))), cardC('grow', t('Tempo', 'Weather'), null, [a.orig, a.dest].map((q) => { var _a, _b; return (q ? h('p.mono.wx', null, (_b = (_a = a.metar[q.id]) === null || _a === void 0 ? void 0 : _a.raw) !== null && _b !== void 0 ? _b : `${q.id}: ${t('sem METAR', 'no METAR')}`) : null); }), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo para ver o tempo.', 'Import a flight to see the weather.')) : null, x && r ? h('p.dim', null, t(`Na ${r.id}: ${n(Math.abs(x.head))} kt de ${x.head >= 0 ? 'proa' : 'cauda'} e ${n(Math.abs(x.cross))} kt de trav\u00e9s.`, `On ${r.id}: ${n(Math.abs(x.head))} kt ${x.head >= 0 ? 'head' : 'tail'}wind and ${n(Math.abs(x.cross))} kt across.`)) : null))));
+        return h('div.page', null, title(f[0], h('span.dim', null, f[1]), a.phase === 'in' && a.still ? btn(t('Come\u00e7ar outro voo', 'Start another flight'), () => { a.ask = { text: t('Apaga o plano, as marcas das checklists e os n\u00fameros deste voo.', 'Clears the plan, the checklist ticks and the figures of this flight.'), yes: t('Come\u00e7ar outro', 'Start another'), go: () => a.newFlight() }; }) : null), h('div.cols', null, h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))), h('div.stack.w400', null, card(t('N\u00fameros desta fase', 'Figures for now'), null, f[3].map((k) => row(k[0], k[1]))), cardC('grow', t('Tempo', 'Weather'), btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar(['dep', 'arr'])), [a.orig, a.dest].map((q) => (q ? wxLine(a, q.id) : null)), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo, ou toque no bot\u00e3o e digite o aeroporto.', 'Import a flight, or tap the button and type the airport.')) : null, x && r ? h('p.dim', null, t(`Na ${r.id}: ${n(Math.abs(x.head))} kt de ${x.head >= 0 ? 'proa' : 'cauda'} e ${n(Math.abs(x.cross))} kt de trav\u00e9s.`, `On ${r.id}: ${n(Math.abs(x.head))} kt ${x.head >= 0 ? 'head' : 'tail'}wind and ${n(Math.abs(x.cross))} kt across.`)) : null))));
     }
 
     /** Kilograms on the screen: the plan's, or what the pilot set. */
@@ -1787,8 +1997,9 @@
             a.over[key] = v; } }; };
     /** Weather and place of a runway: the same four figures for takeoff and landing. */
     function conditions(a, which, kgKey, base) {
-        const { t, n } = a, f = a.field(which), k = kgStep(a, kgKey, base), put = (key, v) => { a.over[key] = v; }, lb = a.set.unit === 'lb';
-        return card(null, null, h('div.fields', null, step(which === 'dep' ? t('Peso de decolagem', 'Takeoff weight') : t('Peso de pouso', 'Landing weight'), a.w(lbOf(k.v)), k.by, typeIn(a, kgKey, t('Peso', 'Weight') + ` (${a.set.unit})`, 7500, 12000, lb ? 1 / 2.204623 : 1)), step(t('Temperatura', 'Temperature'), `${n(f.oat)} \u00b0C`, (d) => put(which + 'T', f.oat + d), typeIn(a, which + 'T', t('Temperatura (\u00b0C)', 'Temperature (\u00b0C)'), -40, 50)), step('QNH', `${n(f.qnh)} hPa`, (d) => put(which + 'Q', f.qnh + d), typeIn(a, which + 'Q', 'QNH (hPa)', 940, 1060))));
+        var _a;
+        const { t, n } = a, end = which === 'dep' ? 'orig' : 'dest', ap = a[end], f = a.field(which), k = kgStep(a, kgKey, base), put = (key, v) => { a.over[key] = v; }, lb = a.set.unit === 'lb';
+        return card(null, null, h('div.fields', null, step(which === 'dep' ? t('Peso de decolagem', 'Takeoff weight') : t('Peso de pouso', 'Landing weight'), a.w(lbOf(k.v)), k.by, typeIn(a, kgKey, t('Peso', 'Weight') + ` (${a.set.unit})`, 7500, 12000, lb ? 1 / 2.204623 : 1)), step(t('Temperatura', 'Temperature'), `${n(f.oat)} \u00b0C`, (d) => put(which + 'T', f.oat + d), typeIn(a, which + 'T', t('Temperatura (\u00b0C)', 'Temperature (\u00b0C)'), -40, 50)), step('QNH', `${n(f.qnh)} hPa`, (d) => put(which + 'Q', f.qnh + d), typeIn(a, which + 'Q', 'QNH (hPa)', 940, 1060))), h('div.wxbar', null, btn((_a = ap === null || ap === void 0 ? void 0 : ap.id) !== null && _a !== void 0 ? _a : 'ICAO', () => a.askAirport(end)), h('div.grow', null, ap ? wxLine(a, ap.id) : h('p.dim', null, t('Digite o aeroporto', 'Type the airport'))), which === 'dep' && a.atOrigin() ? btn(t('Tempo daqui', 'Weather here'), () => a.weatherHere()) : null, btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar([which]), { main: true })));
     }
     const bugs = (a, key, names) => names.map(([k, l]) => { var _a; return type(a, l, (_a = a.speeds[key]) === null || _a === void 0 ? void 0 : _a[k], `${l} (kt)`, (v) => a.setSpeed(key, k, v >= 60 && v <= 200 ? Math.round(v) : 0)); });
     const nextRw = (a, which) => () => { var _a, _b, _c; const r = (_b = (_a = (which === 'dep' ? a.orig : a.dest)) === null || _a === void 0 ? void 0 : _a.runways) !== null && _b !== void 0 ? _b : [], cur = (_c = a.runway(which)) === null || _c === void 0 ? void 0 : _c.id; if (r.length) {
@@ -1811,7 +2022,7 @@
         var _a, _b, _c, _d, _e;
         const { t, n, w } = a, b = a.balance(), kg = kgStep(a, 'toKg', kgOf(b.tow)).v, f = a.field('dep'), r = a.runway('dep'), q = takeoffRunway(kg, f.pa, f.oat), c = climbLimit(f.pa, f.oat), key = a.speedKey('to', kg);
         const lim = c.v === undefined ? 11990 : Math.min(11990, c.v), heavy = kg > lim;
-        return [h('div.grow.stack', null, conditions(a, 'dep', 'toKg', kgOf(b.tow)), card(t('Pista necess\u00e1ria, flap 15', 'Runway needed, flap 15'), h('div.side', null, room(a, q.v, (_a = r === null || r === void 0 ? void 0 : r.m) !== null && _a !== void 0 ? _a : 0), btn(t('Outra pista', 'Other runway'), nextRw(a, 'dep'), { off: !a.orig })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, (_b = r === null || r === void 0 ? void 0 : r.m) !== null && _b !== void 0 ? _b : 0, r ? `${(_c = a.orig) === null || _c === void 0 ? void 0 : _c.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(t(`Pista seca, plana, sem sangria. ${wind(a, 'dep')} O vento n\u00e3o entra na conta.`, `Dry, level runway, bleed off. ${wind(a, 'dep')} The wind is not in the figure.`))), h('div.cols.grow', null, cardC('half', t('Se um motor falhar depois da V1', 'If an engine fails after V1'), null, h('ol', null, [t('Rodar para 7\u00b0 e recolher o trem subindo', 'Rotate to 7\u00b0, gear up once climbing'), t('Subir na V2, nariz at\u00e9 12\u00b0', 'Climb at V2, nose no higher than 12\u00b0'), t('Nivelar; flap 0 a partir de V2 + 20', 'Level off; flap 0 from V2 + 20'), t('Acelerar e seguir na VFS, pot\u00eancia m\u00e1xima cont\u00ednua', 'Accelerate, go on at VFS, maximum continuous power')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))), cardC('half l', t('Peso m\u00e1ximo', 'Highest weight'), null, row(t('Pela estrutura', 'Structure'), w(lbOf(11990))), row(t('Pela subida', 'Climb'), c.v ? w(lbOf(Math.min(12500, c.v))) : '---'), row(t('Este peso', 'This weight'), h('span', { class: heavy ? 'warnt' : undefined }, w(lbOf(kg)))), heavy ? h('p.warnt', null, t(`Tire ${w(lbOf(kg - lim))}.`, `Take off ${w(lbOf(kg - lim))}.`)) : small(c.off ? offText(a, c.off) : t('Com um motor, flap 15, sem sangria.', 'One engine, flap 15, bleed off.'))))),
+        return [h('div.grow.stack', null, conditions(a, 'dep', 'toKg', kgOf(b.tow)), card(t('Pista necess\u00e1ria, flap 15', 'Runway needed, flap 15'), h('div.side', null, room(a, q.v, (_a = r === null || r === void 0 ? void 0 : r.m) !== null && _a !== void 0 ? _a : 0), btn(t('Outra pista', 'Other runway'), nextRw(a, 'dep'), { off: !a.orig })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, (_b = r === null || r === void 0 ? void 0 : r.m) !== null && _b !== void 0 ? _b : 0, r ? `${(_c = a.orig) === null || _c === void 0 ? void 0 : _c.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(t(`Seca, plana, sem sangria e sem contar o vento. ${wind(a, 'dep')}`, `Dry, level, bleed off, wind not counted. ${wind(a, 'dep')}`))), h('div.cols.grow', null, cardC('half', t('Se um motor falhar depois da V1', 'If an engine fails after V1'), null, h('ol', null, [t('Rodar a 7\u00b0, trem em cima subindo', 'Rotate to 7\u00b0, gear up climbing'), t('Subir na V2, nariz at\u00e9 12\u00b0', 'Climb at V2, nose no higher than 12\u00b0'), t('Nivelar; flap 0 a partir de V2 + 20', 'Level off; flap 0 from V2 + 20'), t('Seguir na VFS, m\u00e1xima cont\u00ednua', 'Go on at VFS, max continuous')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))), cardC('half l', t('Peso m\u00e1ximo', 'Highest weight'), null, row(t('Pela estrutura', 'Structure'), w(lbOf(11990))), row(t('Pela subida', 'Climb'), c.v ? w(lbOf(Math.min(12500, c.v))) : '---'), row(t('Este peso', 'This weight'), h('span', { class: heavy ? 'warnt' : undefined }, w(lbOf(kg)))), heavy ? h('p.warnt', null, t(`Tire ${w(lbOf(kg - lim))}.`, `Take off ${w(lbOf(kg - lim))}.`)) : small(c.off ? offText(a, c.off) : t('Com um motor, flap 15, sem sangria.', 'One engine, flap 15, bleed off.'))))),
             cardC('w380', t('Velocidades', 'Speeds'), h('span.dim', null, w(lbOf(Math.round(kg / 250) * 250))), h('div.bugs', null, bugs(a, key, [['v1', 'V1'], ['vr', 'VR'], ['v2', 'V2'], ['vfs', 'VFS']])), h('p.warnt.small', null, t('Sem tabela confi\u00e1vel. Voc\u00ea digita, e o tablet guarda por peso.', 'No reliable table. You type them and the tablet keeps them by weight.')), row(t('Flap 0 a partir de', 'Flap 0 from'), ((_d = a.speeds[key]) === null || _d === void 0 ? void 0 : _d.v2) ? `${a.speeds[key].v2 + 20} kt` : 'V2 + 20'), row(t('Subida, n\u00edvel do mar', 'Climb, sea level'), '170 kt'), row(t('Subida, FL200 e acima', 'Climb, FL200 and up'), '155 kt'), row(t('M\u00ednima com gelo', 'Lowest in ice'), '160 kt'), h('span.grow', null), btn(t('Mandar V1, VR e V2 ao FMC', 'Send V1, VR and V2 to the FMC'), () => a.sendSpeeds(key, a.speedKey('ld', kgOf(b.ldw))), { main: true, cls: 'full', off: !((_e = a.speeds[key]) === null || _e === void 0 ? void 0 : _e.v2) }))];
     }
     function descent(a) {
@@ -1839,21 +2050,271 @@
         return h('div.page', null, title(t('Ajustes', 'Settings')), h('div.cols.whole', null, cardC('half', 'Tablet', null, line(t('Tela', 'Screen'), seg([['day', t('Dia', 'Day')], ['night', t('Noite', 'Night')]], s.theme, (v) => { a.change('theme', v); a.showPage(a.ch.page); })), line(t('Noite autom\u00e1tica', 'Automatic night'), yes(s.autoNight, (v) => a.change('autoNight', v))), line(t('Brilho', 'Brightness'), h('div.seg', null, btn('-', () => a.change('dim', Math.min(6, s.dim + 1)), { cls: 'sq', off: s.dim >= 6 }), h('span.mono.pct', null, `${100 - s.dim * 13} %`), btn('+', () => a.change('dim', Math.max(0, s.dim - 1)), { cls: 'sq', off: s.dim <= 0 }))), line(t('Peso', 'Weight'), seg([['kg', 'kg'], ['lb', 'lb']], s.unit, (v) => a.change('unit', v))), line(t('Idioma', 'Language'), seg([['pt', 'Portugu\u00eas'], ['en', 'English']], s.lang, (v) => a.change('lang', v))), line(t('Lugar na cabine', 'Place in the cockpit'), seg([['0', t('Janela', 'Window')], ['1', t('Guardado', 'Folded')]], a.sim.get('L:' + STOWED, 'number') > 0 ? '1' : '0', (v) => a.sim.setL(STOWED, Number(v))))), cardC('half l16', t('Voo', 'Flight'), null, line(t('SimBrief', 'SimBrief'), btn(s.user || t('Digite seu usu\u00e1rio', 'Type your name'), () => { a.keys = { title: t('Usu\u00e1rio ou n\u00famero do SimBrief', 'SimBrief name or number'), value: s.user, num: false, done: (v) => a.change('user', v.trim()) }; })), line(t('Mudar de fase sozinho', 'Follow the phase by itself'), yes(s.autoPhase, (v) => a.change('autoPhase', v))), line(t('Avisar antes da descida', 'Warn before the descent'), yes(s.todWarn, (v) => a.change('todWarn', v))), line(t('Marcar itens medidos', 'Tick measured items'), yes(s.autoTick, (v) => a.change('autoTick', v))), line(t('Usar o GSX se aberto', 'Use GSX when running'), yes(s.gsx, (v) => a.change('gsx', v))), small(t('S\u00f3 para o simulador. N\u00e3o use em voo real.', 'For the simulator only. Not for real flight.')))));
     }
 
-    /** Engines, electrics, tanks and hydraulics as they are. It shows, it does not command. */
-    function sys(a) {
-        const { t, n, w } = a, s = a.sim, V = (i) => s.get(`L:EMB120_ELEC_V_${i}`, 'number'), on = (x) => s.get(x, 'bool') > 0, sw = (x) => s.get(`L:EMB120_SW_${x}`, 'number');
-        const grade = (v, ok, warn) => (v >= ok[0] && v <= ok[1] ? 'ok' : v >= warn[0] && v <= warn[1] ? 'warn' : 'bad');
-        const bar = (name, v, max, unit, c) => h('div.gauge', null, h('span.dim', null, name), h('div.track', null, h('div', { class: 'fill ' + c, style: `width:${Math.max(0, Math.min(100, (v / max) * 100)).toFixed(0)}%` })), h('span.mono', { class: c === 'ok' ? undefined : c === 'warn' ? 'warnt' : 'badt' }, `${n(v)} ${unit}`));
-        const engine = (i) => {
-            const r = a.live.run[i - 1], idle = (c) => (r ? c : 'ok'), q = a.torque(i), t6 = s.get(`TURB ENG ITT:${i}`, 'celsius'), nh = s.get(`TURB ENG N1:${i}`, 'percent'), np = s.get(`PROP RPM:${i}`, 'rpm') / 13, op = s.get(`GENERAL ENG OIL PRESSURE:${i}`, 'psi'), ot = s.get(`GENERAL ENG OIL TEMPERATURE:${i}`, 'celsius');
-            return [bar('Torque', q, 120, '%', grade(q, [-9, 100], [100, 110])), bar('T6', t6, 1000, '\u00b0C', idle(grade(t6, [-99, 800], [800, 816]))), bar('NH', nh, 110, '%', grade(nh, [0, 100], [100, 100])), bar('Np', np, 110, '%', grade(np, [0, 100.5], [100, 101])), bar(t('\u00d3leo, pr.', 'Oil pr.'), op, 100, 'psi', idle(grade(op, [55, 65], [40, 70]))), bar(t('\u00d3leo, temp.', 'Oil temp.'), ot, 140, '\u00b0C', idle(grade(ot, [45, 100], [-40, 115])))];
+    /**
+     * Systems behind the overhead switches. The levers write L:EMB120_SW_<id> (tools/overhead-switches.mjs); this sets them at load, passes them on to the sim
+     * and works out the annunciators. Legends, colours and conditions unless marked [EST]; which of the blank caps carries which legend is
+     * inferred from the lines and groups on the panel, since the photos only show them dark.
+     */
+    const is = (s, n) => s.get(n, 'bool') > 0;
+    /** Position of a lever as its system sees it: OFF with the breaker out. */
+    const sw = (s, id) => {
+        var _a;
+        if (GATE[id] && cb(s, ...GATE[id]))
+            return (_a = REST[id]) !== null && _a !== void 0 ? _a : 0;
+        if (id === 'XFEED' && cb(s, 'E28'))
+            return s.get('FUELSYSTEM VALVE SWITCH:3', 'bool') > 0 ? 1 : 0; // a motor valve stays where it was
+        return s.get(`L:EMB120_SW_${id}`, 'number');
+    };
+    const held = (s, id, secs = 0.7) => { const t = s.get(`L:EMB120_SW_${id}_T`, 'number'); return t > 0 && s.get('E:SIMULATION TIME', 'second') - t < secs; };
+    const nh = (s, i) => s.get(`TURB ENG N1:${i}`, 'percent');
+    const np = (s, i) => s.get(`PROP RPM:${i}`, 'rpm') / 13;
+    const ias = (s) => s.get('AIRSPEED INDICATED', 'knots');
+    const ENG = [1, 2];
+    const simple = (id, get, key, arg) => ({ want: (s) => sw(s, id) > 0, get, toggle: [key, arg], back: (s, on) => s.setL(`EMB120_SW_${id}`, on ? 1 : 0) });
+    const PUMPS = [['PMP_LF', 'PMP_LR'], ['PMP_RF', 'PMP_RR']];
+    const PUMP_LIST = [['PMP_LF', 1, 1], ['PMP_LR', 1, 2], ['PMP_RF', 2, 3], ['PMP_RR', 2, 4]];
+    /** Fuel AUTO: electric boost pump runs below 9 psi (or NH < 50 % when sim line pressure is unavailable). */
+    const fuelLinePsi = (s, i) => {
+        const lineIdx = i === 1 ? 14 : 16;
+        const kpa = s.get(`FUELSYSTEM LINE FUEL PRESSURE:${lineIdx}`, 'kilopascals');
+        if (kpa > 0.5)
+            return kpa * 0.145038;
+        return s.get('L:EMB120_FUEL_READY', 'bool') > 0 ? s.get(`L:EMB120_FUEL_PSI_${i}`, 'number') : (nh(s, i) >= 50 ? 14 : 0);
+    };
+    const fuelAuto = (s, id, i) => {
+        const p = sw(s, id);
+        if (p === 2)
+            return true;
+        if (p !== 1)
+            return false;
+        if (nh(s, i) < 50)
+            return true;
+        // engine running and low pressure: the pump and its light cycle until the crew puts the switch at ON; 3 s on, 3 s off [EST]
+        return s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, i) < 9 && s.get('E:SIMULATION TIME', 'second') % 6 < 3;
+    };
+    /** Electric hydraulic pumps on the opposite side's bus: green on DC bus 2, blue on DC bus 1. */
+    const hydBus = (i) => (i === 1 ? 3 : 2);
+    /** Hydraulic AUTO: electric standby pump runs when Green/Blue system pressure drops below 1,500 psi (fallback NH < 50 %). */
+    const hydAuto = (s, i) => {
+        const p = sw(s, `HYD${i}`);
+        if (p === 2)
+            return busV(s, hydBus(i)) > 18;
+        if (p !== 1 || busV(s, hydBus(i)) <= 18)
+            return false;
+        if (s.get('L:EMB120_HYD_READY', 'bool') > 0)
+            return s.get(i === 1 ? 'L:EMB120_HYD_GRN_PSI' : 'L:EMB120_HYD_BLU_PSI', 'number') < 1500;
+        return nh(s, i) < 50;
+    };
+    /** Bleed valve of an engine: closed by its selector, by the fire handle and by BLEED OVERHEAT, 315 C. */
+    const engBleed = (s, i) => sw(s, `BLD${i}`) > 0 && !is(s, `L:EMB120_FIRE_HANDLE_${i}`) && !is(s, `L:EMB120_BLEED_OVHT_${i}`);
+    /** Bleed valve of the APU: open 4 s after 95 % rpm. The engines have priority: it shuts when the left engine feeds the line, and with the crossbleed open when the right one does. */
+    const apuBleed = (s) => is(s, 'BLEED AIR APU') && is(s, 'L:EMB120_APU_READY') && ![1, 2].some((k) => (k === 1 || sw(s, 'XBLD') > 0) && engBleed(s, k) && is(s, `GENERAL ENG COMBUSTION:${k}`));
+    const timer = (id, get, key) => ({ want: (s) => sw(s, id) !== 1, get, toggle: [key], back: (s, on) => s.setL(`EMB120_SW_${id}`, on ? 2 : 1) });
+    [
+        ...PUMP_LIST.map(([id, eng, pumpIdx]) => ({
+            want: (s) => fuelAuto(s, id, eng) && !is(s, `L:EMB120_FIRE_HANDLE_${eng}`),
+            get: `FUELSYSTEM PUMP SWITCH:${pumpIdx}`,
+            toggle: ['FUELSYSTEM_PUMP_TOGGLE', pumpIdx],
+        })),
+        ...([].concat(...ENG.map((i) => [
+            // The sim's HYDRAULIC SWITCH is the whole pump of that side, engine-driven too: keep ON while engine runs or electric pump runs (avoids 0.8.2 gear-stuck bug).
+            { want: (s) => nh(s, i) >= 50 || hydAuto(s, i), get: `HYDRAULIC SWITCH:${i}`, toggle: ['HYDRAULIC_SWITCH_TOGGLE', i] },
+            { want: (s) => engBleed(s, i), get: `BLEED AIR ENGINE:${i}`, toggle: ['ENGINE_BLEED_AIR_SOURCE_TOGGLE', i] },
+            simple(`INL${i}`, `ENG ANTI ICE:${i}`, `ANTI_ICE_TOGGLE_ENG${i}`),
+            Object.assign(Object.assign({}, simple(`FTHR${i}`, `PROP FEATHER SWITCH:${i}`, `TOGGLE_FEATHER_SWITCH_${i}`)), { want: (s) => sw(s, `FTHR${i}`) > 0 || is(s, `L:EMB120_FIRE_HANDLE_${i}`) || is(s, `L:EMB120_AF_FTHR_${i}`) }),
+        ]))),
+        { want: (s) => sw(s, 'XFEED') > 0, get: 'FUELSYSTEM VALVE SWITCH:3', toggle: ['FUELSYSTEM_VALVE_TOGGLE', 3] },
+        { want: (s) => sw(s, 'NOSMK') === 2 || (sw(s, 'NOSMK') === 1 && is(s, 'GEAR HANDLE POSITION')), get: 'CABIN NO SMOKING ALERT SWITCH', toggle: ['CABIN_NO_SMOKING_ALERT_SWITCH_TOGGLE'] },
+        { want: (s) => sw(s, 'EXT') > 0 && is(s, 'EXTERNAL POWER AVAILABLE:1') && !cb(s, 'NB4'), get: 'EXTERNAL POWER ON:1', toggle: ['TOGGLE_EXTERNAL_POWER', 1] },
+        { want: (s) => sw(s, 'WSH1') + sw(s, 'WSH2') > 0, get: 'WINDSHIELD DEICE SWITCH', toggle: ['WINDSHIELD_DEICE_TOGGLE'] },
+        { want: (s) => sw(s, 'ASK_O') + sw(s, 'ASK_I') > 0, get: 'ANTISKID BRAKES ACTIVE', toggle: ['ANTISKID_BRAKES_TOGGLE'] },
+        timer('LETMR', 'STRUCTURAL DEICE SWITCH', 'TOGGLE_STRUCTURAL_DEICE'), timer('PRTMR', 'PROP DEICE SWITCH:1', 'TOGGLE_PROPELLER_DEICE'),
+        simple('PIT1', 'PITOT HEAT', 'PITOT_HEAT_TOGGLE'), simple('AFTHR', 'PROP AUTO FEATHER ARMED:1', 'TOGGLE_AUTOFEATHER_ARM'),
+        Object.assign(Object.assign({}, simple('PSYNC', 'PROP SYNC ACTIVE:1', 'TOGGLE_PROPELLER_SYNC')), { want: (s) => { const [a, b] = ENG.map((i) => np(s, i)); return sw(s, 'PSYNC') > 0 && a > 80 && b > 80 && Math.abs(a - b) <= 2.5; } }),
+        { want: (s) => sw(s, 'PRSYS') === 2 && s.get('PRESSURIZATION CABIN ALTITUDE', 'feet') < 13000, get: 'PRESSURIZATION DUMP SWITCH', toggle: ['PRESSURIZATION_PRESSURE_DUMP_SWITCH'] }, // DUMP: the cabin stops at 13,000 ft
+    ];
+    /** The auxiliary generators turn with the propeller gearbox; on line from about 70 % Np (910 rpm). */
+    const auxGen = (s, i) => sw(s, `AUXG${i}`) > 0 && s.get(`L:EMB120_AUXG${i}_TRIP`, 'bool') <= 0 && s.get(`PROP RPM:${i}`, 'rpm') > 910;
+    const R = '#ff4a34', Y = '#ffb63c', G = '#63e07a', W = '#f2f1e6';
+    /** Starter-generator fit to take its bus: on speed (start cycle ends at 50 % NH) and not cranking. The sim calls it active even with the engine stopped. */
+    const genReady = (s, i) => nh(s, i) >= 50 && !is(s, `GENERAL ENG STARTER ACTIVE:${i}`) && !cb(s, `G${4 + i}`);
+    const gen = (s, i) => genReady(s, i) && is(s, `GENERAL ENG GENERATOR ACTIVE:${i}`) && s.get(`L:EMB120_GEN${i}_TRIP`, 'bool') <= 0;
+    /** The solver decides whether a bus is alive (in emergency mode the sim still has the battery on the Central bus), the sim gives its volts. */
+    const busV = (s, idx) => { const v = s.get(`ELECTRICAL MAIN BUS VOLTAGE:${idx}`, 'volts'), w = s.get(`L:EMB120_ELEC_V_${idx}`, 'volts'); return w <= 0 && is(s, 'L:EMB120_ELEC_READY') ? 0 : v > 0.5 ? v : w; };
+    const busDead = (s, idx) => busV(s, idx) <= 18;
+    const apuOn = (s) => s.get('L:EMB120_APU_MASTER', 'number') > 0, apuRpm = (s) => s.get('APU PCT RPM', 'percent'), apuGen = (s) => is(s, 'APU GENERATOR SWITCH:1') && apuRpm(s) > 95 && !cb(s, 'C15');
+    const pump = (id, i) => ['ON', W, (s) => fuelAuto(s, id, i)];
+    const off = (id, t = 'INOP') => [t, Y, (s) => !sw(s, id)];
+    const hydSidePsi = (s, i) => {
+        if (s.get('L:EMB120_HYD_READY', 'bool') > 0)
+            return s.get(i === 1 ? 'L:EMB120_HYD_GRN_PSI' : 'L:EMB120_HYD_BLU_PSI', 'number');
+        return s.get(`HYDRAULIC PRESSURE:${i}`, 'psi');
+    };
+    const brk = (s, side, b) => held(s, b, 3) && s.get(`BRAKE ${side} POSITION`, 'percent') > 15 && Math.max(hydSidePsi(s, 1), hydSidePsi(s, 2)) > 300;
+    const hyd = (i) => ({
+        LP: ['LOW|PRESS', Y, (s) => is(s, 'L:EMB120_HYD_READY') && s.get('L:EMB120_HYD_RES_PSI', 'number') < 12], // reservoir air, not the system
+        LL: ['LOW|LEVEL', Y, (s) => s.get(`HYDRAULIC RESERVOIR PERCENT:${i}`, 'percent') < 18.6], // 0.8 of 4.3 litres
+        OH: ['FLUID|OVHT', Y, (s) => is(s, `L:EMB120_HYD${i}_OVHT`) || is(s, `L:EMB120_HYD${i}_HOT`)],
+        FL: ['FILTER', Y, (s) => s.get(`L:EMB120_HYD${i}_FILT`, 'bool') > 0],
+        MP: ['MAIN PUMP|LOW PRESS', Y, (s) => (is(s, 'L:EMB120_HYD_READY') ? is(s, `L:EMB120_HYD${i}_MPL`) : nh(s, i) < 50)],
+        EP: ['ELEC|PUMP', W, (s) => hydAuto(s, i)],
+    });
+    /** INOP: switch OFF, or that system without pressure below 120 KIAS; above it only when both are lost. */
+    const rudInop = (s, i) => {
+        const low = (k) => hydSidePsi(s, k) < 1500;
+        return !sw(s, `RUD${i}`) || is(s, `L:EMB120_RUD${i}_INOP`) || (ias(s) < 120 ? low(i) : low(1) && low(2));
+    };
+    /** BIT button of the flap computer, lever at 0: 1 = testing (3 s), 2 = END OF BIT: all bars lit, until RST or the lever moves. CONTROL FAULT, FLAP and ADVANCED S.W.S. are on all along. */
+    const flapBit = (s) => (s.get('FLAPS HANDLE INDEX', 'number') > 0 ? 0 : held(s, 'FLPBIT', 3) ? 1 : s.get('L:EMB120_SW_FLPBIT_T', 'number') > 0 ? 2 : 0);
+    /** The boots need 80 % NH to fill; the amber lights mean a boot that did not fill and never follow the cycle. */
+    const boots = (s) => ENG.some((i) => nh(s, i) >= 80);
+    /** MONITOR test, 7 s: INOP alone for 2 s, every light of the deicing panel for 2 s, then all dark until it ends. */
+    const monLit = (s) => held(s, 'MON', 4) && !held(s, 'MON', 2);
+    const mon = (r) => [r[0], r[1], (s) => { var _a; return (held(s, 'MON', 7) ? monLit(s) : !!((_a = r[2]) === null || _a === void 0 ? void 0 : _a.call(r, s))); }];
+    const boot = (t) => [t, Y, (s) => sw(s, 'LETMR') !== 1 && !boots(s)];
+    const bleedOk = (s, i) => {
+        const eng = (k) => engBleed(s, k) && is(s, `GENERAL ENG COMBUSTION:${k}`), apu = apuBleed(s);
+        return eng(i) || (i === 1 && apu) || (sw(s, 'XBLD') > 0 && (eng(3 - i) || apu));
+    };
+    const air$1 = (i) => ({
+        DOH: ['DUCT|OVHT', Y, (s) => s.get(`L:EMB120_DUCT_OVHT_${i}`, 'bool') > 0 || is(s, `L:EMB120_DUCT_HOT_${i}`)],
+        PACK: ['PACK|FAIL', Y, (s) => (sw(s, `PACK${i}`) > 0 && !bleedOk(s, i)) || s.get(`L:EMB120_PACK_FAIL_${i}`, 'bool') > 0],
+        BOH: ['BLEED|OVHT', Y, (s) => s.get(`L:EMB120_BLEED_OVHT_${i}`, 'bool') > 0],
+        DLK: ['DUCT|LEAK', R, (s) => s.get(`L:EMB120_DUCT_LEAK_${i}`, 'bool') > 0],
+        BCL: ['BLEED|CLOSED', W, (s) => !engBleed(s, i)],
+    });
+    const tag = (o, f) => { const q = {}; for (const k in o)
+        q[f(k)] = o[k]; return q; };
+    const TABLE = Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ INV1: ['INOP', Y, (s) => !sw(s, 'INV1') || busDead(s, 3)], INV2: ['INOP', Y, (s) => !sw(s, 'INV2') || busDead(s, 6)], ESS115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 10)], ESS26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 10)], EMG115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 11)], EMG26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 11)], AUXG1: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 1)], AUXG2: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 2)], EMBUS: ['EMERG|BUS OFF', Y, (s) => busDead(s, 6) || busDead(s, 7)], XFER: ['TRANSFER|FAIL', Y, (s) => s.get('L:EMB120_ELEC_XFER_FAIL', 'bool') > 0], CBUS: ['CENTRAL|BUS OFF', Y, (s) => busDead(s, 1)], BATT: ['BATT|OFF BUS', Y, (s) => !is(s, 'ELECTRICAL MASTER BATTERY:1') || is(s, 'L:EMB120_ELEC_EMERG')], BUS1: ['BUS 1|OFF', Y, (s) => busDead(s, 2)], BUS2: ['BUS 2|OFF', Y, (s) => busDead(s, 3)], GEN1: ['GEN 1|OFF BUS', Y, (s) => !gen(s, 1)], GEN2: ['GEN 2|OFF BUS', Y, (s) => !gen(s, 2)], DR_ACT: ['FWD|ACTUATOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2 && hydSidePsi(s, 1) < 1000], DR_FWD: ['FWD|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2], DR_CRG: ['CARGO|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:1', 'percent') > 2], DR_SVC: ['SERVICE', R, (s) => s.get('EXIT OPEN:2', 'percent') > 2], APU_START: ['START|CONTACTOR', W, (s) => is(s, 'APU SWITCH') && apuRpm(s) < 50], APU_OIL: ['LOW|PRESS', Y, (s) => (apuOn(s) && apuRpm(s) < 50) || s.get('L:EMB120_APU_OIL_FAIL', 'bool') > 0], APU_FUEL: ['LOW|PRESS', Y, (s) => (apuOn(s) && (sw(s, 'APUSOV') > 0 || (s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, 2) < 9))) || s.get('L:EMB120_APU_FUEL_FAIL', 'bool') > 0], APU_FSOV: ['CLOSED', W, (s) => is(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || sw(s, 'APUSOV') > 0) || is(s, 'L:EMB120_FIRE_TEST')], APU_GEN: ['GEN|OFF BUS', Y, (s) => apuOn(s) && !apuGen(s)], APU_BLD: ['CLOSED', W, (s) => is(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || !apuBleed(s))], APU_DUCT: ['DUCT|LEAK', R, (s) => s.get('L:EMB120_APU_DUCT_LEAK', 'bool') > 0], APU_FIRE: ['FIRE', R, (s) => (is(s, 'APU ON FIRE DETECTED') && !is(s, 'L:EMB120_APU_EXTG')) || is(s, 'L:EMB120_FIRE_TEST')], APU_DET: ['INOP', Y, (s) => s.get('L:EMB120_APU_DET_FAIL', 'bool') > 0 || is(s, 'L:EMB120_FIRE_TEST')], APU_BTL: ['INOP', Y, (s) => sw(s, 'APUSOV') === 2 || is(s, 'L:EMB120_FIRE_TEST')], APU_ABLE: ['ABLE', G, (s) => (apuOn(s) && apuRpm(s) > 95 && !is(s, 'APU ON FIRE DETECTED')) || is(s, 'L:EMB120_FIRE_TEST')], FILT1: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_1', 'bool') > 0], FILT2: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_2', 'bool') > 0], FTMP1: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 1) < 50], FTMP2: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 2) < 50], FPRS1: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 1) < 9 && !PUMPS[0].some((p) => fuelAuto(s, p, 1))], FPRS2: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 2) < 9 && !PUMPS[1].some((p) => fuelAuto(s, p, 2))], XFEED: ['CROSSFEED|OPEN', W, (s) => sw(s, 'XFEED') > 0], PMP_LF: pump('PMP_LF', 1), PMP_LR: pump('PMP_LR', 1), PMP_RR: pump('PMP_RR', 2), PMP_RF: pump('PMP_RF', 2), AFTHR: ['ARMED', G, (s) => is(s, 'L:EMB120_AFTHR_ARMED')], EEC1: ['MANUAL', W, (s) => !sw(s, 'EEC1') || is(s, 'L:EMB120_EEC_FAULT_1') || is(s, 'L:EMB120_EEC_OFF_1')], EEC2: ['MANUAL', W, (s) => !sw(s, 'EEC2') || is(s, 'L:EMB120_EEC_FAULT_2') || is(s, 'L:EMB120_EEC_OFF_2')], IGN1: ['IGNITION', W, (s) => ign(s, 1)], IGN2: ['IGNITION', W, (s) => ign(s, 2)], RUD_G: ['INOP', Y, (s) => rudInop(s, 1)], RUD_B: ['INOP', Y, (s) => rudInop(s, 2)], RUD_OB: ['OVERBOOST', Y, (s) => s.get('L:EMB120_RUD_OVB', 'bool') > 0], FLP_ASY: ['ASYMMETRY', Y, (s) => Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - s.get('TRAILING EDGE FLAPS RIGHT ANGLE', 'degrees')) > 7], FLP_CTL: ['CONTROL|FAULT', Y, (s) => s.get('L:EMB120_FLP_CTL_FAULT', 'bool') > 0 || s.get('L:EMB120_FLP_OVR_ON', 'bool') > 0 || flapBit(s) > 0], FLP_DIS: ['DISAGREE-|MENT', Y, (s) => s.get('L:EMB120_FLP_DISAGREE', 'bool') > 0], BRK_LO: ['OUTBOARD', G, (s) => brk(s, 'LEFT', 'BRKT_O')], BRK_LI: ['INBOARD', G, (s) => brk(s, 'LEFT', 'BRKT_I')], BRK_RI: ['INBOARD', G, (s) => brk(s, 'RIGHT', 'BRKT_I')], BRK_RO: ['OUTBOARD', G, (s) => brk(s, 'RIGHT', 'BRKT_O')], PARK_LP: ['LOW|PRESS', Y, (s) => is(s, 'BRAKE PARKING POSITION') && hydSidePsi(s, 2) < 1300], ASK_O: ['INOP', Y, (s) => !sw(s, 'ASK_O') && is(s, 'GEAR HANDLE POSITION')], ASK_I: ['INOP', Y, (s) => !sw(s, 'ASK_I') && is(s, 'GEAR HANDLE POSITION')], ICE_INOP: ['INOP', Y, (s) => held(s, 'ICETEST', 3) || is(s, 'L:EMB120_ICE_DET_FAIL')] }, tag(hyd(1), (k) => `HY1_${k}`)), tag(hyd(2), (k) => `HY2_${k}`)), { LE0: boot('L STAB|OUTBD'), LE1: boot('L STAB|INBD'), LE2: boot('R STAB|INBD'), LE3: boot('R STAB|OUTBD'), LE4: ['NORMAL', G, (s) => (sw(s, 'LETMR') !== 1 && boots(s))], LE5: boot('VERTICAL|FIN'), LE6: boot('L WING|OUTBD'), LE7: boot('L WING|MIDDLE'), LE8: boot('L WING|INBD'), LE9: boot('R WING|INBD'), LE10: boot('R WING|MIDDLE'), LE11: boot('R WING|OUTBD'), PRP_L: ['LEFT|INOP', Y, (s) => is(s, 'L:EMB120_PROP1_DEICE_FAIL') || is(s, 'L:EMB120_PROP_ICE_OIL_1')], PRP_R: ['RIGHT|INOP', Y, (s) => is(s, 'L:EMB120_PROP2_DEICE_FAIL') || is(s, 'L:EMB120_PROP_ICE_OIL_2')], PRP_N: ['NORMAL', G, (s) => (sw(s, 'PRTMR') !== 1 && ENG.some((i) => is(s, `GENERAL ENG COMBUSTION:${i}`)))], INL_N1: ['NORMAL', G, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) >= 80)], INL_N2: ['NORMAL', G, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) >= 80)], INL_F1: ['INOP', Y, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) < 80 && is(s, 'GENERAL ENG COMBUSTION:1'))], INL_F2: ['INOP', Y, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) < 80 && is(s, 'GENERAL ENG COMBUSTION:2'))], MON: ['INOP', Y, (s) => held(s, 'MON', 4)], TAT: off('TAT'), PIT1: off('PIT1'), PIT2: off('PIT2'), PITX: off('PITX'), SLIP: off('SLIP'), AOA1: off('AOA1'), AOA2: off('AOA2'), WS_ON1: ['ON', G, (s) => sw(s, 'WSH1') > 0], WS_ON2: ['ON', G, (s) => sw(s, 'WSH2') > 0], WS_F1: ['INOP', Y, (s) => held(s, 'WSTL', 3) || s.get('L:EMB120_WSH_FAIL_1', 'bool') > 0], WS_F2: ['INOP', Y, (s) => held(s, 'WSTR', 3) || s.get('L:EMB120_WSH_FAIL_2', 'bool') > 0] }), tag(air$1(1), (k) => `${k}1`)), tag(air$1(2), (k) => `${k}2`)), { XBLD: ['OPEN', W, (s) => sw(s, 'XBLD') > 0] });
+    for (const id in DARK) {
+        const [t, c, lit] = TABLE[id], out = DARK[id];
+        TABLE[id] = [t, c, lit && ((s) => !cb(s, ...out) && lit(s))];
+    } // indication breaker out: dark
+    for (const id in TABLE)
+        if (/^(LE\d+|PRP_[LRN]|INL_[NF]\d|TAT|PIT.|SLIP|AOA\d|WS_(ON|F)\d)$/.test(id))
+            TABLE[id] = mon(TABLE[id]);
+    const RULES = TABLE; // complete: checked by tools/test-overhead.mjs
+    function ign(s, i) { const p = s.get(`TURB ENG IGNITION SWITCH EX1:${i}`, 'enum'); return !cb(s, `D${11 + i}`) && (p === 2 || (p === 1 && is(s, `GENERAL ENG STARTER:${i}`) && nh(s, i) < 50)); }
+
+    const sides = (f) => [...f(1, 'esquerdo', 'left'), ...f(2, 'direito', 'right')];
+    const grade = (v, ok, warn) => (v >= ok[0] && v <= ok[1] ? 'ok' : v >= warn[0] && v <= warn[1] ? 'warn' : 'bad');
+    /** What the tabs share: the variables and the pieces drawn from them. */
+    class Reader {
+        constructor(a) {
+            this.a = a;
+            this.t = this.a.t;
+            this.n = this.a.n;
+            this.w = this.a.w;
+            this.get = (x, unit = 'number') => this.a.sim.get(x, unit);
+            this.on = (x) => this.get(x, 'bool') > 0;
+            this.L = (x) => this.get('L:EMB120_' + x);
+            this.sw = (x) => this.L('SW_' + x);
+            this.volts = (i) => this.L('ELEC_V_' + i);
+            this.lit = (id) => { var _a, _b; return Boolean((_b = (_a = RULES[id])[2]) === null || _b === void 0 ? void 0 : _b.call(_a, this.a.sim)); };
+            this.yes = (v, pt, en) => this.t(...[pt[v ? 0 : 1], en[v ? 0 : 1]]);
+            this.open = (v) => this.yes(v, ['Aberta', 'Fechada'], ['Open', 'Closed']);
+            this.running = (v) => this.yes(v, ['Ligada', 'Desligada'], ['On', 'Off']);
+            this.bar = (name, v, max, unit, c, d = 0) => h('div.gauge', null, h('span.dim', null, name), h('div.track', null, h('div', { class: 'fill ' + c, style: `width:${Math.max(0, Math.min(100, (v / max) * 100)).toFixed(0)}%` })), h('span.mono', { class: c === 'ok' ? undefined : c === 'warn' ? 'warnt' : 'badt' }, `${this.n(v, d)} ${unit}`));
+            /** A box of a diagram: solid green when it works, dashed grey when it does not. */
+            this.node = (x, y, wd, name, state, sub) => [box(x, y, wd, 52, 'bus ' + (state === true ? 'green' : state === false ? 'grey' : state), { rx: 6 }), tx(x + wd / 2, y + (sub === undefined ? 32 : 22), name, '', 'middle', 17), ...(sub === undefined ? [] : [tx(x + wd / 2, y + 43, sub, 'dimt', 'middle', 16)])];
+            this.wire = (d, live) => p(d, live ? 's-ok' : 's-muted dash2');
+            this.onOff = (v) => this.yes(v, ['Ligado', 'Desligado'], ['On', 'Off']);
+            this.perGal = () => this.get('FUEL WEIGHT PER GALLON', 'pounds') || 6.7;
+            /** Pounds in the left and right wing. */
+            this.tanks = () => [1, 2].map((i) => this.get(`FUELSYSTEM TANK QUANTITY:${i}`, 'gallons') * this.perGal());
+            this.pic = (...kids) => svg('0 0 760 500', { class: 'elec' }, kids);
+        }
+    }
+    function engines(r) {
+        const { t, a } = r;
+        const one = (i) => {
+            const run = a.live.run[i - 1], idle = (c) => (run ? c : 'ok'), g = (x, u) => r.get(`${x}:${i}`, u), q = a.torque(i), t6 = g('TURB ENG ITT', 'celsius'), nh = g('TURB ENG N1', 'percent'), np = g('PROP RPM', 'rpm') / 13, op = g('GENERAL ENG OIL PRESSURE', 'psi'), ot = g('GENERAL ENG OIL TEMPERATURE', 'celsius');
+            return cardC('half' + (i === 2 ? ' l' : ''), i === 1 ? t('Motor esquerdo', 'Left engine') : t('Motor direito', 'Right engine'), h('span', { class: run ? 'okt' : 'dim' }, run ? t('funcionando', 'running') : t('parado', 'stopped')), r.bar('Torque', q, 120, '%', grade(q, [-9, 100], [100, 110])), r.bar('T6', t6, 1000, '\u00b0C', idle(grade(t6, [-99, 800], [800, 816]))), r.bar('NH', nh, 110, '%', grade(nh, [0, 100], [100, 100])), r.bar('Np', np, 110, '%', grade(np, [0, 100.5], [100, 101])), r.bar(t('\u00d3leo, pr.', 'Oil pr.'), op, 100, 'psi', idle(grade(op, [55, 65], [40, 70]))), r.bar(t('\u00d3leo, temp.', 'Oil temp.'), ot, 140, '\u00b0C', idle(grade(ot, [45, 100], [-40, 115]))), h('div.gap', null), row(t('Consumo', 'Fuel flow'), `${a.w(g('TURB ENG FUEL FLOW PPH', 'pounds per hour'))}/h`), row('EEC', r.lit(i === 1 ? 'EEC1' : 'EEC2') ? t('Manual', 'Manual') : t('Autom\u00e1tico', 'Automatic')), row(t('Igni\u00e7\u00e3o', 'Ignition'), r.running(r.lit(i === 1 ? 'IGN1' : 'IGN2'))), row(t('Embandeiramento autom\u00e1tico', 'Autofeather'), r.lit('AFTHR') ? t('Armado', 'Armed') : t('Desarmado', 'Not armed')));
         };
-        const gen = [1, 2].map((i) => on(`GENERAL ENG MASTER ALTERNATOR:${i}`) && s.get(`L:EMB120_GEN${i}_LINE`, 'number') > 0 && V(i + 1) > 25), aux = [1, 2].map((i) => sw(`AUXG${i}`) > 0 && V(5) > 18 && s.get(`PROP RPM:${i}`, 'rpm') > 600), emg = on('L:EMB120_ELEC_EMERG'), apu = on('APU GENERATOR SWITCH:1') && s.get('APU PCT RPM', 'percent') > 90, ext = on('EXTERNAL POWER ON:1'), bat = on('ELECTRICAL MASTER BATTERY:1');
-        const B = (x, y, wd, name, live, v, warn = false) => [box(x, y, wd, 44, 'bus ' + (warn ? 'amber' : live ? 'green' : 'grey'), { rx: 6 }), tx(x + wd / 2, y + (v === undefined ? 28 : 19), name, '', 'middle', 16), v === undefined ? null : tx(x + wd / 2, y + 37, live ? `${n(v, 1)} V` : '0 V', 'dimt', 'middle', 15)].filter(Boolean);
-        const W = (d, live) => p(d, live ? 's-ok' : 's-muted dash2'), run = a.live.run.some(Boolean), fuel = [1, 2].map((i) => s.get(`FUELSYSTEM TANK QUANTITY:${i}`, 'gallons') * (s.get('FUEL WEIGHT PER GALLON', 'pounds') || 6.7));
-        const hyd = [s.get('L:EMB120_HYD_GRN_PSI', 'number'), s.get('L:EMB120_HYD_BLU_PSI', 'number')], hc = (v) => (run ? grade(v, [2700, 3100], [1000, 3800]) : 'ok');
-        const u = a.set.unit === 'kg' ? 2.204623 : 1, tank = (i, name) => bar(name, fuel[i] / u, 2955 / u, a.set.unit, fuel[i] < 220 ? 'warn' : 'ok');
-        return h('div.page', null, title(t('Sistemas ao vivo', 'Live systems'), h('span.dim', null, t('S\u00f3 mostra, n\u00e3o comanda', 'Shows only, commands nothing'))), h('div.cols.grow', null, cardC('w400', t('Motor esquerdo', 'Left engine'), a.live.run[0] ? null : h('span.dim', null, t('parado', 'stopped')), engine(1), h('div.head.next', null, h('h2', null, t('Motor direito', 'Right engine')), a.live.run[1] ? h('span', null) : h('span.dim', null, t('parado', 'stopped'))), engine(2)), h('div.stack.grow.l16', null, cardC('grow', t('El\u00e9trico', 'Electrics'), emg ? h('span.tag.warn', null, t('Modo de emerg\u00eancia', 'Emergency mode')) : null, svg('0 0 700 400', { class: 'elec' }, W('M85 54V120', gen[0]), W('M615 54V120', gen[1]), W('M225 54V120', aux[0]), W('M475 54V92H262V120', aux[1]), W('M85 164V212H280', V(2) > 18 && sw('TIE1') > 0 && !emg), W('M615 164V212H420', V(3) > 18 && sw('TIE2') > 0 && !emg), W('M350 164V190', ext || apu), W('M350 234V280', bat && !emg), W('M190 142H172V302H150', V(5) > 18), W('M615 164V280', V(3) > 18 && !emg), W('M420 302H550', emg), B(10, 10, 150, 'GEN 1', gen[0]), B(175, 10, 100, 'AUX 1', aux[0]), B(425, 10, 100, 'AUX 2', aux[1]), B(540, 10, 150, 'GEN 2', gen[1]), B(10, 120, 150, 'DC 1', V(2) > 18, V(2)), B(190, 120, 100, t('Auxiliar', 'Auxiliary'), V(5) > 18), B(300, 120, 100, ext ? t('Externa', 'External') : 'APU', ext || apu), B(540, 120, 150, 'DC 2', V(3) > 18, V(3)), B(280, 190, 140, 'Central', V(1) > 18, V(1)), B(10, 280, 150, 'DC 3', V(4) > 18, V(4)), B(280, 280, 140, t('Bateria', 'Battery'), bat, s.get('ELECTRICAL BATTERY VOLTAGE:1', 'volts')), B(540, 280, 150, t('Emerg\u00eancia 1, 2', 'Emergency 1, 2'), V(6) > 18, V(6), emg), tx(10, 368, t('Verde: com energia. Cinza: fora. \u00c2mbar: em emerg\u00eancia.', 'Green: powered. Grey: off. Amber: in emergency.'), 'dimt', 'start', 16))), cardC('', null, null, h('div.cols', null, h('div.half', null, tank(0, t('Tanque esq.', 'Left tank')), tank(1, t('Tanque dir.', 'Right tank'))), h('div.half.l', null, bar(t('Hidr. verde', 'Green hyd.'), hyd[0], 4000, 'psi', hc(hyd[0])), bar(t('Hidr. azul', 'Blue hyd.'), hyd[1], 4000, 'psi', hc(hyd[1]))))))), Math.abs(fuel[0] - fuel[1]) > lbOf(200) ? h('p.warnt', null, t(`Tanques desiguais: ${w(Math.abs(fuel[0] - fuel[1]))} de diferen\u00e7a.`, `Tanks uneven: ${w(Math.abs(fuel[0] - fuel[1]))} apart.`)) : null);
+        return [h('div.cols.grow', null, one(1), one(2))];
+    }
+    function electrics(r) {
+        const { t, n, volts: V, sw } = r, emg = r.L('ELEC_EMERG') > 0, ext = r.on('EXTERNAL POWER ON:1'), apu = !r.lit('APU_GEN') && r.L('APU_MASTER') > 0, bat = r.on('ELECTRICAL MASTER BATTERY:1'), gen = [!r.lit('GEN1'), !r.lit('GEN2')], aux = [!r.lit('AUXG1'), !r.lit('AUXG2')];
+        const bus = (x, y, wd, name, i, warn = false) => r.node(x, y, wd, name, warn ? 'amber' : V(i) > 18, V(i) > 18 ? `${n(V(i), 1)} V` : '0 V');
+        return [cardC('grow', t('Quem alimenta quem', 'What feeds what'), emg ? h('span.tag.warn', null, t('Modo de emerg\u00eancia', 'Emergency mode')) : null, r.pic(r.wire('M85 62V150', gen[0]), r.wire('M675 62V150', gen[1]), r.wire('M235 62V150', aux[0]), r.wire('M525 62V106H275V150', aux[1]), r.wire('M85 202V276H300', V(2) > 18 && sw('TIE1') > 0 && !emg), r.wire('M675 202V276H460', V(3) > 18 && sw('TIE2') > 0 && !emg), r.wire('M380 202V250', ext || apu), r.wire('M380 302V370', bat && !emg), r.wire('M200 176H184V396H160', V(5) > 18), r.wire('M675 202V370', V(3) > 18 && !emg), r.wire('M450 396H600', emg), r.node(10, 10, 150, 'GEN 1', gen[0]), r.node(180, 10, 110, 'AUX 1', aux[0]), r.node(470, 10, 110, 'AUX 2', aux[1]), r.node(600, 10, 150, 'GEN 2', gen[1]), bus(10, 150, 150, 'DC 1', 2), r.node(200, 150, 110, t('Auxiliar', 'Auxiliary'), V(5) > 18), r.node(325, 150, 110, ext ? t('Externa', 'External') : 'APU', ext || apu), bus(600, 150, 150, 'DC 2', 3), bus(300, 250, 160, 'Central', 1), bus(10, 370, 150, 'DC 3', 4), r.node(310, 370, 140, t('Bateria', 'Battery'), bat, `${n(r.get('ELECTRICAL BATTERY VOLTAGE:1', 'volts'), 1)} V`), bus(600, 370, 150, t('Emerg\u00eancia 1, 2', 'Emergency 1, 2'), 6, emg), tx(10, 476, t('Verde: com energia. Cinza: fora. \u00c2mbar: em emerg\u00eancia.', 'Green: powered. Grey: off. Amber: in emergency.'), 'dimt', 'start', 16)))];
+    }
+    function electricFigures(r) {
+        const { t, n, volts: V } = r, amps = (i) => (r.lit(i === 1 ? 'GEN1' : 'GEN2') ? t('Fora', 'Off line') : `${n(r.get(`ELECTRICAL GENALT BUS VOLTAGE:${i}`, 'volts'), 1)} V, ${n(r.get(`ELECTRICAL GENALT BUS AMPS:${i}`, 'amperes'))} A`);
+        return [row(t('Gerador 1', 'Generator 1'), amps(1)), row(t('Gerador 2', 'Generator 2'), amps(2)), row(t('Corrente da bateria', 'Battery current'), `${n(Math.abs(r.get('ELECTRICAL BATTERY LOAD:1', 'amperes')))} A`), row(t('Temperatura da bateria', 'Battery temperature'), `${n(r.L('BATT_TEMP'))} \u00b0C`), row(t('Corrente alternada', 'AC buses'), V(10) > 18 ? t('Todas', 'All') : V(11) > 18 ? t('S\u00f3 emerg\u00eancia', 'Emergency only') : t('Sem energia', 'No power'))];
+    }
+    function apu(r) {
+        const { t, n } = r, rpm = r.get('APU PCT RPM', 'percent'), egt = r.L('APU_EGT'), master = r.L('APU_MASTER') > 0, ready = r.L('APU_READY') > 0;
+        return [cardC('grow', 'APU', h('span', { class: ready ? 'okt' : 'dim' }, ready ? t('Pronta para carga', 'Ready for load') : master ? t('Partindo ou parando', 'Starting or stopping') : t('Desligada', 'Off')), r.bar(t('Rota\u00e7\u00e3o', 'Speed'), rpm, 120, '%', rpm < 1 ? 'ok' : grade(rpm, [0, 104], [104, 110])), r.bar('EGT', egt, 900, '\u00b0C', grade(egt, [-99, 680], [680, 732])), h('div.gap', null), row(t('Chave geral', 'Master switch'), r.running(master)), row(t('Gerador', 'Generator'), master && !r.lit('APU_GEN') ? t('Na barra Central', 'On the Central bus') : t('Fora', 'Off line')), row(t('Sangria', 'Bleed'), r.open(master && !r.lit('APU_BLD'))), row(t('V\u00e1lvula de combust\u00edvel', 'Fuel valve'), r.open(master && r.sw('APUSOV') === 0)), row(t('Detec\u00e7\u00e3o de fogo', 'Fire detection'), r.lit('APU_DET') ? t('Inoperante', 'Inoperative') : t('Funcionando', 'Working')), row(t('Garrafa do extintor', 'Extinguisher bottle'), r.lit('APU_BTL') ? t('Usada', 'Used') : t('Cheia', 'Full')), h('span.grow', null), small(t(`Aceita carga ${n(4)} s depois de passar de 95 %. No solo, desliga sozinha com fogo, \u00f3leo baixo ou EGT acima de 732 \u00b0C.`, `Takes load ${n(4)} s after 95 %. On the ground it shuts itself down for fire, low oil or an EGT over 732 \u00b0C.`)))];
+    }
+    function fuel(r) {
+        const { t, n, w, a } = r, per = r.perGal(), q = r.tanks(), psi = [r.L('FUEL_PSI_1'), r.L('FUEL_PSI_2')], x = r.lit('XFEED');
+        const tank = (i, x0) => { const f = Math.min(1, q[i] / (441 * per)); return [box(x0, 330, 250, 100, 'bus ' + (q[i] < 220 ? 'amber' : 'green'), { rx: 8 }), box(x0 + 4, 334 + 92 * (1 - f), 242, 92 * f, 'f-accent half'), tx(x0 + 125, 388, w(q[i]), 'bold', 'middle', 24), tx(x0 + 125, 458, i ? t('Tanque direito', 'Right tank') : t('Tanque esquerdo', 'Left tank'), 'dimt', 'middle', 17)]; };
+        const pumps = [['PMP_LF', 10, t('Bomba diant.', 'Front pump')], ['PMP_LR', 145, t('Bomba tras.', 'Rear pump')], ['PMP_RR', 500, t('Bomba tras.', 'Rear pump')], ['PMP_RF', 635, t('Bomba diant.', 'Front pump')]];
+        return [cardC('grow', t('Do tanque ao motor', 'From tank to engine'), null, r.pic([0, 1].map((i) => { const c = i ? 625 : 135; return [r.wire(`M${c} 330V62`, psi[i] >= 9), r.node(c - 85, 10, 170, i ? t('Motor direito', 'Right engine') : t('Motor esquerdo', 'Left engine'), a.live.run[i], `${n(psi[i])} psi`)]; }), r.wire('M135 130H625', x), r.node(310, 104, 140, t('Alim. cruzada', 'Crossfeed'), x, r.open(x)), pumps.map(([id, px, name]) => r.node(px, 220, 116, name, r.lit(id), r.running(r.lit(id)))), tank(0, 10), tank(1, 500)))];
+    }
+    function fuelFigures(r) {
+        const { t, w, a } = r, q = r.tanks(), flow = a.flow(), hrs = flow > 50 ? (q[0] + q[1]) / flow : NaN, diff = Math.abs(q[0] - q[1]);
+        return [row(t('Total', 'Total'), w(q[0] + q[1])), row(t('Consumo', 'Fuel flow'), `${w(flow)}/h`), row(t('Autonomia assim', 'Endurance as now'), isFinite(hrs) ? a.hm(hrs * 3600) : '---'), row(t('Entre os tanques', 'Tank difference'), h('span', { class: diff > lbOf(200) ? 'warnt' : undefined }, w(diff)))];
+    }
+    function hydraulics(r) {
+        const { t, n, a } = r, run = a.live.run.some(Boolean);
+        const one = (i) => {
+            var _a;
+            const g = i === 1, psi = r.L(g ? 'HYD_GRN_PSI' : 'HYD_BLU_PSI'), main = r.L(g ? 'HYD_GRN_MAIN' : 'HYD_BLU_MAIN') > 0, el = r.L(g ? 'HYD_GRN_ELEC' : 'HYD_BLU_ELEC') > 0, res = r.get(`HYDRAULIC RESERVOIR PERCENT:${i}`, 'percent'), known = res > 0 || r.L('HYD_RES_SIM') > 0, mode = (_a = [t('Desligada', 'Off'), t('Autom\u00e1tica', 'Automatic'), t('Ligada', 'On')][r.sw(`HYD${i}`)]) !== null && _a !== void 0 ? _a : '---', live = psi > 1500;
+            return cardC('half' + (g ? '' : ' l'), g ? t('Sistema verde', 'Green system') : t('Sistema azul', 'Blue system'), h('span', { class: live ? 'okt' : run ? 'warnt' : 'dim' }, live ? t('com press\u00e3o', 'pressurised') : t('sem press\u00e3o', 'no pressure')), r.bar(t('Press\u00e3o', 'Pressure'), psi, 4000, 'psi', run ? grade(psi, [2700, 3100], [1000, 3800]) : 'ok'), known ? r.bar(t('Reservat\u00f3rio', 'Reservoir'), res, 100, '%', res < 18.6 ? 'warn' : 'ok') : null, svg('0 0 360 210', { class: 'elec' }, r.wire('M90 62V120H180V150', main), r.wire('M270 62V120H180V150', el), r.node(10, 10, 160, t('Bomba do motor', 'Engine pump'), main, r.running(main)), r.node(190, 10, 160, t('Bomba el\u00e9trica', 'Electric pump'), el, r.running(el)), r.node(100, 150, 160, t('Linha', 'Line'), live, `${n(psi)} psi`)), row(t('Chave da bomba el\u00e9trica', 'Electric pump switch'), mode), row(t('Leme', 'Rudder'), r.lit(g ? 'RUD_G' : 'RUD_B') ? t('Sem for\u00e7a', 'No power') : t('Com for\u00e7a', 'Powered')), row('Flap', g ? t('Externo e nacele', 'Outboard and nacelle') : t('Interno e nacele', 'Inboard and nacelle')), row(g ? t('Porta da frente', 'Forward door') : t('Freio de estacionamento', 'Parking brake'), live ? t('Com for\u00e7a', 'Powered') : t('Sem for\u00e7a', 'No power')));
+        };
+        return [h('div.cols.grow', null, one(1), one(2)), small(t('Em autom\u00e1tico, a bomba el\u00e9trica entra quando a press\u00e3o cai abaixo de 1.500 psi.', 'In automatic, the electric pump starts when the pressure falls below 1,500 psi.'))];
+    }
+    function air(r) {
+        const { t, n } = r, bl = [!r.lit('BCL1'), !r.lit('BCL2')], feed = [bl[0] && r.a.live.run[0], bl[1] && r.a.live.run[1]], x = r.lit('XBLD'), ab = r.L('APU_READY') > 0 && !r.lit('APU_BLD'), left = feed[0] || ab || (x && feed[1]), right = feed[1] || (x && (feed[0] || ab)), pack = [1, 2].map((i) => r.sw(`PACK${i}`) > 0 && !r.lit(i === 1 ? 'PACK1' : 'PACK2')), alt = r.L('CAB_ALT');
+        return [cardC('grow', t('Do motor \u00e0 cabine', 'From engine to cabin'), null, r.pic([0, 1].map((i) => { const c = i ? 625 : 135; return [r.wire(`M${c} 62V110`, feed[i]), r.wire(`M${c} 162V270`, i ? right : left), r.wire(`M${c} 322V400H${i ? 470 : 290}`, pack[i]), r.node(c - 85, 10, 170, i ? t('Motor direito', 'Right engine') : t('Motor esquerdo', 'Left engine'), r.a.live.run[i]), r.node(c - 85, 110, 170, t('Sangria', 'Bleed'), bl[i], r.open(bl[i])), r.node(c - 85, 270, 170, i ? t('Ar-condicionado 2', 'Pack 2') : t('Ar-condicionado 1', 'Pack 1'), pack[i], r.yes(pack[i], ['Ligado', 'Parado'], ['On', 'Stopped']))]; }), r.wire('M135 216H625', x && (left || right)), r.node(300, 190, 160, t('Liga\u00e7\u00e3o cruzada', 'Crossbleed'), x, r.open(x)), r.wire('M380 62V86H240V216H135', ab), r.node(310, 10, 140, 'APU', ab, r.open(ab)), r.node(290, 374, 180, t('Cabine', 'Cabin'), pack[0] || pack[1], `${n(Math.round(alt / 10) * 10)} ft`)))];
+    }
+    function airFigures(r) {
+        var _a;
+        const { t, n } = r, diff = r.get('PRESSURIZATION PRESSURE DIFFERENTIAL', 'psi'), alt = r.L('CAB_ALT'), mode = (_a = [t('Autom\u00e1tico', 'Automatic'), t('Manual', 'Manual'), t('Aliviando', 'Dump')][r.sw('PRSYS')]) !== null && _a !== void 0 ? _a : '---';
+        return [row(t('Altitude da cabine', 'Cabin altitude'), h('span', { class: alt > 10000 ? 'badt' : undefined }, `${n(Math.round(alt / 10) * 10)} ft`)), row(t('Subida da cabine', 'Cabin rate'), `${n(Math.round(r.get('PRESSURIZATION CABIN ALTITUDE RATE', 'feet per minute') / 10) * 10)} ft/min`), row(t('Diferen\u00e7a de press\u00e3o', 'Pressure difference'), h('span', { class: diff > 7.2 ? 'warnt' : undefined }, `${n(diff, 1)} / ${n(7, 1)} psi`)), row(t('Controle', 'Control'), mode)];
+    }
+    function ice$1(r) {
+        const { t, n } = r, on = r.sw('LETMR') !== 1, stage = r.L('BOOT_STAGE'), full = r.lit('LE4'), prop = r.sw('PRTMR') !== 1, step = r.L('PROP_ICE_STEP'), pct = r.get('STRUCTURAL ICE PCT', 'percent'), tat = r.get('TOTAL AIR TEMPERATURE', 'celsius'), probes = ['PIT1', 'PIT2', 'PITX', 'SLIP', 'AOA1', 'AOA2', 'TAT'].filter((k) => r.sw(k) > 0).length;
+        // leading edges in the order they inflate: outer wings, middle wings, inner wings with the inner tailplane, outer tailplane with the fin
+        const BOOT = [[1, 'M22 312L80 303M438 312L380 303'], [2, 'M88 301L140 293M372 301L320 293'], [3, 'M148 292L205 283M312 292L255 283M224 524L198 531M236 524L262 531'], [4, 'M192 532L160 540M268 532L300 540M230 500V518']], both = r.sw('WSH1') + r.sw('WSH2');
+        const seen = (v, off) => (v ? t('Ligado', 'On') : off), no = t('Desligado', 'Off'), inl = (i) => (r.sw(`INL${i}`) <= 0 ? no : r.lit(i === 1 ? 'INL_N1' : 'INL_N2') ? t('Normal', 'Normal') : t('Sem ar bastante', 'Not enough air'));
+        return [h('div.cols.grow', null, cardC('grow', t('Onde est\u00e1 degelando agora', 'What is deicing now'), null, svg('10 80 440 490', { class: 'elec' }, h('path', { class: 'plane', d: 'M208 282L22 312V336L208 350ZM252 282L438 312V336L252 350ZM118 236q14 -26 28 0V372q-14 26 -28 0ZM314 236q14 -26 28 0V372q-14 26 -28 0ZM230 522L302 540V562L230 556L158 562V540Z' }), h('path', { class: 'plane', d: 'M230 90C246 90 254 128 254 160V430C254 480 240 530 234 556H226C220 530 206 480 206 430V160C206 128 214 90 230 90Z' }), BOOT.map(([k, d]) => p(d, stage === k ? 's-mag thick' : on && full ? 's-ok thick' : 's-muted thick')), p('M88 232H176', prop && (step === 1 || step === 3) ? 's-mag thick' : prop ? 's-ok thick' : 's-muted thick'), p('M284 232H372', prop && (step === 2 || step === 4) ? 's-mag thick' : prop ? 's-ok thick' : 's-muted thick'), p('M215 140Q230 122 245 140', both > 0 ? 's-ok thick' : 's-muted thick'))), cardC('w330', t('Chaves', 'Switches'), null, row(t('Botas das asas', 'Wing boots'), on ? (r.sw('LEHVY') > 0 ? t('Gelo forte', 'Heavy') : t('Gelo leve', 'Light')) : no), row(t('H\u00e9lices', 'Propellers'), prop ? (r.sw('PRCOLD') > 0 ? t('Frio', 'Cold') : t('Normal', 'Normal')) : no), row(t('Entrada motor esq.', 'Left inlet'), inl(1)), row(t('Entrada motor dir.', 'Right inlet'), inl(2)), row(t('Para-brisas', 'Windshields'), both > 1 ? t('Os dois', 'Both') : seen(both > 0, no)), row(t('Sondas aquecidas', 'Heated probes'), t(`${probes} de 7`, `${probes} of 7`)), row(t('Detector', 'Detector'), r.L('ICE_COND') > 0 ? t('Gelo', 'Ice') : t('Sem gelo', 'No ice')), row(t('Gelo na estrutura', 'Ice on the airframe'), `${n(pct)} %`), row(t('Temperatura total', 'Total temperature'), `${n(tat)} \u00b0C`))),
+            small(t('Verde: ligado. Rosa: inflando ou aquecendo agora. Cinza: desligado.', 'Green: on. Pink: inflating or heating now. Grey: off.'))];
+    }
+    function gear(r) {
+        const { t, n } = r, leg = (k) => r.get(`GEAR ${k} POSITION`, 'percent'), say = (v) => (v > 99 ? t('Embaixo', 'Down') : v < 1 ? t('Recolhido', 'Up') : t('Em movimento', 'Moving')), st = (v) => (v > 99 ? 'green' : v < 1 ? 'grey' : 'amber'), down = r.on('GEAR HANDLE POSITION'), L = leg('LEFT'), C = leg('CENTER'), R = leg('RIGHT');
+        const brake = (k) => r.get(`BRAKE ${k} POSITION`, 'percent'), park = r.on('BRAKE PARKING POSITION'), skid = (k) => r.onOff(r.sw(k) > 0);
+        return [cardC('grow', t('Trem de pouso', 'Landing gear'), h('span.dim', null, t(`Alavanca ${down ? 'embaixo' : 'em cima'}`, `Lever ${down ? 'down' : 'up'}`)), svg('0 0 760 300', { class: 'elec' }, r.wire('M380 72V150H150V200', L > 99), r.wire('M380 72V150H610V200', R > 99), r.node(290, 20, 180, t('Nariz', 'Nose'), st(C), say(C)), r.node(60, 200, 180, t('Esquerdo', 'Left'), st(L), say(L)), r.node(520, 200, 180, t('Direito', 'Right'), st(R), say(R)))),
+            h('div.cols', null, cardC('half', t('Freios', 'Brakes'), null, r.bar(t('Esquerdo', 'Left'), brake('LEFT'), 100, '%', 'ok'), r.bar(t('Direito', 'Right'), brake('RIGHT'), 100, '%', 'ok'), row(t('Estacionamento', 'Parking'), park ? t('Puxado', 'Set') : t('Solto', 'Off'))), cardC('half l', t('Limites e antiderrapante', 'Limits and anti-skid'), null, row(t('Antiderrapante externo', 'Outboard anti-skid'), skid('ASK_O')), row(t('Antiderrapante interno', 'Inboard anti-skid'), skid('ASK_I')), row(t('M\u00e1xima com trem', 'Highest speed, gear'), `${n(200)} kt`)))];
+    }
+    function controls(r) {
+        var _a;
+        const { t, n } = r, now = [r.L('FLP_O'), r.L('FLP_N'), r.L('FLP_I')], idx = r.get('FLAPS HANDLE INDEX'), want = (_a = [0, 15, 25, 45][Math.round(idx)]) !== null && _a !== void 0 ? _a : 0, vfe = { 15: 200, 25: 150, 45: 135 }, trim = (k) => r.get(`${k} TRIM PCT`, 'percent');
+        const flap = (name, v) => r.bar(name, v, 45, '\u00b0', Math.abs(v - want) > 1 ? 'warn' : 'ok'), tr = (name, v, neg, pos) => h('div.gauge', null, h('span.dim', null, name), h('div.track', null, h('div.mid', { style: `left:${(50 + Math.max(-48, Math.min(48, v / 2))).toFixed(0)}%` })), h('span.mono', null, Math.abs(v) < 0.5 ? '0 %' : `${n(Math.abs(v))} % ${v < 0 ? neg : pos}`));
+        return [cardC('', 'Flap', h('span.dim', null, t(`Alavanca em ${want}\u00b0`, `Lever at ${want}\u00b0`) + (vfe[want] ? t(`, at\u00e9 ${vfe[want]} kt`, `, ${vfe[want]} kt at most`) : '')), flap(t('Externo', 'Outboard'), now[0]), flap(t('Nacele', 'Nacelle'), now[1]), flap(t('Interno', 'Inboard'), now[2])),
+            cardC('', t('Compensadores', 'Trims'), null, tr(t('Profundor', 'Elevator'), trim('ELEVATOR'), t('picar', 'down'), t('cabrar', 'up')), tr(t('Aileron', 'Aileron'), trim('AILERON'), t('esq.', 'left'), t('dir.', 'right')), tr(t('Leme', 'Rudder'), trim('RUDDER'), t('esq.', 'left'), t('dir.', 'right'))),
+            cardC('grow', t('Estado', 'State'), null, h('div.cols', null, h('div.half', null, row(t('Trava de rajada', 'Gust lock'), h('span', { class: r.L('GUST_LOCK') > 0 ? 'warnt' : undefined }, r.L('GUST_LOCK') > 0 ? t('Travada', 'Locked') : t('Solta', 'Free'))), row(t('Piloto autom\u00e1tico', 'Autopilot'), r.onOff(r.on('AUTOPILOT MASTER'))), row('Yaw damper', r.onOff(r.on('AUTOPILOT YAW DAMPER')))), h('div.half.l', null, row(t('Aviso de estol', 'Stall warning'), [1, 2].every((i) => r.sw(`STLS${i}`) <= 0) ? t('Os dois ligados', 'Both on') : t('Desligado', 'Off')), row(t('Ailerons', 'Ailerons'), r.L('AIL_DISC') > 0 ? t('Separados', 'Disconnected') : t('Juntos', 'Joined')), row(t('Profundores', 'Elevators'), r.L('ELEV_DISC') > 0 ? t('Separados', 'Disconnected') : t('Juntos', 'Joined')))))];
+    }
+    const TABS = [
+        { id: 'eng', pt: 'Motores', en: 'Engines', table: 'eng', draw: engines, watch: sides((i, pt, en) => [[`EEC${i}`, `EEC ${pt} em manual`, `${en} EEC in manual`]]) },
+        { id: 'elec', pt: 'El\u00e9trico', en: 'Electrics', table: 'bus', draw: electrics, side: electricFigures, watch: [['GEN1', 'Gerador 1 fora', 'Generator 1 off'], ['GEN2', 'Gerador 2 fora', 'Generator 2 off'], ['AUXG1', 'Gerador auxiliar 1 fora', 'Aux generator 1 off'], ['AUXG2', 'Gerador auxiliar 2 fora', 'Aux generator 2 off'], ['BATT', 'Bateria fora', 'Battery off'], ['CBUS', 'Barra Central sem energia', 'Central bus dead'], ['BUS1', 'Barra DC 1 sem energia', 'DC bus 1 dead'], ['BUS2', 'Barra DC 2 sem energia', 'DC bus 2 dead'], ['EMBUS', 'Emerg\u00eancia sem energia', 'Emergency bus dead'], ['XFER', 'Emerg\u00eancia s\u00f3 na bateria', 'Emergency on battery only'], ['INV1', 'Inversor 1 parado', 'Inverter 1 off'], ['INV2', 'Inversor 2 parado', 'Inverter 2 off']] },
+        { id: 'apu', pt: 'APU', en: 'APU', table: 'sta', draw: apu, watch: [['APU_FIRE', 'Fogo na APU', 'APU fire'], ['APU_DUCT', 'Vazamento de ar quente', 'Hot air leak'], ['APU_OIL', '\u00d3leo com press\u00e3o baixa', 'Low oil pressure'], ['APU_FUEL', 'Combust\u00edvel com press\u00e3o baixa', 'Low fuel pressure'], ['APU_GEN', 'Gerador fora', 'Generator off'], ['APU_DET', 'Detector de fogo parado', 'Fire detector off'], ['APU_BTL', 'Extintor usado', 'Bottle used']] },
+        { id: 'fuel', pt: 'Combust\u00edvel', en: 'Fuel', table: 'stk', draw: fuel, side: fuelFigures, watch: sides((i, pt, en) => [[`FPRS${i}`, `Press\u00e3o baixa, motor ${pt}`, `Low pressure, ${en} engine`], [`FILT${i}`, `Filtro sujo, motor ${pt}`, `Filter blocked, ${en} engine`], [`FTMP${i}`, `Combust\u00edvel frio, ${pt}`, `Cold fuel, ${en}`]]) },
+        { id: 'hyd', pt: 'Hidr\u00e1ulico', en: 'Hydraulics', table: 'eng', draw: hydraulics, watch: [[1, 'verde', 'green'], [2, 'azul', 'blue']].reduce((o, [i, pt, en]) => [...o, [`HY${i}_MP`, `Bomba do motor, ${pt}`, `Engine pump, ${en}`], [`HY${i}_LP`, `Reservat\u00f3rio sem ar, ${pt}`, `No reservoir air, ${en}`], [`HY${i}_LL`, `N\u00edvel baixo, ${pt}`, `Low level, ${en}`], [`HY${i}_OH`, `Fluido quente, ${pt}`, `Hot fluid, ${en}`], [`HY${i}_FL`, `Filtro sujo, ${pt}`, `Filter blocked, ${en}`]], []) },
+        { id: 'air', pt: 'Ar e cabine', en: 'Air, cabin', table: 'prs', draw: air, side: airFigures, watch: sides((i, pt, en) => [[`DLK${i}`, `Vazamento de ar, ${pt}`, `Air leak, ${en}`], [`BOH${i}`, `Sangria quente, ${pt}`, `Bleed too hot, ${en}`], [`PACK${i}`, `Ar-condicionado ${i} parado`, `Pack ${i} failed`], [`DOH${i}`, `Duto quente, ${pt}`, `Duct too hot, ${en}`]]) },
+        { id: 'ice', pt: 'Gelo', en: 'Ice', table: 'ice', draw: ice$1, watch: [['ICE_INOP', 'Detector de gelo parado', 'Ice detector off'], ['PRP_L', 'H\u00e9lice esquerda sem degelo', 'Left propeller not deicing'], ['PRP_R', 'H\u00e9lice direita sem degelo', 'Right propeller not deicing'], ['LE6', 'Botas sem ar bastante', 'Boots short of air'], ['INL_F1', 'Entrada esquerda sem ar', 'Left inlet short of air'], ['INL_F2', 'Entrada direita sem ar', 'Right inlet short of air'], ['WS_F1', 'Para-brisa esquerdo parado', 'Left windshield failed'], ['WS_F2', 'Para-brisa direito parado', 'Right windshield failed'], ['PIT1', 'Pitot 1 sem aquecimento', 'Pitot 1 not heated'], ['PIT2', 'Pitot 2 sem aquecimento', 'Pitot 2 not heated']] },
+        { id: 'gear', pt: 'Trem', en: 'Gear', table: 'sta', draw: gear, watch: [['ASK_O', 'Antiderrapante externo desligado', 'Outboard anti-skid off'], ['ASK_I', 'Antiderrapante interno desligado', 'Inboard anti-skid off'], ['PARK_LP', 'Freio de estacionamento sem press\u00e3o', 'Parking brake without pressure'], ['DR_FWD', 'Porta da frente aberta', 'Forward door open'], ['DR_CRG', 'Bagageiro aberto', 'Hold open']] },
+        { id: 'ctl', pt: 'Comandos', en: 'Controls', table: 'spd', draw: controls, watch: [['RUD_G', 'Leme, verde sem for\u00e7a', 'Rudder, green off'], ['RUD_B', 'Leme, azul sem for\u00e7a', 'Rudder, blue off'], ['RUD_OB', 'Leme com for\u00e7a demais', 'Rudder overboost'], ['FLP_ASY', 'Flap assim\u00e9trico', 'Flap asymmetry'], ['FLP_CTL', 'Falha no controle do flap', 'Flap control fault'], ['FLP_DIS', 'Flap fora do pedido', 'Flap disagreement']] },
+    ];
+    TABS.map((q) => q.id);
+    const RED = RULES.APU_FIRE[1];
+    /** The aircraft's systems as they are, one to a tab, with the lights of the overhead that belong to each. */
+    function sys(a) {
+        var _a;
+        const { t } = a, r = new Reader(a), cur = (_a = TABS.find((q) => q.id === a.sysTab)) !== null && _a !== void 0 ? _a : TABS[0], lit = (q) => q.watch.filter(([id]) => r.lit(id)), busy = a.live.run.some(Boolean) || !a.live.ground;
+        const mine = lit(cur), most = cur.side ? 5 : 11, quiet = !a.live.run.some(Boolean) && a.live.ground;
+        return h('div.page', null, title(t('Sistemas', 'Systems'), cur.table ? btn(t('Abrir a tabela', 'Open the table'), () => { a.table = cur.table; a.go('tables'); }) : null), h('div.seg.tabs', null, TABS.map((q) => { const w = q.id === cur.id ? [] : lit(q), red = w.some(([id]) => RULES[id][1] === RED); return btn([red || (busy && w.length) ? h('i.dot', { class: red ? 'bad' : 'warn' }) : null, h('span', null, t(q.pt, q.en))], () => { a.sysTab = q.id; }, { on: q.id === cur.id }); })), h('div.cols.whole', { key: cur.id }, h('div.stack.grow', null, cur.draw(r)), h('div.stack.' + (cur.side ? 'w330' : 'w300'), null, cur.side ? card(null, null, cur.side(r)) : null, cardC('grow', t('Pede aten\u00e7\u00e3o', 'Needs attention'), null, mine.length ? mine.slice(0, most).map(([id, pt, en]) => h('div.lamp', null, h('i.dot', { class: RULES[id][1] === RED ? 'bad' : 'warn' }), h('span', null, t(pt, en)))) : h('p.okt', null, t('Nada neste sistema.', 'Nothing in this system.')), mine.length > most ? small(t(`E mais ${mine.length - most}.`, `And ${mine.length - most} more.`)) : null, h('span.grow', null), quiet && mine.length ? small(t('Normal com os motores parados.', 'Normal with the engines stopped.')) : null))));
     }
 
     const grid = (head, lines, cls = '') => h('div.table', { class: cls || undefined }, h('div.tr.th', null, head.map((x) => h('span', null, x))), lines.map((l) => h('div.tr', { class: l.on ? 'on' : undefined }, l.c.map((x, i) => h('span', { class: i ? undefined : 'dim' }, x)))));
@@ -1971,11 +2432,18 @@
             k.value += c; }, rows = k.num ? ['123', '456', '789', '-0.'] : ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL_', 'ZXCVBNM-.'];
         return h('div.veil', null, h('div.keys', { class: k.num ? 'num' : undefined }, h('div.head', null, h('h2', null, k.title)), h('div.entry.mono', null, k.value || ' '), rows.map((r) => h('div.krow', null, r.split('').map((c) => btn(c, add(c))))), h('div.krow', null, btn(a.t('Cancelar', 'Cancel'), () => { a.keys = null; }), btn(a.t('Apagar', 'Delete'), () => { k.value = k.value.slice(0, -1); }), btn('OK', () => { a.keys = null; k.done(k.value); }, { main: true }))));
     }
+    /** What an import brought, with what does not fit. */
+    function report(a) {
+        const q = a.report;
+        if (!q)
+            return null;
+        return h('div.veil', null, h('div.ask.report', null, h('p.big', null, q.title), h('div.lines', null, q.lines.map((l) => h('div.rep', null, h('div.row', null, h('span.dim', null, l.name), h('span.mono', { class: l.warn ? 'warnt' : undefined }, l.was && l.was !== l.now ? a.t(`${l.now} (era ${l.was})`, `${l.now} (was ${l.was})`) : l.now)), l.warn ? h('p.small.warnt', null, l.warn) : null))), h('p.small', null, q.foot), h('div.seg.wide', null, btn(a.t('Fechar', 'Close'), () => { a.report = null; }), a.screen !== 'load' ? btn(a.t('Abrir Pesos', 'Open Weights'), () => { a.report = null; a.go('load'); }, { main: true }) : null)));
+    }
     /** The whole tablet. */
     function shell(a) {
         var _a;
         const { t } = a, at = PHASES.indexOf(a.phase), q = (_a = NAV.find((n) => n[0] === a.screen)) !== null && _a !== void 0 ? _a : NAV[0], wide = a.screen === 'charts' && a.ch.full;
-        return h('div.efb.' + a.set.theme, null, h('nav', null, NAV.map(([k, pt, en, d]) => h('div.nav', { class: k === a.screen ? 'cur' : undefined, tap: () => a.go(k) }, svg('0 0 24 24', { width: 26, height: 26 }, p(d, 'icon')), h('span', null, t(pt, en))))), h('header', null, h('div.phases', null, PHASES.map((k, i) => h('div.phase', { class: i === at ? 'cur' : undefined, tap: () => a.pick(k) }, h('i', { class: i < at ? 'past' : i === at ? 'here' : undefined }), h('span', null, t(...PH[k]))))), h('div.side', null, h('span.dim', null, a.live.reg), h('span.mono.clock', null, `${a.hm(a.live.utc)} UTC`), btn(a.set.theme === 'day' ? t('Noite', 'Night') : t('Dia', 'Day'), () => { a.change('theme', a.set.theme === 'day' ? 'night' : 'day'); a.showPage(a.ch.page); }))), h('main', { key: a.screen + (wide ? '1' : '') }, q[4](a)), a.note ? h('div.note', { class: a.note.warn ? 'warn' : undefined, tap: () => { a.note = null; } }, a.note.text) : null, a.ask ? h('div.veil', null, h('div.ask', null, h('p.big', null, a.ask.text), h('div.seg.wide', null, btn(t('Cancelar', 'Cancel'), () => { a.ask = null; }), btn(a.ask.yes, () => { var _a; const g = (_a = a.ask) === null || _a === void 0 ? void 0 : _a.go; a.ask = null; g === null || g === void 0 ? void 0 : g(); }, { main: true })))) : null, keyboard(a), a.set.dim ? h('div.dimmer', { style: `opacity:${(a.set.dim * 0.13).toFixed(2)}` }) : null);
+        return h('div.efb.' + a.set.theme, null, h('nav', null, NAV.map(([k, pt, en, d]) => h('div.nav', { class: k === a.screen ? 'cur' : undefined, tap: () => a.go(k) }, svg('0 0 24 24', { width: 26, height: 26 }, p(d, 'icon')), h('span', null, t(pt, en))))), h('header', null, h('div.phases', null, PHASES.map((k, i) => h('div.phase', { class: i === at ? 'cur' : undefined, tap: () => a.pick(k) }, h('i', { class: i < at ? 'past' : i === at ? 'here' : undefined }), h('span', null, t(...PH[k]))))), h('div.side', null, h('span.dim', null, a.live.reg), h('span.mono.clock', null, `${a.hm(a.live.utc)} UTC`), btn(a.set.theme === 'day' ? t('Noite', 'Night') : t('Dia', 'Day'), () => { a.change('theme', a.set.theme === 'day' ? 'night' : 'day'); a.showPage(a.ch.page); }))), h('main', { key: a.screen + (wide ? '1' : '') }, q[4](a)), a.note ? h('div.note', { class: a.note.warn ? 'warn' : undefined, tap: () => { a.note = null; } }, a.note.text) : null, a.ask ? h('div.veil', null, h('div.ask', null, h('p.big', null, a.ask.text), h('div.seg.wide', null, btn(t('Cancelar', 'Cancel'), () => { a.ask = null; }), btn(a.ask.yes, () => { var _a; const g = (_a = a.ask) === null || _a === void 0 ? void 0 : _a.go; a.ask = null; g === null || g === void 0 ? void 0 : g(); }, { main: true })))) : null, a.report ? report(a) : null, keyboard(a), a.set.dim ? h('div.dimmer', { style: `opacity:${(a.set.dim * 0.13).toFixed(2)}` }) : null);
     }
 
     /** The tablet by the captain's window: a page of its own, so the sim repaints it only when it changes and an error in it stays in it. It has its own battery and needs no power from the aircraft. */

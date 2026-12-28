@@ -7,6 +7,7 @@ export interface Ofp {
   block: number; trip: number; taxi: number; reserve: number; altnFuel: number;
   zfw: number; tow: number; ldw: number; pax: number; paxLb: number; bagLb: number;
   sid: string; sidTrans: string; star: string; starTrans: string;
+  /** Weather reports SimBrief planned with, by airport. */ metars: Record<string, string>;
   fixes: OfpFix[]; pages: OfpPage[];
 }
 /** `message` is 'net' or what SimBrief said. */
@@ -28,6 +29,13 @@ export const planPages = (html: string): OfpPage[] => html.split(/<h2[^>]*page-b
   return { text: plainText(part), images };
 }).filter((p) => p.text !== '' || p.images.length > 0);
 
+/** The reports in the plan; SimBrief gives the same one in two places, and not always both. */
+function weather(j: any): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [end, short] of [['origin', 'orig'], ['destination', 'dest'], ['alternate', 'altn']]) { const id = str(j?.[end]?.icao_code), raw = str(j?.[end]?.metar) || str(j?.weather?.[short + '_metar']); if (id && raw) out[id] = raw; }
+  return out;
+}
+
 /** SimBrief's answer as an Ofp. */
 export function readOfp(j: any): Ofp {
   const lb = str(j?.params?.units).toLowerCase().startsWith('kg') ? 2.204623 : 1, w = (v: unknown): number => num(v) * lb;
@@ -44,7 +52,7 @@ export function readOfp(j: any): Ofp {
       ident: str(f?.ident), type: str(f?.type), via: str(f?.via_airway), lat: num(f?.pos_lat), lon: num(f?.pos_long), sidStar: str(f?.is_sid_star) === '1', alt: num(f?.altitude_feet),
       nm: num(f?.distance), sec: num(f?.time_total), fuel: w(f?.fuel_plan_onboard), windDir: num(f?.wind_dir), windKt: num(f?.wind_spd),
     })),
-    pages: planPages(str(j?.text?.plan_html)),
+    metars: weather(j), pages: planPages(str(j?.text?.plan_html)),
   };
 }
 

@@ -1,7 +1,7 @@
 import { App, Phase, Screen } from '../app';
 import { climbLimit, landingRunway, lbOf, kgOf, takeoffRunway, windOn } from '../calc';
 import { h, VNode } from '../vdom';
-import { card, cardC, row, title } from '../ui';
+import { btn, card, cardC, row, title, wxLine } from '../ui';
 import { NORMAL } from '../../units/checklists';
 
 /** Runway needed for the plan, metres: takeoff or landing; undefined outside the tables. */
@@ -52,9 +52,9 @@ export function now(a: App): VNode {
   };
   const f = F[a.phase], end = a.phase === 'prep' || a.phase === 'board' || a.phase === 'out' ? 'dep' : 'arr', r = a.runway(end), ap = end === 'dep' ? a.orig : a.dest, mt = ap ? a.metar[ap.id] : null;
   const x = r && mt && mt.dir !== null ? windOn(r.crs, mt.dir, mt.kt) : null;
-  return h('div.page', null, title(f[0], h('span.dim', null, f[1])), h('div.cols', null,
+  return h('div.page', null, title(f[0], h('span.dim', null, f[1]), a.phase === 'in' && a.still ? btn(t('Começar outro voo', 'Start another flight'), () => { a.ask = { text: t('Apaga o plano, as marcas das checklists e os números deste voo.', 'Clears the plan, the checklist ticks and the figures of this flight.'), yes: t('Começar outro', 'Start another'), go: () => a.newFlight() }; }) : null), h('div.cols', null,
     h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))),
     h('div.stack.w400', null, card(t('Números desta fase', 'Figures for now'), null, f[3].map((k) => row(k[0], k[1]))),
-      cardC('grow', t('Tempo', 'Weather'), null, [a.orig, a.dest].map((q) => (q ? h('p.mono.wx', null, a.metar[q.id]?.raw ?? `${q.id}: ${t('sem METAR', 'no METAR')}`) : null)), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo para ver o tempo.', 'Import a flight to see the weather.')) : null,
+      cardC('grow', t('Tempo', 'Weather'), btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar(['dep', 'arr'])), [a.orig, a.dest].map((q) => (q ? wxLine(a, q.id) : null)), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo, ou toque no botão e digite o aeroporto.', 'Import a flight, or tap the button and type the airport.')) : null,
         x && r ? h('p.dim', null, t(`Na ${r.id}: ${n(Math.abs(x.head))} kt de ${x.head >= 0 ? 'proa' : 'cauda'} e ${n(Math.abs(x.cross))} kt de través.`, `On ${r.id}: ${n(Math.abs(x.head))} kt ${x.head >= 0 ? 'head' : 'tail'}wind and ${n(Math.abs(x.cross))} kt across.`)) : null))));
 }

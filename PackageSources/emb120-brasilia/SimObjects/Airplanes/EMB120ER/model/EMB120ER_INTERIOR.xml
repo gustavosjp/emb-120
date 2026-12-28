@@ -4725,6 +4725,7 @@
 		</Component>
 		<Component ID="SCREEN_EFB" Node="SCREEN_EFB">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<INTERCEPT_INTERACTIONS>True</INTERCEPT_INTERACTIONS>
 				<EMISSIVE_CODE>(E:TIME OF DAY, enum) 3 == if{ 0.5 } els{ (E:TIME OF DAY, enum) 2 == if{ 0.75 } els{ 1 } }</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>

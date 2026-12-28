@@ -4,7 +4,9 @@ import { App } from './app';
 import { AirportInfo, ChartPage, Services } from './services';
 import { Ofp } from './ofp';
 import * as calc from './calc';
+import { parseMetar } from './metar';
 import { TABLES } from './screens/tables';
+import { SYSTEMS } from './screens/sys';
 import { shell } from './shell';
 import { View } from './vdom';
 
@@ -12,13 +14,20 @@ import { View } from './vdom';
 const V: Record<string, number> = {
   'SIM ON GROUND': 1, 'E:ZULU TIME': 45720, 'E:SIMULATION TIME': 100, 'E:TIME OF DAY': 1, 'PLANE LATITUDE': -21.1364, 'PLANE LONGITUDE': -47.7767, 'PLANE HEADING DEGREES TRUE': 160, 'PLANE HEADING DEGREES MAGNETIC': 181, 'BRAKE PARKING POSITION': 1, 'AMBIENT TEMPERATURE': 21,
   'SEA LEVEL PRESSURE': 1021, 'INDICATED ALTITUDE': 1806, 'FUEL WEIGHT PER GALLON': 6.7, 'FUELSYSTEM TANK QUANTITY:1': 90, 'FUELSYSTEM TANK QUANTITY:2': 90, 'PAYLOAD STATION WEIGHT:1': 190, 'PAYLOAD STATION WEIGHT:2': 190, 'PAYLOAD STATION WEIGHT:3': 150, 'TOTAL WEIGHT': 17500, 'CG PERCENT': 24.5,
-  'L:EMB120_DOOR_PWR': 1, 'EXTERNAL POWER AVAILABLE:1': 1, 'PUSHBACK STATE': 3, 'ELECTRICAL BATTERY VOLTAGE:1': 24.4, 'TOTAL AIR TEMPERATURE': 21, 'L:EMB120_ELEC_V_8': 24.4,
+  'L:EMB120_DOOR_PWR': 1, 'EXTERNAL POWER AVAILABLE:1': 1, 'PUSHBACK STATE': 3, 'ELECTRICAL BATTERY VOLTAGE:1': 24.4, 'TOTAL AIR TEMPERATURE': 21, 'L:EMB120_ELEC_V_8': 24.4, 'L:EMB120_SW_LETMR': 1, 'L:EMB120_SW_PRTMR': 1, 'GEAR HANDLE POSITION': 1, 'GEAR LEFT POSITION': 100, 'GEAR CENTER POSITION': 100, 'GEAR RIGHT POSITION': 100,
 };
 const FLY: Record<string, number> = {
+  'GEAR HANDLE POSITION': 0, 'GEAR LEFT POSITION': 0, 'GEAR CENTER POSITION': 0, 'GEAR RIGHT POSITION': 0,
   'SIM ON GROUND': 0, 'PLANE LATITUDE': -22.2, 'PLANE LONGITUDE': -47.1, 'INDICATED ALTITUDE': 16000, 'GROUND VELOCITY': 268, 'AIRSPEED INDICATED': 210, 'AMBIENT TEMPERATURE': -14, 'TOTAL AIR TEMPERATURE': -6, 'BRAKE PARKING POSITION': 0, 'GENERAL ENG COMBUSTION:1': 1, 'GENERAL ENG COMBUSTION:2': 1,
   'TURB ENG MAX TORQUE PERCENT:1': 82, 'TURB ENG MAX TORQUE PERCENT:2': 81, 'TURB ENG ITT:1': 742, 'TURB ENG ITT:2': 748, 'TURB ENG N1:1': 93.5, 'TURB ENG N1:2': 93.2, 'PROP RPM:1': 1105, 'PROP RPM:2': 1105, 'GENERAL ENG OIL PRESSURE:1': 60, 'GENERAL ENG OIL PRESSURE:2': 61, 'GENERAL ENG OIL TEMPERATURE:1': 72, 'GENERAL ENG OIL TEMPERATURE:2': 74,
   'L:EMB120_HYD_GRN_PSI': 2950, 'L:EMB120_HYD_BLU_PSI': 2980, 'GENERAL ENG MASTER ALTERNATOR:1': 1, 'GENERAL ENG MASTER ALTERNATOR:2': 1, 'L:EMB120_GEN1_LINE': 1, 'L:EMB120_GEN2_LINE': 1, 'L:EMB120_SW_AUXG1': 1, 'L:EMB120_SW_AUXG2': 1, 'L:EMB120_SW_TIE1': 1, 'L:EMB120_SW_TIE2': 1, 'ELECTRICAL MASTER BATTERY:1': 1,
-  'TURB ENG FUEL FLOW PPH:1': 640, 'TURB ENG FUEL FLOW PPH:2': 645, 'FUELSYSTEM TANK QUANTITY:1': 142, 'FUELSYSTEM TANK QUANTITY:2': 140, 'PRESSURIZATION CABIN ALTITUDE': 1100, 'APU PCT RPM': 0, 'E:SIMULATION TIME': 2000, 
+  'TURB ENG FUEL FLOW PPH:1': 640, 'TURB ENG FUEL FLOW PPH:2': 645, 'FUELSYSTEM TANK QUANTITY:1': 142, 'FUELSYSTEM TANK QUANTITY:2': 140, 'PRESSURIZATION CABIN ALTITUDE': 1100, 'APU PCT RPM': 0, 'E:SIMULATION TIME': 2000,
+  'GENERAL ENG GENERATOR ACTIVE:1': 1, 'GENERAL ENG GENERATOR ACTIVE:2': 1, 'ELECTRICAL GENALT BUS VOLTAGE:1': 28.5, 'ELECTRICAL GENALT BUS VOLTAGE:2': 28.5, 'ELECTRICAL GENALT BUS AMPS:1': 142, 'ELECTRICAL GENALT BUS AMPS:2': 155, 'L:EMB120_BATT_TEMP': 24, 'L:EMB120_ELEC_READY': 1,
+  'L:EMB120_SW_INV1': 1, 'L:EMB120_SW_INV2': 1, 'L:EMB120_SW_EEC1': 1, 'L:EMB120_SW_EEC2': 1, 'L:EMB120_FUEL_READY': 1, 'L:EMB120_FUEL_PSI_1': 14, 'L:EMB120_FUEL_PSI_2': 14, 'L:EMB120_SW_PMP_LF': 1, 'L:EMB120_SW_PMP_LR': 1, 'L:EMB120_SW_PMP_RF': 1, 'L:EMB120_SW_PMP_RR': 1,
+  'L:EMB120_HYD_READY': 1, 'L:EMB120_HYD_RES_PSI': 30, 'L:EMB120_HYD_GRN_MAIN': 1, 'L:EMB120_HYD_BLU_MAIN': 1, 'L:EMB120_SW_HYD1': 1, 'L:EMB120_SW_HYD2': 1, 'HYDRAULIC RESERVOIR PERCENT:1': 92, 'HYDRAULIC RESERVOIR PERCENT:2': 90, 'L:EMB120_SW_RUD1': 1, 'L:EMB120_SW_RUD2': 1,
+  'L:EMB120_SW_BLD1': 2, 'L:EMB120_SW_BLD2': 2, 'L:EMB120_SW_PACK1': 2, 'L:EMB120_SW_PACK2': 2, 'L:EMB120_CAB_ALT': 1100, 'PRESSURIZATION PRESSURE DIFFERENTIAL': 6.1, 'PRESSURIZATION CABIN ALTITUDE RATE': 0,
+  'L:EMB120_SW_LETMR': 2, 'L:EMB120_BOOT_STAGE': 2, 'L:EMB120_SW_PRTMR': 2, 'L:EMB120_PROP_ICE_STEP': 1, 'L:EMB120_SW_INL1': 1, 'L:EMB120_SW_INL2': 1, 'L:EMB120_SW_PIT1': 1, 'L:EMB120_SW_PIT2': 1, 'L:EMB120_SW_PITX': 1, 'L:EMB120_SW_SLIP': 1, 'L:EMB120_SW_AOA1': 1, 'L:EMB120_SW_TAT': 1, 'STRUCTURAL ICE PCT': 3,
+  'L:EMB120_SW_ASK_O': 1, 'L:EMB120_SW_ASK_I': 1, 'ELEVATOR TRIM PCT': 6, 'AUTOPILOT MASTER': 1, 'AUTOPILOT YAW DAMPER': 1,
 };
 for (let i = 1; i <= 12; i++) FLY[`L:EMB120_ELEC_V_${i}`] = i === 8 ? 27.9 : 28.4;
 const q = new URLSearchParams(location.search); if (q.get('fly')) Object.assign(V, FLY);
@@ -32,7 +41,7 @@ const APT: Record<string, AirportInfo> = {
 const fx = (ident: string, lat: number, lon: number, alt: number, nm: number, fuel: number, via = 'DCT', sidStar = false) => ({ ident, type: ident === 'TOC' || ident === 'TOD' ? 'ltlg' : 'wpt', via, lat, lon, sidStar, alt, nm, sec: nm * 14, fuel, windDir: 285, windKt: 22 });
 const OFP: Ofp = {
   orig: 'SBRP', origName: 'Leite Lopes', origRwy: '18', dest: 'SBGR', destName: 'Guarulhos', destRwy: '10R', altn: 'SBKP', route: 'DCT', cruise: 16000, nm: 156, ete: 2520, flight: 'PTN5120', made: 0, block: 2650, trip: 890, taxi: 100, reserve: 700, altnFuel: 420, zfw: 22100, tow: 24650, ldw: 23760, pax: 25, paxLb: 190, bagLb: 700,
-  sid: 'EDMU1A', sidTrans: '', star: 'BGE2A', starTrans: '', fixes: [fx('EDMUR', -21.45, -47.6, 8200, 22, 2300, 'EDMU1A', true), fx('TOC', -21.8, -47.35, 16000, 26, 2150), fx('PIRAS', -22.0, -47.2, 16000, 14, 2080, 'W6'), fx('ISOPA', -22.45, -46.95, 16000, 31, 1920, 'W6'), fx('TOD', -22.75, -46.8, 16000, 22, 1810), fx('BGE', -23.0, -46.6, 9500, 21, 1760, 'BGE2A', true), fx('SBGR', -23.4356, -46.4731, 2461, 20, 1700)],
+  metars: {}, sid: 'EDMU1A', sidTrans: '', star: 'BGE2A', starTrans: '', fixes: [fx('EDMUR', -21.45, -47.6, 8200, 22, 2300, 'EDMU1A', true), fx('TOC', -21.8, -47.35, 16000, 26, 2150), fx('PIRAS', -22.0, -47.2, 16000, 14, 2080, 'W6'), fx('ISOPA', -22.45, -46.95, 16000, 31, 1920, 'W6'), fx('TOD', -22.75, -46.8, 16000, 22, 1810), fx('BGE', -23.0, -46.6, 9500, 21, 1760, 'BGE2A', true), fx('SBGR', -23.4356, -46.4731, 2461, 20, 1700)],
   pages: [{ text: Array.from({ length: 60 }, (_, i) => `LINHA ${i + 1}   PLANO DE VOO DE EXEMPLO DA PREVIA`).join('\n'), images: [] }],
 };
 const paint = (night: boolean): string => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800"><rect width="600" height="800" fill="${night ? '#10171d' : '#fff'}"/><g stroke="${night ? '#889' : '#333'}" fill="none" stroke-width="2"><rect x="20" y="20" width="560" height="760"/><path d="M20 90H580M20 640H580M300 120V620M280 160H320M280 580H320"/></g><text x="40" y="66" font-size="26" fill="${night ? '#dde' : '#111'}" font-family="Arial">DESENHO NO LUGAR DA CARTA</text></svg>`)}`;
@@ -50,5 +59,5 @@ const sv: Services = {
   map: { attach: (el) => { el.textContent = 'Mapa do simulador'; }, size: () => { /**/ }, range: () => { /**/ }, route: () => { /**/ }, awake: () => { /**/ }, update: () => { /**/ } },
 };
 const app = new App(sim, sv), view = new View(document.getElementById('root') as HTMLElement, () => show()), show = (): void => view.show(shell(app));
-Object.assign(window, { efb: app, calc, V, sent, show, NORMAL, EMERGENCY, TABLE_IDS: TABLES, route: (r: never) => route?.(r), /** Lets s seconds of sim pass. */ pass: (s: number) => { for (let i = 0; i < s * 4; i++) { V['E:SIMULATION TIME'] += 0.25; skew += 250; app.poll(); } show(); } });
+Object.assign(window, { efb: app, calc, V, sent, show, NORMAL, EMERGENCY, TABLE_IDS: TABLES, SYSTEMS, services: sv, parseMetar, route: (r: never) => route?.(r), /** Lets s seconds of sim pass. */ pass: (s: number) => { for (let i = 0; i < s * 4; i++) { V['E:SIMULATION TIME'] += 0.25; skew += 250; app.poll(); } show(); } });
 app.poll(); show();

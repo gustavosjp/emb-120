@@ -24,6 +24,13 @@ export const tx = (x: number, y: number, s: string | number, cls = '', anchor = 
 export const box = (x: number, y: number, w: number, ht: number, cls: string, a: Record<string, unknown> = {}): VNode => h('rect', { x, y, width: Math.max(0, w), height: Math.max(0, ht), class: cls, ...a });
 export const PLANE = 'M0 -13L4 -4L15 3V7L4 4L3 11L7 14V16L0 14L-7 16V14L-3 11L-4 4L-15 7V3L-4 -4Z';
 
+/** The report of an airport, where it came from and its time when that is far from the sim's clock. */
+export function wxLine(a: App, id: string): VNode {
+  const m = a.metar[id]; if (!m) return h('p.mono.wx', null, `${id}: ${a.t('sem METAR', 'no METAR')}`);
+  const q = a.wxTime(m), more = [m.from ? a.t('do SimBrief', 'from SimBrief') : '', q.far ? a.t(`das ${q.at}, longe da hora do simulador`, `of ${q.at}, far from the sim's time`) : ''].filter(Boolean).join(', ');
+  return h('p.mono.wx', null, m.raw, more ? h('span.warnt', null, ` (${more})`) : null);
+}
+
 /** Runway seen from above with the part a takeoff or landing takes. */
 export function runwayBar(a: App, need: number | undefined, there: number, name: string): VNode {
   const x = need && there ? Math.min(760, (need / there) * 760) : 0;

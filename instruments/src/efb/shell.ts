@@ -26,6 +26,13 @@ function keyboard(a: App): VNode | null {
     h('div.krow', null, btn(a.t('Cancelar', 'Cancel'), () => { a.keys = null; }), btn(a.t('Apagar', 'Delete'), () => { k.value = k.value.slice(0, -1); }), btn('OK', () => { a.keys = null; k.done(k.value); }, { main: true }))));
 }
 
+/** What an import brought, with what does not fit. */
+function report(a: App): VNode | null {
+  const q = a.report; if (!q) return null;
+  return h('div.veil', null, h('div.ask.report', null, h('p.big', null, q.title), h('div.lines', null, q.lines.map((l) => h('div.rep', null, h('div.row', null, h('span.dim', null, l.name), h('span.mono', { class: l.warn ? 'warnt' : undefined }, l.was && l.was !== l.now ? a.t(`${l.now} (era ${l.was})`, `${l.now} (was ${l.was})`) : l.now)), l.warn ? h('p.small.warnt', null, l.warn) : null))),
+    h('p.small', null, q.foot), h('div.seg.wide', null, btn(a.t('Fechar', 'Close'), () => { a.report = null; }), a.screen !== 'load' ? btn(a.t('Abrir Pesos', 'Open Weights'), () => { a.report = null; a.go('load'); }, { main: true }) : null)));
+}
+
 /** The whole tablet. */
 export function shell(a: App): VNode {
   const { t } = a, at = PHASES.indexOf(a.phase), q = NAV.find((n) => n[0] === a.screen) ?? NAV[0], wide = a.screen === 'charts' && a.ch.full;
@@ -35,5 +42,5 @@ export function shell(a: App): VNode {
     h('main', { key: a.screen + (wide ? '1' : '') }, q[4](a)),
     a.note ? h('div.note', { class: a.note.warn ? 'warn' : undefined, tap: () => { a.note = null; } }, a.note.text) : null,
     a.ask ? h('div.veil', null, h('div.ask', null, h('p.big', null, a.ask.text), h('div.seg.wide', null, btn(t('Cancelar', 'Cancel'), () => { a.ask = null; }), btn(a.ask.yes, () => { const g = a.ask?.go; a.ask = null; g?.(); }, { main: true })))) : null,
-    keyboard(a), a.set.dim ? h('div.dimmer', { style: `opacity:${(a.set.dim * 0.13).toFixed(2)}` }) : null);
+    a.report ? report(a) : null, keyboard(a), a.set.dim ? h('div.dimmer', { style: `opacity:${(a.set.dim * 0.13).toFixed(2)}` }) : null);
 }
