@@ -5,6 +5,7 @@ $proj = $PSScriptRoot; $out = "$proj\out"; $pkg = "$out\Packages\emb120-brasilia
 $tool = "$Sdk\Tools\bin\fspackagetool.exe"
 if (-not (Test-Path $tool)) { throw "MSFS 2024 SDK not found ($tool): pass -Sdk <folder>" }
 if (Get-Process FlightSimulator2024 -ErrorAction SilentlyContinue) { throw 'close the simulator first: the package tool cannot run next to it' }
+python "$proj\tools\liveries\build.py" "$proj\PackageSources\emb120-brasilia\SimObjects\Airplanes\EMB120ER" --sheets; if ($LASTEXITCODE) { throw 'the paints of the liveries failed (Python with numpy and Pillow is needed: pip install -r requirements.txt)' }   # not kept in git
 Remove-Item $out, "$proj\_PackageInt" -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $out | Out-Null
 # the tool may not end by itself: stop it some seconds after layout.json is there
 $w = Start-Job -ArgumentList $layout, $TimeoutMin, $me -ScriptBlock { param($l, $m, $me) $e = (Get-Date).AddMinutes($m); while (-not (Test-Path $l) -and (Get-Date) -lt $e) { Start-Sleep 2 }; Start-Sleep 20

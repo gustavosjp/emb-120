@@ -2,24 +2,27 @@
 // three in one build, four in the next). This keeps every good result, by the content of its PNG, in _texcache and puts it back where a build came out
 // without the flag. Usage: node tools/keep-quality.mjs <source texture dir> <built package> [--seed <name prefix>]   exit code 3 when one is still low
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, copyFileSync, rmSync, linkSync } from 'node:fs';
+import { basename, dirname, join, relative } from 'node:path';
 
 const [, , srcDir, pkg, seed] = process.argv, cache = new URL('../_texcache/', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
-const dir = join(pkg, 'SimObjects/Airplanes/EMB120ER/texture'), layoutFile = join(pkg, 'layout.json'), low = []; let delta = 0;
+const home = join(pkg, 'SimObjects/Airplanes/EMB120ER'), layoutFile = join(pkg, 'layout.json'), low = []; let delta = 0;
 mkdirSync(cache, { recursive: true });
 const layout = JSON.parse(readFileSync(layoutFile, 'utf8'));
-for (const png of readdirSync(srcDir).filter((f) => f.endsWith('.PNG') && (!seed || f.startsWith(process.argv[5] ?? '')))) {
+const keep = (a, b) => { try { linkSync(a, b); } catch { copyFileSync(a, b); } };   // the paints of the liveries are big: the same bytes on the disk, not a second copy
+for (const folder of readdirSync(dirname(srcDir)).filter((f) => f === basename(srcDir) || (!seed && f.startsWith('texture.'))))
+for (const png of readdirSync(join(dirname(srcDir), folder)).filter((f) => f.endsWith('.PNG') && (!seed || f.startsWith(process.argv[5] ?? '')))) {
+  const own = folder === basename(srcDir) ? png : `${folder}.${png}`, dir = join(home, folder);
   const out = join(dir, `${png}.KTX2`), meta = `${out}.json`; if (!existsSync(meta)) continue;
-  const key = `${png}@${createHash('sha1').update(readFileSync(join(srcDir, png))).digest('hex').slice(0, 16)}`, kept = join(cache, `${key}.KTX2`), j = JSON.parse(readFileSync(meta, 'utf8'));
+  const key = `${own}@${createHash('sha1').update(readFileSync(join(dirname(srcDir), folder, png))).digest('hex').slice(0, 16)}`, kept = join(cache, `${key}.KTX2`), j = JSON.parse(readFileSync(meta, 'utf8'));
   if (j.Flags.includes('FL_BITMAP_QUALITY_HIGH')) {
-    if (!existsSync(kept)) { for (const f of readdirSync(cache)) if (f.startsWith(`${png}@`)) rmSync(join(cache, f)); copyFileSync(out, kept); copyFileSync(meta, `${kept}.json`); }
+    if (!existsSync(kept)) { for (const f of readdirSync(cache)) if (f.startsWith(`${own}@`)) rmSync(join(cache, f)); keep(out, kept); copyFileSync(meta, `${kept}.json`); }
   } else if (seed) continue;
   else if (existsSync(kept)) {
-    copyFileSync(kept, out); writeFileSync(meta, readFileSync(`${kept}.json`, 'utf8').replace(/("SourceFileDate"\s*:\s*)\d+/, (_, a) => a + readFileSync(meta, 'utf8').match(/"SourceFileDate"\s*:\s*(\d+)/)[1]));
+    rmSync(out); keep(kept, out); writeFileSync(meta, readFileSync(`${kept}.json`, 'utf8').replace(/("SourceFileDate"\s*:\s*)\d+/, (_, a) => a + readFileSync(meta, 'utf8').match(/"SourceFileDate"\s*:\s*(\d+)/)[1]));
     for (const f of [out, meta]) { const e = layout.content.find((c) => c.path.toLowerCase() === relative(pkg, f).replaceAll('\\', '/').toLowerCase()); if (!e) throw new Error(`${f} not in layout.json`); delta += statSync(f).size - e.size; e.size = statSync(f).size; }
-    console.log(`${png}: compiled without QUALITYHIGH, good copy put back`);
-  } else low.push(png);
+    console.log(`${own}: compiled without QUALITYHIGH, good copy put back`);
+  } else low.push(own);
 }
 if (delta) {
   writeFileSync(layoutFile, JSON.stringify(layout, null, 2));

@@ -1,8 +1,8 @@
-"""Cuts the renders of render.py to the sizes of the SDK page: python tools/thumbs/cut.py assets/thumbnail"""
-import sys
+"""Cuts the renders of render.py to the sizes of the SDK page: python tools/thumbs/cut.py assets/thumbnail [tag of the renders]"""
+import os,sys
 from PIL import Image,ImageDraw,ImageFilter
 import numpy as np
-T=sys.argv[1];o=lambda k:Image.open(f'build/thumbs/out/jan-th-{k}.png').convert('RGBA')
+T=sys.argv[1];G=sys.argv[2] if len(sys.argv)>2 else 'th';os.makedirs(T,exist_ok=True);o=lambda k:Image.open(f'build/thumbs/out/jan-{G}-{k}.png').convert('RGBA')
 def back(W,H):   # studio: grey blue wall, light horizon, floor
     y=np.linspace(0,1,H)[:,None];x=np.linspace(-1,1,W)[None];t=np.array([[122,132,160],[150,168,205],[84,106,150]],float)
     h=.45;a=np.clip(y/h,0,1)[...,None]**2;b=np.clip((y-h)/(1-h),0,1)[...,None]**.6

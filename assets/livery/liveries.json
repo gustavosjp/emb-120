@@ -1,0 +1,89 @@
+[
+  {
+    "id": "PP-ISE",
+    "name": "InterBrasil Star",
+    "reg": "PP-ISE",
+    "airline": "INTERBRASIL",
+    "icao": "ITB"
+  },
+  {
+    "id": "PT-SLD",
+    "name": "Rio-Sul, Varig",
+    "reg": "PT-SLD",
+    "airline": "RIO SUL",
+    "icao": "RSL"
+  },
+  {
+    "id": "PT-MNG",
+    "name": "Nordeste, Varig",
+    "reg": "PT-MNG",
+    "airline": "NORDESTE",
+    "icao": "NES"
+  },
+  {
+    "id": "PT-SRC",
+    "name": "Rio-Sul, 1990",
+    "reg": "PT-SRC",
+    "airline": "RIO SUL",
+    "icao": "RSL"
+  },
+  {
+    "id": "FAB-2008",
+    "name": "Força Aérea Brasileira C-97, branco",
+    "reg": "FAB2008",
+    "airline": "BRAZILIAN AIR FORCE",
+    "icao": "BRS",
+    "military": 1
+  },
+  {
+    "id": "FAB-2020",
+    "name": "Força Aérea Brasileira C-97, cinza",
+    "reg": "FAB2020",
+    "airline": "BRAZILIAN AIR FORCE",
+    "icao": "BRS",
+    "military": 1
+  },
+  {
+    "id": "PT-SLC",
+    "name": "OceanAir, letras azuis",
+    "reg": "PT-SLC",
+    "airline": "OCEANAIR",
+    "icao": "ONE"
+  },
+  {
+    "id": "PT-SRF",
+    "name": "OceanAir, letras vermelhas",
+    "reg": "PT-SRF",
+    "airline": "OCEANAIR",
+    "icao": "ONE"
+  },
+  {
+    "id": "PR-STE",
+    "name": "SETE Linhas Aéreas",
+    "reg": "PR-STE",
+    "airline": "SETE",
+    "icao": "SLX"
+  },
+  {
+    "id": "PT-WJG",
+    "name": "Rico Linhas Aéreas",
+    "reg": "PT-WJG",
+    "airline": "RICO",
+    "icao": "RLE"
+  },
+  {
+    "id": "PP-PSC",
+    "name": "Embraer, demonstração",
+    "reg": "PP-PSC",
+    "airline": "EMBRAER",
+    "icao": "EMB"
+  },
+  {
+    "id": "BLANK",
+    "name": "White",
+    "reg": "PT-ZZZ",
+    "airline": "",
+    "icao": "",
+    "kit": 1
+  }
+]

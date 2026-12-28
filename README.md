@@ -2,11 +2,16 @@
 
 **English** | [Português (BR)](README.pt-BR.md)
 
-Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and the Passaredo livery (`PT-SLE`).
+Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and 12 liveries: Passaredo (`PT-SLE`) and 11 others.
 
-Current version: **0.9.0** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
+Current version: **0.9.1** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
 
-### New since 0.8.40
+### New since 0.9.0
+
+- 11 more liveries, each one its own option in the aircraft selection, with its registration on the instrument panel.
+- A [paintkit](docs/paintkit/README.md) to make your own: template in layers, white example and a converter that does not need the SDK.
+
+### New in 0.9.0, since 0.8.40
 
 - A fuller FMC: SIDs, STARs, approaches, airways, holdings, altitude and speed limits, and a route the autopilot follows.
 - A tablet (EFB) at the captain's side window: SimBrief flight plan, charts, map, performance, loading, checklists, ground services and reference tables. It shares the route with the FMC.
@@ -53,8 +58,8 @@ powershell -ExecutionPolicy Bypass -File .\gerar.ps1
 
 | To | You need |
 |---|---|
-| Compile and install | Windows with MSFS 2024, the **MSFS 2024 SDK** (tested with 1.8.1) in `C:\MSFS 2024 SDK` and **Node.js** 23.6 or newer |
-| Generate | All of the above, plus **Python 3** (`pip install -r requirements.txt`) and **Chrome or Edge**, used to draw the livery and the legends |
+| Compile and install | Windows with MSFS 2024, the **MSFS 2024 SDK** (tested with 1.8.1) in `C:\MSFS 2024 SDK`, **Node.js** 23.6 or newer and **Python 3** (`pip install -r requirements.txt`), which puts the liveries together |
+| Generate | All of the above, plus **Chrome or Edge**, used to draw the livery and the legends |
 | Rebuild the cockpit textures | All of the above, plus **Blender 5.2** |
 
 Keep about 6 GB of free disk space. Close the simulator before compiling: the SDK opens the simulator in build mode, which is normal. If the SDK is in another folder, use `compilar.ps1 -Sdk "D:\MSFS 2024 SDK"`. To remove the aircraft, use `instalar.ps1 -Remove`.
@@ -67,6 +72,7 @@ Keep about 6 GB of free disk space. Close the simulator before compiling: the SD
 | `tools/finish/` | Finishing steps, applied on top of the base: textures, lights, glass, windows, seats, ceiling and click areas |
 | `instruments/` | Instrument displays and logic, in TypeScript |
 | `assets/` | Source sounds, the cockpit with its finished textures and the thumbnail image |
+| `docs/paintkit/` | [Paintkit](docs/paintkit/README.md): template, guide and converter |
 | `PackageSources/` | **Output of `gerar.ps1`**, and what the SDK compiles |
 
 The `build`, `out`, `_preview`, `_cockpit` and `_texcache` folders are created by the commands and are not tracked by git.
@@ -81,7 +87,8 @@ The `build`, `out`, `_preview`, `_cockpit` and `_texcache` folders are created b
 | FMC: route, pages and what the EFB shares with it | `instruments/src/fms.ts`, `units/fmc.ts` and `route-bus.ts` (`node tools/test-fmc.mjs` flies a route outside the simulator) |
 | Exterior model | `tools/apply-tripo-model.mjs` and `tools/lib/` |
 | Cockpit | `tools/make-cockpit.mjs`, `tools/cockpit-layout.mjs` and `tools/overhead.mjs` |
-| Livery | `tools/generate-livery.mjs` |
+| Passaredo livery, and what all liveries share | `tools/generate-livery.mjs` |
+| Other liveries | `tools/liveries/liveries.js`; then `node tools/liveries/draw.mjs` and `python tools/liveries/build.py` with the aircraft folder |
 | Sounds | `tools/make-sound.mjs` |
 | Finishing | the matching step in `tools/finish/` |
 

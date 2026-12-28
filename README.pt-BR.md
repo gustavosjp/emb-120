@@ -2,11 +2,16 @@
 
 [English](README.md) | **Português (BR)**
 
-Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e pintura da Passaredo (`PT-SLE`).
+Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e 12 pinturas: Passaredo (`PT-SLE`) e mais 11.
 
-Versão atual: **0.9.0** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
+Versão atual: **0.9.1** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
 
-### Novidades desde a 0.8.40
+### Novidades desde a 0.9.0
+
+- Mais 11 pinturas, cada uma como opção separada na escolha de aeronaves, com a matrícula dela no painel.
+- Um [paintkit](docs/paintkit/README.pt-BR.md) para fazer a sua: modelo em camadas, exemplo branco e um conversor que não precisa do SDK.
+
+### Novidades da 0.9.0, desde a 0.8.40
 
 - FMC mais completo: SIDs, STARs, aproximações, aerovias, esperas, limites de altitude e velocidade, e uma rota que o piloto automático segue.
 - Tablet (EFB) na janela do comandante: plano do SimBrief, cartas, mapa, desempenho, carregamento, checklists, serviços de solo e tabelas de consulta. Ele troca a rota com o FMC.
@@ -53,8 +58,8 @@ powershell -ExecutionPolicy Bypass -File .\gerar.ps1
 
 | Para | Programas |
 |---|---|
-| Compilar e instalar | Windows com o MSFS 2024, **SDK do MSFS 2024** (testado com a 1.8.1) em `C:\MSFS 2024 SDK` e **Node.js** 23.6 ou mais novo |
-| Gerar | O mesmo, mais **Python 3** (`pip install -r requirements.txt`) e **Chrome ou Edge**, usado para desenhar a pintura e as legendas |
+| Compilar e instalar | Windows com o MSFS 2024, **SDK do MSFS 2024** (testado com a 1.8.1) em `C:\MSFS 2024 SDK`, **Node.js** 23.6 ou mais novo e **Python 3** (`pip install -r requirements.txt`), que monta as pinturas |
+| Gerar | O mesmo, mais **Chrome ou Edge**, usado para desenhar a pintura e as legendas |
 | Refazer as texturas da cabine | O mesmo, mais **Blender 5.2** |
 
 Reserve cerca de 6 GB livres em disco. Feche o simulador antes de compilar: o SDK abre o simulador em modo de compilação, e isso é normal. Se o SDK estiver em outra pasta, use `compilar.ps1 -Sdk "D:\MSFS 2024 SDK"`. Para remover o avião, use `instalar.ps1 -Remove`.
@@ -67,6 +72,7 @@ Reserve cerca de 6 GB livres em disco. Feche o simulador antes de compilar: o SD
 | `tools/finish/` | Acabamento, aplicado sobre a base: texturas, luzes, vidros, janelas, bancos, teto e áreas de clique |
 | `instruments/` | Telas e lógica dos instrumentos, em TypeScript |
 | `assets/` | Sons de origem, cabine já com as texturas prontas e imagem da miniatura |
+| `docs/paintkit/` | [Paintkit](docs/paintkit/README.pt-BR.md): modelo, guia e conversor |
 | `PackageSources/` | **Resultado do `gerar.ps1`**, e o que o SDK compila |
 
 As pastas `build`, `out`, `_preview`, `_cockpit` e `_texcache` são criadas pelos comandos e não vão para o git.
@@ -81,7 +87,8 @@ As pastas `build`, `out`, `_preview`, `_cockpit` e `_texcache` são criadas pelo
 | FMC: rota, páginas e o que o EFB troca com ele | `instruments/src/fms.ts`, `units/fmc.ts` e `route-bus.ts` (`node tools/test-fmc.mjs` voa uma rota fora do simulador) |
 | Modelo externo | `tools/apply-tripo-model.mjs` e `tools/lib/` |
 | Cabine | `tools/make-cockpit.mjs`, `tools/cockpit-layout.mjs` e `tools/overhead.mjs` |
-| Pintura | `tools/generate-livery.mjs` |
+| Pintura da Passaredo e o que todas têm em comum | `tools/generate-livery.mjs` |
+| Outras pinturas | `tools/liveries/liveries.js`; depois `node tools/liveries/draw.mjs` e `python tools/liveries/build.py` com a pasta do avião |
 | Sons | `tools/make-sound.mjs` |
 | Acabamento | o passo correspondente em `tools/finish/` |
 

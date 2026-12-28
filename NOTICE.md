@@ -50,6 +50,6 @@ The tablet uses the B612 font, Copyright 2012 The B612 Project Authors (https://
 
 ## Trademarks / Marcas
 
-Embraer, Collins, Pratt & Whitney, Passaredo, Microsoft Flight Simulator and the other names mentioned belong to their respective owners. The license gives no rights over them.
+Embraer, Collins, Pratt & Whitney, Passaredo, InterBrasil, TransBrasil, Varig, Rio-Sul, Nordeste, OceanAir, SETE, Rico, Força Aérea Brasileira, Microsoft Flight Simulator and the other names mentioned belong to their respective owners. The license gives no rights over them.
 
-Embraer, Collins, Pratt & Whitney, Passaredo, Microsoft Flight Simulator e os outros nomes citados pertencem aos seus donos. A licença não dá direito sobre eles.
+Embraer, Collins, Pratt & Whitney, Passaredo, InterBrasil, TransBrasil, Varig, Rio-Sul, Nordeste, OceanAir, SETE, Rico, Força Aérea Brasileira, Microsoft Flight Simulator e os outros nomes citados pertencem aos seus donos. A licença não dá direito sobre eles.

@@ -1,5 +1,6 @@
 # Selection pictures of MSFS 2024 [SDK: Models and Textures, Aircraft, Thumbnails], from the finished model, at the root of the repository:
 # blender -b --factory-startup --addons cycles,io_scene_gltf2 -P tools/thumbs/render.py -- PackageSources/emb120-brasilia/SimObjects/Airplanes/EMB120ER/model th fsg ; then python tools/thumbs/cut.py assets/thumbnail
+# The liveries (tools/liveries): the same with a fourth argument, the folder with a sheet <id>.png for each one -> build/thumbs/out/jan-<id>-*.png
 import bpy,sys,math,mathutils,os
 from mathutils import Vector as V
 a=sys.argv[sys.argv.index('--')+1:];src,tag=a[0],a[1]
@@ -39,8 +40,18 @@ for o in bpy.data.objects:
     if o.type=='MESH' and not o.hide_render:
         z=[(o.matrix_world@V(q)) for q in o.bound_box]
         if min(p[2] for p in z)<-1.3:print('LOW',o.name,[round(min(p[i] for p in z),2) for i in range(3)],[round(max(p[i] for p in z),2) for i in range(3)])
-if 'f' in K:shot('f',C(11.7,1.55,23.4),C(.75,.95,-.6),43,2160,1032)
-if 's' in K:
-    shot('s',C(-60,1.02,-1.75),C(0,1.02,-1.75),98,1860,680)
-if 'g' in K:   # the same view on a ground that only shows the shadow
-    bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,lo[2]+.01));bpy.context.object.is_shadow_catcher=True;shot('g',C(11.7,1.55,23.4),C(.75,.95,-.6),43,2160,1032)
+def shots():
+    if 'f' in K:shot('f',C(11.7,1.55,23.4),C(.75,.95,-.6),43,2160,1032)
+    if 's' in K:shot('s',C(-60,1.02,-1.75),C(0,1.02,-1.75),98,1860,680)
+    if 'g' in K:ground.hide_render=False;shot('g',C(11.7,1.55,23.4),C(.75,.95,-.6),43,2160,1032);ground.hide_render=True   # the same view on a ground that only shows the shadow
+bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,lo[2]+.01));ground=bpy.context.object;ground.is_shadow_catcher=True;ground.hide_render=True
+if len(a)<4:shots()
+else:
+    # the importer packs the pictures: reload() would bring the packed one back, so every node gets the new picture
+    nodes=[n for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image and n.image.name.upper().startswith('EMB120_LIVERY') and not any(k in n.image.name.upper() for k in ('NORM','COMP'))];assert nodes,'no livery picture in the model'
+    space,alpha=nodes[0].image.colorspace_settings.name,nodes[0].image.alpha_mode
+    for f in sorted(os.listdir(a[3])):
+        if not f.endswith('.png') or '.' in f[:-4]:continue
+        tag=f[:-4];old=nodes[0].image;new=bpy.data.images.load(os.path.abspath(a[3]+'/'+f));new.colorspace_settings.name=space;new.alpha_mode=alpha
+        for n in nodes:n.image=new
+        bpy.data.images.remove(old);shots();print('LIVERY',tag,len(nodes),flush=True)

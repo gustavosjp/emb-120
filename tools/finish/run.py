@@ -89,6 +89,13 @@ def pack():
             with open(p + '.xml', 'w', newline='\n') as f: f.write(f'<BitmapConfiguration>\n    <BitmapSlot>MTL_BITMAP_{s}</BitmapSlot>\n    <UserFlags Type="_DEFAULT">QUALITYHIGH</UserFlags>\n</BitmapConfiguration>\n')
 
 
+def liveries():   # [FLTSIM.n], folders texture.<id>; their paints are big and go straight to PackageSources
+    subprocess.run([sys.executable, ROOT + '/tools/liveries/build.py', f'build/{AC}', '--no-sheets'], check=True)
+
+
+def sheets(): subprocess.run([sys.executable, ROOT + '/tools/liveries/build.py', f'{ROOT}/{AC}', '--sheets'], check=True)
+
+
 def deliver():
     new = f'{W}/build/{PKG}'; dst = f'{ROOT}/{PKG}'; seen = set(); n = 0
     for r, _, fs in os.walk(new):
@@ -99,7 +106,7 @@ def deliver():
     for r, _, fs in os.walk(dst):
         for f in fs:
             k = os.path.relpath(os.path.join(r, f), dst)
-            if k not in seen: retry(lambda: os.remove(os.path.join(dst, k))); n += 1; print('  removed', k)
+            if k not in seen and not ('texture.' in k and f.startswith('EMB120_LIVERY.PNG') and os.path.isdir(os.path.dirname(f'{new}/{k}'))): retry(lambda: os.remove(os.path.join(dst, k))); n += 1; print('  removed', k)
     print(f'PackageSources: {len(seen)} files, {n} changed')
 
 
@@ -122,7 +129,8 @@ STEPS = [
     before42, 'press41', 'kit42', 'ext41', voices, 'tcas43',
     # the captain's tablet
     'efb44',
-    pack, deliver,
+    # 0.9.1: liveries, with the registration of each one on the panel
+    'plate45', pack, liveries, deliver, sheets,
 ]
 
 

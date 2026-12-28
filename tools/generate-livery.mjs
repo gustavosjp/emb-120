@@ -13,9 +13,10 @@ import { deflateSync } from 'node:zlib';
 
 const execFileAsync = promisify(execFile);
 
-const [, , simDir, previewDir] = process.argv;
+const blank = process.argv.includes('--blank');   // no airline paint, only what every airplane has (joints, boots, doors, dirt): the base of tools/liveries and of the paintkit
+const [, , simDir, previewDir] = process.argv.filter((a) => a !== '--blank');
 if (!simDir) {
-  console.error('Usage: node tools/generate-livery.mjs <simDir> [previewDir]');
+  console.error('Usage: node tools/generate-livery.mjs <simDir> [previewDir] [--blank]');
   process.exit(2);
 }
 
@@ -36,7 +37,7 @@ const LIVERY_HTML = String.raw`<!doctype html>
 <body style="margin:0;background:#fff">
 <canvas id="cv" width="8192" height="8192"></canvas>
 <script>addEventListener('error', (e) => fetch('/error', { method: 'POST', body: e.message + ' line ' + e.lineno })); addEventListener('unhandledrejection', (e) => fetch('/error', { method: 'POST', body: String(e.reason && e.reason.stack || e.reason) }));
-const W = 4096, H = 4096;
+const W = 4096, H = 4096, BRAND = ${!blank};
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d', { willReadFrequently: true });
 const K = 2; ctx.scale(K, K);   // the paint comes out at 8192: at 4096 (5 mm a pixel) the edges of the stripes showed steps; the drawing keeps its 4096 units and the other maps their size
@@ -142,7 +143,7 @@ function drawFuselageAndTailProfile(isPort) {
   // Look at Photos 1, 2 & 3 of PT-SLE:
   // The dark slate-charcoal field covers the entire vertical fin/rudder above the aft fuselage spine,
   // starting smoothly on the dorsal fin fillet at z = -4.35, y = 1.15 and slanting down-aft to z = -9.55, y = 0.42!
-  {
+  if (BRAND) {
     const [xTop, yTop] = pt(-10.5, 4.30);
     const [xBot, yBot] = pt(-7.5, 0.40);
     const gFin = ctx.createLinearGradient(xTop, yTop, xBot, yBot);
@@ -185,7 +186,7 @@ function drawFuselageAndTailProfile(isPort) {
   // - Upper branch sweeps UP and AFT from the dorsal fin (z = -5.60..-7.95, y = +0.98) in a bold curved J-swoop to the top-aft rudder tip (z = -11.45, y = +4.12)!
 
   // A) Deep Ochre/Bronze Under-Ribbon (warm lower shadow ribbon)
-  {
+  if (BRAND) {
     const [gx0, gy0] = pt(0.5, 0.9);
     const [gx1, gy1] = pt(-9.5, 0.2);
     const gOchre = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
@@ -211,7 +212,7 @@ function drawFuselageAndTailProfile(isPort) {
   }
 
   // B) Main Broad Bright Golden-Yellow Wave (upper forward tip -> mid trough -> high dorsal crest -> tailcone arch)
-  {
+  if (BRAND) {
     const [gx0, gy0] = pt(0.6, 0.9);
     const [gx1, gy1] = pt(-9.6, 0.5);
     const gGold = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
@@ -252,7 +253,7 @@ function drawFuselageAndTailProfile(isPort) {
   }
 
   // C) Vertical Stabilizer & Rudder Sweeping Golden Triple J-Ribbons (flowing out of dorsal crest up to aft rudder top!)
-  {
+  if (BRAND) {
     const [fx0, fy0] = pt(-5.8, 1.1);
     const [fx1, fy1] = pt(-11.5, 4.1);
     const gTailGold = ctx.createLinearGradient(fx0, fy0, fx1, fy1);
@@ -480,7 +481,7 @@ function drawFuselageAndTailProfile(isPort) {
   // 8. TYPOGRAPHY, BRAZILIAN FLAG & "PAZ" EMBLEM (100% upright & left-to-right!)
   // ---------------------------------------------------------------------------
   // A) "PASSAREDO" title above Windows 1..4 (z in [+0.75, +3.05], y = +0.73 m)
-  {
+  if (BRAND) {
     const zTextCenter = 1.90;
     const [tx, ty] = pt(zTextCenter, 0.73);
     ctx.save();
@@ -494,7 +495,7 @@ function drawFuselageAndTailProfile(isPort) {
   }
 
   // B) "PT-SLE" registration on aft fuselage under the golden arch (z = -6.28 m, y = +0.17 m)
-  {
+  if (BRAND) {
     const [rx, ry] = pt(-6.28, 0.17);
     ctx.save();
     ctx.font = '700 44px "Arial", "Helvetica Neue", sans-serif';
@@ -507,7 +508,7 @@ function drawFuselageAndTailProfile(isPort) {
   }
 
   // C) "LE" fleet code on Nose Landing Gear Door (z = +6.38 m, y = -1.29 m)
-  {
+  if (BRAND) {
     const [nx, ny] = pt(6.38, -1.29);
     ctx.save();
     ctx.fillStyle = '#f5f7f9';
@@ -524,7 +525,7 @@ function drawFuselageAndTailProfile(isPort) {
   }
 
   // D) Brazilian Flag below cockpit side window (z = +4.76 m, y = +0.06 m)
-  {
+  if (BRAND) {
     const [fx, fy] = pt(4.76, 0.06);
     const fw = 0.25 * m, fh = 0.175 * m;
     const x0 = fx - fw / 2, y0 = fy - fh / 2;
@@ -553,7 +554,7 @@ function drawFuselageAndTailProfile(isPort) {
   }
 
   // E) "PAZ" + Golden Bird Swoosh emblem (below Window 1 on Port z=+2.92, y=-0.02; forward of Window 1 on Starboard z=+3.48, y=+0.22)
-  {
+  if (BRAND) {
     const [px, py] = isPort ? pt(2.92, -0.03) : pt(3.48, 0.22);
     ctx.save();
     // Golden bird wings swoosh
@@ -633,7 +634,7 @@ function drawWingPlanform(isUpper) {
     drawBootSegment(sgn, 1.30, 0.67, 2.86, 0.46, 0.21);
 
     // Subtle dark metallic/charcoal nacelle-footprint & exhaust soot wash near |X| in [2.95, 3.65]
-    if (isUpper) {
+    if (BRAND && isUpper) {
       const [nx0, ny0] = wPt(sgn * 2.92, 0.55);
       const [nx1, ny1] = wPt(sgn * 3.68, -1.85);
       ctx.fillStyle = '#3e4349';
@@ -685,7 +686,7 @@ function drawWingPlanform(isUpper) {
   ctx.fillStyle = '#383d43';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (isUpper) {
+  if (!BRAND) { /* the registration belongs to the paint */ } else if (isUpper) {
     const [pLx, pLy] = wPt(+7.35, -0.58);
     ctx.save();
     ctx.translate(pLx, pLy);
@@ -802,7 +803,7 @@ function drawNacelleSide(isLeftChart) {
   gNac.addColorStop(0.32, '#43484e');
   gNac.addColorStop(0.75, '#383d42');
   gNac.addColorStop(1.00, '#2e3237');
-  ctx.fillStyle = gNac;
+  ctx.fillStyle = BRAND ? gNac : '#f3f5f7';
   ctx.fillRect(px0, py0, pw, ph);
 
   // 2. the sheets between the ring seams (tools/lib/cowl.mjs) a shade apart, still the same dark paint; the keel strip darker
@@ -822,7 +823,7 @@ function drawNacelleSide(isLeftChart) {
     ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.lineTo(...p3);
     ctx.lineTo(...p4); ctx.lineTo(...p5); ctx.lineTo(...p6);
     ctx.closePath();
-    ctx.fillStyle = '#f2f4f7';
+    ctx.fillStyle = BRAND ? '#f2f4f7' : '#f3f5f7';
     ctx.fill();
   }
 
@@ -1187,4 +1188,4 @@ if (previewDir) {
   writeRgbPngFromRgba(join(previewDir, 'livery_comp.png'), comp, N);
 }
 
-console.log(`Generated 8192x8192 Passaredo PT-SLE Livery: DDS ${(ddsBuf.length / 1024 / 1024).toFixed(2)} MiB` + (previewDir ? ' + _preview/livery.png' : ''));
+console.log(`Generated 8192x8192 ${blank ? 'blank' : 'Passaredo PT-SLE'} Livery: DDS ${(ddsBuf.length / 1024 / 1024).toFixed(2)} MiB` + (previewDir ? ' + _preview/livery.png' : ''));
