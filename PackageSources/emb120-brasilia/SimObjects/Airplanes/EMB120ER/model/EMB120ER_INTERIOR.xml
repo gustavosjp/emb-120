@@ -4708,6 +4708,26 @@
 				<EMISSIVE_CODE>0</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="EFB_TABLET" Node="EFB_TABLET">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>EFB_TABLET</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_EFB_STOW, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="EFB_FRAME_HIT" Node="EFB_FRAME_HIT">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>TABLET: ON THE ARM / ON THE CONSOLE</TOOLTIPID>
+				<TOOLTIP_TITLE>TABLET: ON THE ARM / ON THE CONSOLE</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_EFB_STOW, number) 0 &gt; ! (&gt;L:EMB120_EFB_STOW, number)</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="SCREEN_EFB" Node="SCREEN_EFB">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(E:TIME OF DAY, enum) 3 == if{ 0.5 } els{ (E:TIME OF DAY, enum) 2 == if{ 0.75 } els{ 1 } }</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
 		<Component ID="Dim_LT_MAP_L" Node="LT_MAP_L">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>LT_MAP_L</ANIM_NAME>

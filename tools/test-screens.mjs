@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('..', import.meta.url)), air = join(root, 'Pa
 const js = readFileSync(join(root, 'instruments/dist/EMB120Efis85.js'), 'utf8').replace(/<\/script/g, '<\\/script');
 const sdk = readFileSync(join(root, 'instruments/node_modules/@microsoft/msfs-sdk/msfssdk-iife.js'), 'utf8').replace(/<\/script/g, '<\\/script');   // the library the aircraft ships
 const cfg = existsSync(join(air, 'panel/panel.cfg')) ? readFileSync(join(air, 'panel/panel.cfg'), 'utf8') : '';
-if ((cfg.match(/^htmlgauge/gm) ?? []).length !== 1 || !cfg.includes(`texture = ${PAGE.texture}`)) throw new Error('panel.cfg is not the one-page one: run tools/make-cfgs.mjs');
+if ((cfg.match(/^htmlgauge.*EFIS85/gm) ?? []).length !== 1 || (cfg.match(/^\[VCockpit/gm) ?? []).length !== 2 || !cfg.includes(`texture = ${PAGE.texture}`)) throw new Error('panel.cfg is not the one-page one: run tools/make-cfgs.mjs');
 const tmp = mkdtempSync(join(tmpdir(), 'emb120-scr-')), page = join(tmp, 'p.html');
 writeFileSync(page, `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#400"><script>
 let K = 10;

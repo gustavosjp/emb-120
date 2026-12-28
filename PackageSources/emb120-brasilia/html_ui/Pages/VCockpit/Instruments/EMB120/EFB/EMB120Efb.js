@@ -1,0 +1,2031 @@
+(function (msfsSdk) {
+    'use strict';
+
+    let air = null, airReady = false;
+    const realSim = {
+        get: (name, unit) => Number(SimVar.GetSimVarValue(name, unit)) || 0,
+        getString: (name) => { var _a; return String((_a = SimVar.GetSimVarValue(name, 'string')) !== null && _a !== void 0 ? _a : ''); },
+        setL: (name, value) => { void SimVar.SetSimVarValue(`L:${name}`, 'number', value); },
+        setA: (name, unit, value) => { void SimVar.SetSimVarValue(name, unit, value); },
+        setS: (name, value) => { void SimVar.SetSimVarValue(name, 'string', value); },
+        key: (name, value = 0) => { void SimVar.SetSimVarValue(`K:${name}`, 'number', value); },
+        onKey: (names, f) => {
+            const g = (typeof globalThis !== 'undefined' ? globalThis : window);
+            if (!g.RegisterViewListener || !g.Coherent)
+                return;
+            g.RegisterViewListener('JS_LISTENER_KEYEVENT', () => { var _a, _b; (_a = g.Coherent) === null || _a === void 0 ? void 0 : _a.on('keyIntercepted', (k) => { if (names.includes(k))
+                f(k); }); for (const n of names)
+                (_b = g.Coherent) === null || _b === void 0 ? void 0 : _b.call('INTERCEPT_KEY_EVENT', n, 0); });
+        },
+        traffic: () => {
+            const g = (typeof globalThis !== 'undefined' ? globalThis : window);
+            if (!air && g.RegisterViewListener)
+                air = g.RegisterViewListener('JS_LISTENER_AIR_TRAFFIC', () => { airReady = true; });
+            return air && airReady ? Promise.race([air.call('GET_AIR_TRAFFIC'), new Promise((r) => { setTimeout(() => r(null), 1000); })]) : Promise.resolve(null);
+        },
+        now: () => Date.now(),
+    };
+
+    const L = (t) => t.trim().split('\n').map((q) => q.trim().split('|'));
+    const NORMAL = [
+        { title: 'BEFORE START', lines: L(`EXT INSPECT|COMPL
+    BELTS|SECURE
+    INVERTERS|CKD/ON
+    CABIN LIGHTS|PAX ON
+    CABIN SIGNS|SET
+    EMERG LIGHTS|CKD/ON
+    ALARM LIGHTS|CKD
+    AUX/EL FTHR|CKD
+    FLAPS BIT|CKD
+    RUDDER SYS|CKD/ON
+    BRAKES/PARK|CKD/SET
+    EL HYD PUMPS|CKD/OFF
+    ICE PROT|CKD/OFF
+    OXY MASKS|CKD100%
+    PAX OXY SW|AUTO
+    PAX OXY KNOB|AUTO
+    FD/AUTOPILOT|CKD/OFF
+    LO SPD ALARM|CKD
+    FIRE/SMK DET|CKD
+    GPWS|CKD
+    FLT INSTR|SET/XCK
+    NAV/RADIOS|SET
+    RADAR/XPDR|STBY
+    FUEL TOT/QTY|SET
+    VOICE RCDR|CKD
+    T/O WARNING|CKD
+    POWER LEVERS|G IDLE
+    COND LEVERS|F CUT
+    PRESSURIZ|SET
+    STALL WARN|CKD
+    FLT RECORDER|SET
+    AIL/RUD TRIM|ZERO
+    LOGBOOK/PINS|ONBOARD
+    T/O DATA|CKD/SET
+    ELEV TRIM|SET
+    DOORS/WINDOW|CLOSED
+    CABIN|SECURE
+    ROTATE BCN|ON
+    FUEL PUMPS|ON
+    AIR COND|OFF
+    RADIO MASTER|OFF
+    VOLT/AMP|CKD`) },
+        { title: 'THRU FLIGHT', lines: L(`EXT INSPECT|COMPL
+    BELTS|SECURE
+    BACKUP BATT|ON
+    CABIN LIGHTS|PAX ON
+    CABIN SIGNS|SET
+    EMERG LIGHTS|ARMED
+    PARK BRAKE|SET
+    FLT INSTR|X-CKD
+    NAV/RADIOS|SET
+    RADAR/XPDR|STBY
+    FUEL TOT/QTY|SET
+    POWER LEVERS|G IDLE
+    COND LEVERS|F CUT
+    PRESSURIZ|SET
+    T/O DATA|CKD/SET
+    FLT RECORDER|SET
+    AIL/RUD TRIM|SET
+    ELEV TRIM|SET
+    DOORS/WINDOW|CLOSED
+    CABIN|SECURE
+    ROTATE BCN|ON
+    FUEL PUMPS|ON
+    AIR COND|OFF
+    RADIO MASTER|OFF
+    VOLT/AMP|CKD`) },
+        { title: 'BEFORE TAXI', lines: L(`ELEC PANEL|CKD/SET
+    FUEL SYSTEM|CKD/AUT
+    FLAPS|15
+    PROP SYNC|OFF
+    EEC|CKD/ON
+    EL HYD PUMPS|AUTO
+    ICE PROT|AS REQD
+    AIR COND|SET
+    RADIO MASTER|ON
+    GROUND EQPT|REMOVED`) },
+        { title: 'BEFORE T/O', lines: L(`T/O BRIEFING|COMPL
+    AUTOFEATHER|CKD/ON
+    COND LEVERS|CKD/MIN
+    FLT DIRECTOR|SET
+    FLAPS|15 SET
+    FLT CONTROLS|CKD
+    FLT ATTDT|NOTIFD
+    CONTAM CHECK|AS REQD
+    HOLD ITEMS
+    EXT LIGHTS|SET
+    PITOT STATIC|ON
+    AIR COND|SET
+    TRANSPONDER|ON ALT
+    ANTI-SKID|ON
+    ALARM PANEL|CKD
+    COND LEVERS|MAX RPM`) },
+        { title: 'AFTER T/O', lines: L(`AUTOFEATHER|OFF
+    PROP SYNC|ON
+    AIR COND/APU|SET
+    LANDING GEAR|UP
+    FLAPS|0
+    PRESSURIZ|CKD
+    ABOVE 10000 FT
+    EXT LIGHTS|OFF
+    FLT ATTDT|NOTIFD`) },
+        { title: 'CRUISE', lines: L(`POWER LEVERS|SET
+    PRESSURIZ|CHECK`) },
+        { title: 'DESCENT', lines: L(`WSHLD HEAT|AS REQD
+    AIR COND|SET
+    LDG DATA|SET
+    PRESSURIZ|SET
+    APP BRIEFING|COMPL
+    BELOW 10000 FT
+    EXT LIGHTS|ON
+    SEAT BELTS|ON
+    PITCH TRIM|CKD
+    FLT ATTDT|NOTIFD
+    ALTIMETERS|SET/XCK`) },
+        { title: 'APPROACH', lines: L(`WSHLD HEAT|AS REQD
+    AUTOFEATHER|ON
+    PROP SYNC|OFF
+    ALTIMETERS|SET/XCK
+    APP AIDS|SET/XCK`) },
+        { title: 'LANDING', lines: L(`FLT ATTDT|NOTIFY
+    LANDING GEAR|DOWN
+    FLAPS|SET
+    COND LEVERS|MAX RPM
+    AP/YAW DAMP|OFF`) },
+        { title: 'AFTER LDG', lines: L(`EXT LIGHTS|SET
+    FUEL PUMPS|SET
+    AUTOFEATHER|OFF
+    PROP SYNC|OFF
+    ICE/PITOT|OFF
+    RADAR/XPDR|STBY
+    FLAPS|UP
+    TRIMS|SET
+    APU|AS REQD
+    ANTI-SKID|OFF`) },
+        { title: 'SHUTDOWN', lines: L(`PARK BRAKE|SET
+    MAIN GENS|OFF
+    EL HYD PUMPS|OFF
+    AIR COND|AS REQD
+    RADIO MASTER|AS REQD
+    BACKUP BATT|AS REQD
+    POWER LEVERS|IDLE
+    COND LEVERS|F CUT
+    ROTATE BCN|OFF
+    SEAT BELTS|OFF
+    EMERG LIGHTS|OFF
+    PWR SELECT|AS REQD`) },
+        { title: 'LEAVING', lines: L(`EMERG LIGHTS|OFF
+    EXT/INT LTS|OFF
+    AUTOFEATHER|OFF
+    PROP SYNC|OFF
+    APU/GPU|OFF
+    AIR COND|OFF
+    INVRTR 2 - 1|OFF
+    STBY HORIZON|CAGED
+    BACKUP BATT|OFF
+    RADAR/XPDR|OFF
+    RADIO MASTER|OFF
+    GUST LOCK|LOCKED
+    PWR SELECT|OFF
+    DOORS/WINDOW|CLOSED
+    GEAR PINS|INSTLD
+    WHEEL CHOCKS|INSTLD`) },
+    ];
+    const EMERGENCY = [
+        { title: 'ENG FAIL T/O', lines: L(`ABOVE V1 - FLAPS 15
+    POWER LEVERS|SET
+    AT VR ROTATE|7 DEG
+    POS CLIMB|GEAR UP
+    35 FT SPEED|V2
+    MAX PITCH|12 DEG
+    LEVEL OFF ALT
+    V2+20 FLAPS|0
+    ACCELERATE|VFS
+    MAX CONT PWR|SET
+    CLIMB|VFS`) }, // SOP patterns, p. 6-8
+        { title: 'OEI VISUAL', lines: L(`APP CHECK|COMPL
+    SPEED|160
+    ABEAM MID RUNWAY
+    FLAPS|15
+    SPEED|140
+    ABEAM THRESHOLD
+    LANDING GEAR|DOWN
+    FLAPS|25
+    SPEED|130
+    MAX BANK|30 DEG
+    FINAL|VREF25`) }, // SOP patterns, p. 6-9
+        { title: 'OEI GO ARND', lines: L(`ROTATE|GA ATT
+    GO-ARND PWR|SET
+    FLAPS|15
+    POS CLIMB|GEAR UP
+    CLIMB|APP CLB
+    LEVEL OFF ALT
+    ACCELERATE|VFS
+    V2+20 FLAPS|0
+    CLIMB|VFS`) }, // SOP patterns, p. 6-9
+        { title: 'GEAR FREE F', lines: L(`FF LEVER|IN SEL
+    SELECTOR|EMERG
+    FF LEVER|IN SOCK
+    EACH GEAR|ACTUATE`) }, // Landing gear and brakes, p. 7
+        { title: 'START ABORT', lines: L(`NO IGN LIGHT
+    NO T6 IN 10 SEC
+    T6 FAST OR OVER LIM
+    NO OIL PRESSURE
+    SMOKE OR VIBRATION
+    START SWITCH|ABORT`) }, // SOP, p. 5-41
+        { title: 'ELEC EMERG', lines: L(`EMERG SWITCH|EMERG
+    MAIN GENS|OFF
+    BACK TO NORMAL
+    MAIN GENS|OFF
+    EMERG SWITCH|NORMAL`) }, // Electrical power, emergency mode: the switch goes to EMERG before the generators go off
+    ];
+
+    /** Circuit breakers of the overhead (tools/breakers.mjs). Name = row + column, 'G22'. L:EMB120_CB_<name> = 1 when pulled. */
+    for (const i of [1, 2]) {
+        for (const k of ['LP', 'LL', 'MP', 'OH', 'FL', 'EP'])
+            ['J17'];
+        for (const k of ['DOH', 'PACK', 'BOH', 'DLK', 'BCL'])
+            [`C${18 + i}`];
+    }
+
+    /**
+     * Letters as the EFIS tubes write them: strokes of one width on a grid 4 wide and 6 high with cut corners.
+     * Each letter: strokes apart by a space, points as two digits (x from the left, y from the bottom). Letters without strokes here fall back to the font.
+     */
+    const G = {
+        A: '00 04 26 44 40|02 42', B: '00 06 36 45 44 33 03|33 42 41 30 00', C: '45 36 16 05 01 10 30 41', D: '00 06 26 44 42 20 00', E: '46 06 00 40|03 33', F: '46 06 00|03 33', G: '45 36 16 05 01 10 30 41 43 23', H: '00 06|40 46|03 43',
+        I: '10 30|20 26|16 36', J: '46 41 30 10 01', K: '00 06|46 03 40', L: '06 00 40', M: '00 06 23 46 40', N: '00 06 40 46', O: '10 01 05 16 36 45 41 30 10', P: '00 06 36 45 44 33 03', Q: '10 01 05 16 36 45 41 30 10|22 40', R: '00 06 36 45 44 33 03|23 40',
+        S: '45 36 16 05 04 13 33 42 41 30 10 01', T: '06 46|26 20', U: '06 01 10 30 41 46', V: '06 20 46', W: '06 10 23 30 46', X: '00 46|06 40', Y: '06 23 46|23 20', Z: '06 46 00 40',
+        0: '10 01 05 16 36 45 41 30 10', 1: '15 26 20|10 30', 2: '05 16 36 45 44 00 40', 3: '05 16 36 45 44 33 13|33 42 41 30 10 01', 4: '30 36 02 42', 5: '46 06 03 33 42 41 30 10 01', 6: '45 36 16 05 01 10 30 41 42 33 03', 7: '06 46 10', 8: '13 04 05 16 36 45 44 33 13 02 01 10 30 41 42 33', 9: '01 10 30 41 45 36 16 05 04 13 43',
+        '-': '03 43', '+': '03 43|21 25', '.': '20 21', '/': '00 46', ':': '21 22|24 25', '\u00b0': '14 15 25 24 14', ' ': '',
+    };
+    for (const k of Object.keys(G))
+        G[k].split('|').filter(Boolean).map((s) => s.split(' ').map((q) => [Number(q[0]), Number(q[1])]));
+
+    /** PW118 real torque %: prefers TURB ENG MAX TORQUE PERCENT:i, falling back to ENG TORQUE:i / 7272 lb.ft. */
+    function readTorquePct(s, i) {
+        const pct = s.get(`TURB ENG MAX TORQUE PERCENT:${i}`, 'percent');
+        if (pct > 0.5)
+            return pct;
+        const ftlb = s.get(`ENG TORQUE:${i}`, 'foot pounds');
+        return ftlb > 0 ? (ftlb / 7272) * 100 : pct;
+    }
+
+    /**
+     * Figures of the EMB-120ER (PW118) for the tablet's tables and calculators. Weights in kilograms and distances in metres unless said otherwise.
+     * No table exists here for V speeds, takeoff torque, wind, slope or wet runway: the tablet leaves those to the pilot and says so.
+     */
+    const KG = 2.204623;
+    /** Structural limits. */
+    const LIMIT = { mzfw: 10900, mtow: 11990, mlw: 11700, fuel: 2600, bagRear: 550};
+    /** Takeoff field length, flap 15, dry paved level runway, no wind, bleed off, EEC on. Rows: pressure altitude; columns: 8,250 to 12,000 kg every 250. */
+    const TKOF = {
+        kg0: 8250, step: 250, alt: [0, 2000, 4000, 6000, 8000],
+        isa: [
+            [1003, 1016, 1034, 1052, 1075, 1097, 1123, 1148, 1185, 1227, 1269, 1312, 1366, 1442, 1532, 1645],
+            [1043, 1057, 1075, 1093, 1116, 1141, 1173, 1210, 1256, 1308, 1364, 1436, 1507, 1600, 1716, 1850],
+            [1102, 1112, 1128, 1149, 1174, 1201, 1240, 1287, 1338, 1401, 1482, 1566, 1671, 1792, 1924, 2108],
+            [1139, 1153, 1176, 1204, 1235, 1266, 1309, 1363, 1435, 1503, 1596, 1685, 1805, 1902, 2076, 2222],
+            [1256, 1276, 1311, 1345, 1379, 1423, 1500, 1558, 1658, 1739, 1850, 1934, 2065, 2164, 2346, 2522],
+        ],
+        isa15: [
+            [1031, 1046, 1064, 1083, 1106, 1131, 1161, 1195, 1240, 1289, 1341, 1402, 1478, 1551, 1672, 1832],
+            [1093, 1103, 1119, 1140, 1167, 1192, 1230, 1278, 1331, 1393, 1477, 1560, 1665, 1793, 1935, 2112],
+            [1145, 1158, 1179, 1206, 1238, 1269, 1310, 1365, 1439, 1505, 1597, 1682, 1805, 1898, 2064, 2245],
+            [1218, 1243, 1277, 1313, 1356, 1406, 1477, 1547, 1645, 1727, 1836, 1914, 2055, 2172, 2339, 2525],
+            [1292, 1334, 1383, 1457, 1521, 1609, 1695, 1807, 1890, 1989, 2091, 2206, 2331, 2509, 2703, 2822],
+        ],
+    };
+    /** Takeoff weight limited by the climb, flap 15, bleed off, EEC on: [outside temperature, kg] for each pressure altitude, up to ISA + 35. */
+    const CLIMB = [
+        { alt: 0, pts: [[15.1, 12431], [33.2, 12285], [50, 10203]] },
+        { alt: 2000, pts: [[11.25, 12307], [25.05, 12178], [45, 9941]] },
+        { alt: 4000, pts: [[7.1, 12169], [17, 12036], [42.3, 9541]] },
+        { alt: 6000, pts: [[3, 12006], [9, 11916], [37.1, 9125]] },
+        { alt: 8000, pts: [[-1, 11676], [1.05, 11641], [33.1, 8691]] },
+    ];
+    /** Landing field length, flap 45, dry level runway, no wind, ISA: metres at 8,000 and at 12,000 kg. */
+    const LAND = { alt: [0, 2000, 4000, 6000, 8000, 10000], kg: [8000, 12000], m: [[1067, 1403], [1111, 1471], [1160, 1537], [1212, 1609], [1269, 1682], [1382, 1834]] };
+    /** Payload against range at FL250, ISA, reserves for 100 NM and 45 minutes, for an aircraft of 7,628 kg empty and equipped. */
+    const RANGE = {
+        bow: 7628, maxPayload: 3272,
+        fast: [[308, 3272], [1382, 1780], [1452, 0]],
+        long: [[322, 3272], [1517, 1778], [1745, 0]],
+        /** Takeoff weight lines at maximum cruise speed: kg, then two points (range, payload). */
+        tow: [
+            [9000, 0, 775, 612, 0], [9250, 0, 1022, 787, 0], [9500, 0, 1272, 962, 0], [9750, 0, 1524, 1130, 0], [10000, 0, 1770, 1305, 0], [10250, 0, 2022, 1452, 30],
+            [10500, 0, 2270, 1440, 310], [10750, 0, 2520, 1430, 540], [11000, 0, 2770, 1418, 800], [11250, 0, 3025, 1407, 1055], [11500, 0, 3268, 1400, 1300],
+            [11750, 150, 3272, 1388, 1545], [11990, 308, 3272, 1382, 1780],
+        ],
+    };
+    /** Balance: arms in feet from the datum, as in flight_model.cfg; envelope in % MAC and pounds. */
+    const BALANCE = {
+        macLe: 314.45, mac: 78.74, emptyLb: 15823, emptyArm: 27.71,
+        /** Payload stations of the sim, 1-based: pilot, copilot, attendant, rows 1-3, 4-7, 8-10, rear and front baggage. */
+        arm: [12, 12, 13.9, 20.59, 28.34, 36.08, 43.59, 12.26], fuelArm: 28.17, paxLb: 170, crewLb: [190, 190, 150],
+        ground: [[6, 14330], [6, 18297], [18.2, 24030], [21.9, 25794], [23.3, 26433], [42, 26433], [42, 15873]],
+        /** Wider limits in flight, drawn only as far as they are known: forward and aft. */
+        flight: [[[4, 14330], [4, 18297], [13.4, 22707], [19.5, 25353]], [[43.5, 25353], [44, 22707], [44, 15873]]],
+    };
+    /** Turning radii on the ground, metres, by nose wheel angle: nose, nose wheel, outer gear, inner gear, outer wing tip, inner wing tip, tail. */
+    const TURN = {
+        deg: [30, 35, 40, 45, 50],
+        r: [[15.24, 14.16, 15.66, 8.52, 21.99, 2.28, 18.96], [13.59, 12.37, 13.54, 6.39, 19.87, 0.63, 17.27], [12.42, 11.06, 11.89, 4.75, 18.22, 1.69, 16.02],
+            [11.55, 10.08, 10.55, 3.41, 16.88, 2.98, 15.06], [10.9, 9.32, 9.43, 2.29, 15.76, 4.08, 14.3]],
+        pavement180: 18.85,
+    };
+    const SIZE = { length: 20, span: 19.78, height: 6.35};
+    /** Fuel sticks under each wing, 1 (root) to 4 (tip): litres in that wing at reading 0.1, litres for each unit more, highest reading. */
+    const STICK = [[233, 41.7, 9.5], [505, 39.19, 7.5], [724, 49.22, 6.5], [971, 51.67, 5.5]];
+    const DIALS = [
+        { id: 'trq', pt: 'Torque', en: 'Torque', unit: '%', min: 0, max: 120, bands: [[0, 100, 'ok'], [100, 110, 'warn'], [110, 120, 'bad']] },
+        { id: 't6', pt: 'T6', en: 'T6', unit: '\u00b0C', min: 0, max: 1000, bands: [[400, 800, 'ok'], [800, 816, 'warn'], [816, 1000, 'bad']] },
+        { id: 'nh', pt: 'NH e NL', en: 'NH and NL', unit: '%', min: 0, max: 110, bands: [[62, 100, 'ok'], [100, 110, 'bad']] },
+        { id: 'np', pt: 'Np, h\u00e9lice', en: 'Np, propeller', unit: '%', min: 0, max: 110, bands: [[50, 100, 'ok'], [100, 110, 'bad']], notePt: '100 % = 1.300 rpm', noteEn: '100 % = 1,300 rpm' },
+        { id: 'oilp', pt: 'Press\u00e3o do \u00f3leo', en: 'Oil pressure', unit: 'psi', min: 0, max: 100, bands: [[0, 40, 'bad'], [40, 55, 'warn'], [55, 65, 'ok'], [65, 70, 'warn'], [70, 100, 'bad']] },
+        { id: 'oilt', pt: 'Temperatura do \u00f3leo', en: 'Oil temperature', unit: '\u00b0C', min: -60, max: 140, bands: [[-60, -40, 'bad'], [-40, 45, 'warn'], [45, 100, 'ok'], [100, 115, 'warn'], [115, 140, 'bad']] },
+        { id: 'hyd', pt: 'Hidr\u00e1ulico', en: 'Hydraulics', unit: 'psi', min: 0, max: 4000, bands: [[0, 1000, 'bad'], [1000, 2700, 'warn'], [2700, 3100, 'ok'], [3100, 3800, 'warn'], [3800, 4000, 'bad']] },
+        { id: 'apur', pt: 'APU, rota\u00e7\u00e3o', en: 'APU speed', unit: '%', min: 0, max: 120, bands: [[96, 104, 'ok'], [104, 110, 'warn'], [110, 120, 'bad']] },
+        { id: 'apue', pt: 'APU, EGT', en: 'APU EGT', unit: '\u00b0C', min: 0, max: 900, bands: [[0, 680, 'ok'], [680, 732, 'warn'], [732, 900, 'bad']] },
+    ];
+    /** Service points: metres from the nose, from the centre line and above the ground. */
+    const SERVICE = [
+        { pt: 'Fonte externa', en: 'External power', x: 2.3, side: 1.0, left: true, h: 1.6, notePt: '28 V, 300 a 1.500 A', noteEn: '28 V, 300 to 1,500 A' },
+        { pt: 'Oxig\u00eanio', en: 'Oxygen', x: 4.0, side: 0.8, left: false, h: 1.5, notePt: 'carga 1.850 psi', noteEn: 'charge 1,850 psi' },
+        { pt: 'Toalete dianteiro', en: 'Forward toilet', x: 4.6, side: 0.7, left: false, h: 1.3, notePt: '', noteEn: '' },
+        { pt: '\u00d3leo dos motores', en: 'Engine oil', x: 6.9, side: 3.0, left: false, h: 1.8, notePt: 'tanque de 8,9 l', noteEn: '8.9 l tank' },
+        { pt: 'Combust\u00edvel, press\u00e3o', en: 'Pressure refuelling', x: 8.4, side: 4.3, left: false, h: 1.5, notePt: '35 a 50 psi', noteEn: '35 to 50 psi' },
+        { pt: 'Combust\u00edvel, por cima', en: 'Overwing refuelling', x: 8.6, side: 8.4, left: true, h: 2.1, notePt: 'um bocal por asa', noteEn: 'one filler each wing' },
+        { pt: 'Ar condicionado', en: 'Air conditioning', x: 10.8, side: 0.3, left: false, h: 1.1, notePt: 'at\u00e9 40 kg/min', noteEn: 'up to 40 kg/min' },
+        { pt: 'Toalete traseiro', en: 'Aft toilet', x: 12.7, side: 0.4, left: false, h: 1.2, notePt: '', noteEn: '' },
+    ];
+    /** Minutes of a turnaround and of a stop on the way: name, start, length in each. */
+    const TURNAROUND = [
+        { pt: 'Desembarque', en: 'Deplane', full: [0, 2], stop: [0, 1] },
+        { pt: 'Descarregar bagagem', en: 'Unload bags', full: [0, 3], stop: [0, 2] },
+        { pt: 'Limpeza e galley', en: 'Cabin and galley', full: [2, 5], stop: [1, 3] },
+        { pt: 'Carregar bagagem', en: 'Load bags', full: [3, 3], stop: [2, 2] },
+        { pt: 'Combust\u00edvel', en: 'Fuel', full: [2, 4], stop: [1, 2] },
+        { pt: 'Toalete', en: 'Toilet', full: [2, 6], stop: [0, 0] },
+        { pt: 'Embarque', en: 'Board', full: [7, 2], stop: [4, 1] },
+    ];
+
+    /** Straight line between points; the ends hold beyond the table. */
+    function lerp(xs, ys, x) {
+        if (x <= xs[0])
+            return ys[0];
+        for (let i = 1; i < xs.length; i++)
+            if (x <= xs[i])
+                return ys[i - 1] + ((ys[i] - ys[i - 1]) * (x - xs[i - 1])) / (xs[i] - xs[i - 1]);
+        return ys[ys.length - 1];
+    }
+    const along = (pts, x) => lerp(pts.map((p) => p[0]), pts.map((p) => p[1]), x);
+    const isaTemp = (ft) => 15 - 1.98 * (ft / 1000);
+    /** Pressure altitude of a field, 27 ft to the hectopascal. */
+    const pressureAlt = (elevFt, qnh) => elevFt + (1013.25 - qnh) * 27;
+    /** Takeoff field length, metres. Colder than ISA and below sea level count as ISA and sea level, so the answer errs on the long side. */
+    function takeoffRunway(kg, pa, oat) {
+        const dev = Math.max(0, oat - isaTemp(Math.max(0, pa)));
+        if (pa > 8000)
+            return { off: 'alt' };
+        if (dev > 15.5)
+            return { off: 'temp' };
+        if (kg > 12000)
+            return { off: 'weight' };
+        const w = TKOF.isa[0].map((_, i) => TKOF.kg0 + i * TKOF.step), row = (t) => lerp(TKOF.alt, t.map((r) => lerp(w, r, kg)), pa);
+        const a = row(TKOF.isa), b = row(TKOF.isa15);
+        return { v: a + (b - a) * Math.min(1, dev / 15) };
+    }
+    /** Heaviest takeoff the climb allows, kg. */
+    function climbLimit(pa, oat) {
+        if (pa > 8000)
+            return { off: 'alt' };
+        const p = Math.max(0, pa), dev = oat - isaTemp(p);
+        if (dev > 35.5)
+            return { off: 'temp' };
+        // compared at the same distance from ISA, since the lines of two altitudes bend at different temperatures
+        return { v: lerp(CLIMB.map((c) => c.alt), CLIMB.map((c) => along(c.pts, isaTemp(c.alt) + dev)), p) };
+    }
+    /** Landing field length, metres; the table is for ISA only. */
+    function landingRunway(kg, pa) {
+        if (pa > 10000)
+            return { off: 'alt' };
+        if (kg > 12000)
+            return { off: 'weight' };
+        return { v: lerp(LAND.alt, LAND.m.map((r) => lerp(LAND.kg, r, kg)), pa) };
+    }
+    /** Fuel at takeoff for a distance and payload at maximum cruise and FL250, reserves in it, kg; NaN beyond the aircraft's reach. */
+    function fuelFor(nm, payload) {
+        if (payload > RANGE.maxPayload || nm > along(RANGE.fast.map(([r, p]) => [-p, r]), -payload) + 0.5)
+            return NaN;
+        const at = RANGE.tow.map(([, r0, p0, r1, p1]) => p0 + ((p1 - p0) * (nm - r0)) / (r1 - r0)), w = RANGE.tow.map((t) => t[0]);
+        let i = 1;
+        while (i < at.length - 1 && at[i] < payload)
+            i++;
+        const tow = w[i - 1] + ((w[i] - w[i - 1]) * (payload - at[i - 1])) / (at[i] - at[i - 1]);
+        return tow - RANGE.bow - payload;
+    }
+    /** Farthest with this payload, NM. */
+    const reach = (payload, long) => { const t = long ? RANGE.long : RANGE.fast; return payload > RANGE.maxPayload ? 0 : along(t.map(([r, p]) => [-p, r]), -payload); };
+    /** Distance to begin the descent: 3 NM to the thousand feet and 5 to slow down. */
+    const descentNm = (fromFt, toFt) => Math.max(0, ((fromFt - toFt) / 1000) * 3 + (fromFt > toFt ? 5 : 0));
+    /** Added to VREF: half the steady headwind and the whole gust. */
+    const windAdd = (steady, gust) => Math.round(Math.max(0, steady) / 2 + Math.max(0, gust));
+    /** Head (+) or tail (-) and cross (+ from the right) of a wind on a runway, knots. */
+    function windOn(rwyDeg, dir, kt) {
+        const a = ((dir - rwyDeg) * Math.PI) / 180;
+        return { head: kt * Math.cos(a), cross: kt * Math.sin(a) };
+    }
+    /** Standard pressure, psi. */
+    const isaPsi = (ft) => 14.696 * Math.pow(1 - 6.8756e-6 * ft, 5.2559);
+    /** Lowest cabin altitude the pressurisation can hold (7.0 psi). */
+    function cabinAlt(ft, diff = 7) {
+        const p = isaPsi(ft) + diff;
+        return p >= 14.696 ? 0 : (1 - Math.pow(p / 14.696, 1 / 5.2559)) / 6.8756e-6;
+    }
+    // ---- weight and balance, pounds and feet ----
+    const macOf = (lb, moment) => ((moment / lb) * 12 - BALANCE.macLe) / BALANCE.mac * 100;
+    function balance(l, taxi, trip) {
+        let w = BALANCE.emptyLb, m = w * BALANCE.emptyArm;
+        l.st.forEach((lb, i) => { w += lb; m += lb * BALANCE.arm[i]; });
+        const tof = Math.max(0, l.fuel - taxi), lf = Math.max(0, tof - trip), cg = (f) => macOf(w + f, m + f * BALANCE.fuelArm);
+        return { zfw: w, tow: w + tof, ldw: w + lf, cgZfw: cg(0), cgTow: cg(tof), cgLdw: cg(lf) };
+    }
+    /** Inside the envelope for takeoff and landing? */
+    function cgOk(lb, mac) {
+        const f = BALANCE.ground.slice(1, 5);
+        return lb <= BALANCE.ground[4][1] && mac <= 42 && mac >= lerp(f.map((p) => p[1]), f.map((p) => p[0]), lb);
+    }
+    /** Radii at a nose wheel angle of 30 to 50 degrees. */
+    const turnRadii = (deg) => TURN.r[0].map((_, i) => lerp(TURN.deg, TURN.r.map((r) => r[i]), deg));
+    /** Litres in the wing from the outermost stick (1 to 4) that reads more than zero. */
+    function stickLitres(stick, reading) { const [l0, k, top] = STICK[stick - 1]; return Math.round(l0 + k * (Math.max(0.1, Math.min(top, reading)) - 0.1)); }
+    /** Great circle: nautical miles and the first true course. */
+    function gc(a, b) {
+        const r = Math.PI / 180, p = a.lat * r, q = b.lat * r, d = (b.lon - a.lon) * r, s = Math.sin((q - p) / 2) ** 2 + Math.cos(p) * Math.cos(q) * Math.sin(d / 2) ** 2;
+        return { nm: 2 * 3440.065 * Math.asin(Math.min(1, Math.sqrt(s))), crs: ((Math.atan2(Math.sin(d) * Math.cos(q), Math.cos(p) * Math.sin(q) - Math.sin(p) * Math.cos(q) * Math.cos(d)) / r) + 360) % 360 };
+    }
+    const kgOf = (lb) => lb / KG, lbOf = (kg) => kg * KG;
+
+    /**
+     * Items of the normal checklists that the aircraft can answer by itself: true = as asked, false = not yet. The rest gives null and is ticked by hand.
+     * Items about a check done by eye or a test are left to the pilot even where a switch could be read.
+     */
+    const on = (s, n) => s.get(n, 'bool') > 0, sw = (s, id) => s.get(`L:EMB120_SW_${id}`, 'number');
+    const all = (s, ids, ok) => ids.every((i) => ok(sw(s, i)));
+    const PUMPS = ['PMP_LF', 'PMP_LR', 'PMP_RF', 'PMP_RR'], flap = (s) => s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees');
+    const lights = (s, any) => { const l = ['LIGHT LANDING:1', 'LIGHT LANDING:2'].map((n) => on(s, n)); return any ? l.every(Boolean) : !l.some(Boolean); };
+    const BY = {
+        'PARK BRAKE|SET': (s) => on(s, 'BRAKE PARKING POSITION'),
+        'EMERG LIGHTS|ARMED': (s) => sw(s, 'EMLT') === 1, 'EMERG LIGHTS|OFF': (s) => sw(s, 'EMLT') === 0,
+        'BACKUP BATT|ON': (s) => sw(s, 'BKB') > 0, 'BACKUP BATT|OFF': (s) => sw(s, 'BKB') === 0,
+        'ROTATE BCN|ON': (s) => on(s, 'LIGHT BEACON'), 'ROTATE BCN|OFF': (s) => !on(s, 'LIGHT BEACON'),
+        'FUEL PUMPS|ON': (s) => all(s, PUMPS, (v) => v > 0),
+        'RADIO MASTER|ON': (s) => sw(s, 'RMN') > 0, 'RADIO MASTER|OFF': (s) => sw(s, 'RMN') === 0,
+        'DOORS/WINDOW|CLOSED': (s) => [0, 1].every((i) => s.get(`INTERACTIVE POINT OPEN:${i}`, 'percent') < 1),
+        'SEAT BELTS|ON': (s) => on(s, 'CABIN SEATBELTS ALERT SWITCH'), 'SEAT BELTS|OFF': (s) => !on(s, 'CABIN SEATBELTS ALERT SWITCH'),
+        'AIR COND|OFF': (s) => all(s, ['PACK1', 'PACK2'], (v) => v === 0),
+        'FLAPS|15': (s) => Math.abs(flap(s) - 15) < 1, 'FLAPS|15 SET': (s) => Math.abs(flap(s) - 15) < 1, 'FLAPS|0': (s) => flap(s) < 1, 'FLAPS|UP': (s) => flap(s) < 1,
+        'PROP SYNC|ON': (s) => sw(s, 'PSYNC') > 0, 'PROP SYNC|OFF': (s) => sw(s, 'PSYNC') === 0,
+        'EL HYD PUMPS|AUTO': (s) => all(s, ['HYD1', 'HYD2'], (v) => v === 1), 'EL HYD PUMPS|OFF': (s) => all(s, ['HYD1', 'HYD2'], (v) => v === 0),
+        'AUTOFEATHER|ON': (s) => sw(s, 'AFTHR') > 0, 'AUTOFEATHER|OFF': (s) => sw(s, 'AFTHR') === 0,
+        'PITOT STATIC|ON': (s) => all(s, ['PIT1', 'PIT2', 'PITX'], (v) => v > 0),
+        'TRANSPONDER|ON ALT': (s) => s.get('TRANSPONDER STATE:1', 'enum') === 4,
+        'ANTI-SKID|ON': (s) => all(s, ['ASK_O', 'ASK_I'], (v) => v > 0), 'ANTI-SKID|OFF': (s) => all(s, ['ASK_O', 'ASK_I'], (v) => v === 0),
+        'LANDING GEAR|UP': (s) => !on(s, 'GEAR HANDLE POSITION') && s.get('GEAR LEFT POSITION', 'percent') < 1,
+        'LANDING GEAR|DOWN': (s) => ['LEFT', 'CENTER', 'RIGHT'].every((g) => s.get(`GEAR ${g} POSITION`, 'percent') > 99),
+        'EXT LIGHTS|ON': (s) => lights(s, true), 'EXT LIGHTS|OFF': (s) => lights(s, false),
+        'AP/YAW DAMP|OFF': (s) => !on(s, 'AUTOPILOT MASTER') && !on(s, 'AUTOPILOT YAW DAMPER'),
+        'MAIN GENS|OFF': (s) => [1, 2].every((i) => !on(s, `GENERAL ENG MASTER ALTERNATOR:${i}`)),
+        'ICE/PITOT|OFF': (s) => all(s, ['PIT1', 'PIT2', 'PITX', 'INL1', 'INL2', 'WSH1', 'WSH2'], (v) => v === 0),
+        'INVRTR 2 - 1|OFF': (s) => all(s, ['INV1', 'INV2'], (v) => v === 0),
+        'APU/GPU|OFF': (s) => sw(s, 'EXT') === 0 && s.get('APU PCT RPM', 'percent') < 5,
+        'GUST LOCK|LOCKED': (s) => on(s, 'L:EMB120_GUST_LOCK'),
+        'PWR SELECT|OFF': (s) => !on(s, 'ELECTRICAL MASTER BATTERY:1') && sw(s, 'EXT') === 0,
+    };
+    const measured = (s, _list, item, want) => { const f = BY[`${item}|${want}`]; return f ? f(s) : null; };
+
+    /** `message` is 'net' or what SimBrief said. */
+    class OfpError extends Error {
+    }
+    const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
+    const str = (v) => (typeof v === 'string' ? v : '');
+    /** The text of the plan: line breaks kept, tags dropped. It is shown as text, never as HTML. */
+    const plainText = (html) => html
+        .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|h\d|tr)>/gi, '\n').replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, '&')
+        .replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\s+$/g, '');
+    /** Cut where SimBrief turns the page; only SimBrief's own pictures are kept. */
+    const planPages = (html) => html.split(/<h2[^>]*page-break[^>]*>[\s\S]*?<\/h2>/i).map((part) => {
+        const images = [], re = /<img[^>]*\ssrc="(https:\/\/www\.simbrief\.com\/[^"]+)"/gi;
+        for (let m = re.exec(part); m; m = re.exec(part))
+            images.push(m[1]);
+        return { text: plainText(part), images };
+    }).filter((p) => p.text !== '' || p.images.length > 0);
+    /** SimBrief's answer as an Ofp. */
+    function readOfp(j) {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11;
+        const lb = str((_a = j === null || j === void 0 ? void 0 : j.params) === null || _a === void 0 ? void 0 : _a.units).toLowerCase().startsWith('kg') ? 2.204623 : 1, w = (v) => num(v) * lb;
+        const fx = (_b = j === null || j === void 0 ? void 0 : j.navlog) === null || _b === void 0 ? void 0 : _b.fix, list = fx ? (Array.isArray(fx) ? fx : [fx]) : [], pax = num((_c = j === null || j === void 0 ? void 0 : j.weights) === null || _c === void 0 ? void 0 : _c.pax_count);
+        return {
+            orig: str((_d = j === null || j === void 0 ? void 0 : j.origin) === null || _d === void 0 ? void 0 : _d.icao_code), origName: str((_e = j === null || j === void 0 ? void 0 : j.origin) === null || _e === void 0 ? void 0 : _e.name), origRwy: str((_f = j === null || j === void 0 ? void 0 : j.origin) === null || _f === void 0 ? void 0 : _f.plan_rwy),
+            dest: str((_g = j === null || j === void 0 ? void 0 : j.destination) === null || _g === void 0 ? void 0 : _g.icao_code), destName: str((_h = j === null || j === void 0 ? void 0 : j.destination) === null || _h === void 0 ? void 0 : _h.name), destRwy: str((_j = j === null || j === void 0 ? void 0 : j.destination) === null || _j === void 0 ? void 0 : _j.plan_rwy), altn: str((_k = j === null || j === void 0 ? void 0 : j.alternate) === null || _k === void 0 ? void 0 : _k.icao_code),
+            route: str((_l = j === null || j === void 0 ? void 0 : j.general) === null || _l === void 0 ? void 0 : _l.route), cruise: num((_m = j === null || j === void 0 ? void 0 : j.general) === null || _m === void 0 ? void 0 : _m.initial_altitude), nm: num((_o = j === null || j === void 0 ? void 0 : j.general) === null || _o === void 0 ? void 0 : _o.route_distance) || num((_p = j === null || j === void 0 ? void 0 : j.general) === null || _p === void 0 ? void 0 : _p.air_distance), ete: num((_q = j === null || j === void 0 ? void 0 : j.times) === null || _q === void 0 ? void 0 : _q.est_time_enroute),
+            flight: str((_r = j === null || j === void 0 ? void 0 : j.atc) === null || _r === void 0 ? void 0 : _r.callsign) || str((_s = j === null || j === void 0 ? void 0 : j.general) === null || _s === void 0 ? void 0 : _s.icao_airline) + str((_t = j === null || j === void 0 ? void 0 : j.general) === null || _t === void 0 ? void 0 : _t.flight_number), made: num((_u = j === null || j === void 0 ? void 0 : j.params) === null || _u === void 0 ? void 0 : _u.time_generated),
+            block: w((_v = j === null || j === void 0 ? void 0 : j.fuel) === null || _v === void 0 ? void 0 : _v.plan_ramp), trip: w((_w = j === null || j === void 0 ? void 0 : j.fuel) === null || _w === void 0 ? void 0 : _w.enroute_burn) || w((_x = j === null || j === void 0 ? void 0 : j.fuel) === null || _x === void 0 ? void 0 : _x.est_burn), taxi: w((_y = j === null || j === void 0 ? void 0 : j.fuel) === null || _y === void 0 ? void 0 : _y.taxi), reserve: w((_z = j === null || j === void 0 ? void 0 : j.fuel) === null || _z === void 0 ? void 0 : _z.reserve), altnFuel: w((_0 = j === null || j === void 0 ? void 0 : j.fuel) === null || _0 === void 0 ? void 0 : _0.alternate_burn),
+            zfw: w((_1 = j === null || j === void 0 ? void 0 : j.weights) === null || _1 === void 0 ? void 0 : _1.est_zfw), tow: w((_2 = j === null || j === void 0 ? void 0 : j.weights) === null || _2 === void 0 ? void 0 : _2.est_tow), ldw: w((_3 = j === null || j === void 0 ? void 0 : j.weights) === null || _3 === void 0 ? void 0 : _3.est_ldw), pax, paxLb: w((_4 = j === null || j === void 0 ? void 0 : j.weights) === null || _4 === void 0 ? void 0 : _4.pax_weight), bagLb: Math.max(0, w((_5 = j === null || j === void 0 ? void 0 : j.weights) === null || _5 === void 0 ? void 0 : _5.payload) - pax * w((_6 = j === null || j === void 0 ? void 0 : j.weights) === null || _6 === void 0 ? void 0 : _6.pax_weight)),
+            sid: str((_7 = j === null || j === void 0 ? void 0 : j.general) === null || _7 === void 0 ? void 0 : _7.sid_ident), sidTrans: str((_8 = j === null || j === void 0 ? void 0 : j.general) === null || _8 === void 0 ? void 0 : _8.sid_trans), star: str((_9 = j === null || j === void 0 ? void 0 : j.general) === null || _9 === void 0 ? void 0 : _9.star_ident), starTrans: str((_10 = j === null || j === void 0 ? void 0 : j.general) === null || _10 === void 0 ? void 0 : _10.star_trans),
+            fixes: list.map((f) => ({
+                ident: str(f === null || f === void 0 ? void 0 : f.ident), type: str(f === null || f === void 0 ? void 0 : f.type), via: str(f === null || f === void 0 ? void 0 : f.via_airway), lat: num(f === null || f === void 0 ? void 0 : f.pos_lat), lon: num(f === null || f === void 0 ? void 0 : f.pos_long), sidStar: str(f === null || f === void 0 ? void 0 : f.is_sid_star) === '1', alt: num(f === null || f === void 0 ? void 0 : f.altitude_feet),
+                nm: num(f === null || f === void 0 ? void 0 : f.distance), sec: num(f === null || f === void 0 ? void 0 : f.time_total), fuel: w(f === null || f === void 0 ? void 0 : f.fuel_plan_onboard), windDir: num(f === null || f === void 0 ? void 0 : f.wind_dir), windKt: num(f === null || f === void 0 ? void 0 : f.wind_spd),
+            })),
+            pages: planPages(str((_11 = j === null || j === void 0 ? void 0 : j.text) === null || _11 === void 0 ? void 0 : _11.plan_html)),
+        };
+    }
+    /** `user`: the SimBrief name, or the number of the account. */
+    async function fetchOfp(user) {
+        var _a;
+        const id = user.trim();
+        let j;
+        try {
+            j = await (await fetch(`https://www.simbrief.com/api/xml.fetcher.php?${/^\d+$/.test(id) ? 'userid' : 'username'}=${encodeURIComponent(id)}&json=1`)).json();
+        }
+        catch (_b) {
+            throw new OfpError('net');
+        }
+        const st = str((_a = j === null || j === void 0 ? void 0 : j.fetch) === null || _a === void 0 ? void 0 : _a.status);
+        if (st && st !== 'Success')
+            throw new OfpError(st);
+        return readOfp(j);
+    }
+
+    /** Rejects after a while: some of the sim's listeners never answer. */
+    const within = (p, ms = 15000) => new Promise((ok, no) => {
+        const t = window.setTimeout(() => no(new Error('timeout')), ms);
+        p.then((v) => { window.clearTimeout(t); ok(v); }, (e) => { window.clearTimeout(t); no(e); });
+    });
+
+    const PHASES = ['prep', 'board', 'out', 'fly', 'down', 'in'];
+    const DEFAULTS = { theme: 'day', autoNight: true, unit: 'kg', lang: 'pt', user: '', autoPhase: true, todWarn: true, autoTick: true, gsx: true, dim: 0, realTime: true };
+    const RATE = { pax: 5, off: 8, bagKg: 150, fuelKg: 320 }; // passengers and kilograms a minute, at a small stand with one truck
+    const SEATS = 30, STOP_KT = 0.5;
+    /** Seat 0..29 = row * 3 + column (A alone, then B and C across the aisle) to payload station 1-based. */
+    const stationOf = (seat) => { const r = Math.floor(seat / 3); return r < 3 ? 4 : r < 7 ? 5 : 6; };
+    class App {
+        constructor(sim, sv) {
+            this.sim = sim;
+            this.sv = sv;
+            this.screen = 'now';
+            this.phase = 'prep';
+            this.keys = null;
+            this.ask = null;
+            /** Message at the foot of the screen and when it goes. */
+            this.note = null;
+            // flight
+            this.ofp = null;
+            this.ofpBusy = false;
+            this.ofpPage = -1;
+            this.ofpScroll = 0;
+            this.orig = null;
+            this.dest = null;
+            this.altn = null;
+            this.metar = {};
+            this.fmc = null;
+            this.sent = 'no';
+            this.missing = [];
+            this.rwyDep = '';
+            this.rwyArr = '';
+            this.perfTab = 'to';
+            this.over = {}; // figures typed over the sim's on the performance screen
+            this.offAt = 0;
+            this.offFuel = 0;
+            this.onAt = 0;
+            this.touch = NaN;
+            this.wasGround = true;
+            this.warned = false;
+            // charts
+            this.ch = { apt: '', group: 'apt', from: 'LIDO', list: [], state: 'idle', open: null, pages: [], page: 0,
+                src: '', zoom: 1, x: 0, y: 0, follow: false, full: false, map: false, nm: 20, draw: false, first: 0, night: true };
+            this.pins = [];
+            /** Lines drawn on a chart, by page, in fractions of it. */
+            this.ink = {};
+            this.asked = 0;
+            // weights: what the pilot wants on board
+            this.seats = Array(SEATS).fill(true);
+            this.bagRear = 600;
+            this.bagFwd = 100;
+            this.fuelWant = 0;
+            this.loading = { pax: false, fuel: false };
+            this.aboard = Array(SEATS).fill(true);
+            this.carry = 0;
+            this.paxLb = BALANCE.paxLb;
+            this.lastSim = -1;
+            // checklists: "n0:3" = normal list 0, item 3
+            this.list = { emerg: false, i: 0, page: 0 };
+            this.ticks = {};
+            this.table = 'eng';
+            this.tv = { nose: 45, stick: 3, read: 3, nm: 300, pay: 2500, fl: 250, zoom: 0 };
+            this.push = '';
+            this.nextWx = 0;
+            this.nextNear = 0;
+            this.nearest = '';
+            // ---- words and numbers ----
+            this.t = (pt, en) => (this.set.lang === 'pt' ? pt : en);
+            /** 12345 as 12.345 or 12,345. */
+            this.n = (v, d = 0) => {
+                if (!isFinite(v))
+                    return '---';
+                const [a, b] = Math.abs(v).toFixed(d).split('.'), pt = this.set.lang === 'pt', s = a.replace(/\B(?=(\d{3})+$)/g, pt ? '.' : ',');
+                return (v < 0 && Number(v.toFixed(d)) !== 0 ? '-' : '') + s + (b ? (pt ? ',' : '.') + b : '');
+            };
+            /** Pounds in the chosen unit, to 10. */
+            this.w = (lb, unit = true) => this.n(Math.round((this.set.unit === 'kg' ? kgOf(lb) : lb) / 10) * 10) + (unit ? ' ' + this.set.unit : '');
+            this.hm = (s) => { const m = Math.max(0, Math.floor(s / 60)); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+            this.set = Object.assign(Object.assign({}, DEFAULTS), this.read('SET', {}));
+            this.speeds = this.read('SPD', {});
+            this.pins = this.read('PINS', []);
+            this.sample();
+            this.syncLoad();
+            sv.onRoute((r) => { this.fmc = r; });
+            sv.askRoute();
+            sv.onRouteResult((r) => { if (r.id !== this.asked)
+                return; this.missing = r.missing; this.sent = r.ok && !r.missing.length ? 'ok' : 'part'; });
+            // a tablet started in flight, or on the ground with the engines running, begins at that phase
+            this.phase = !this.live.ground ? 'fly' : this.live.run.some(Boolean) ? 'out' : 'prep';
+            this.wasGround = this.live.ground;
+            if (!this.live.ground) {
+                this.offAt = this.live.sim;
+                this.offFuel = this.live.fuel;
+            }
+        }
+        tell(text, warn = false) { this.note = { text, warn, until: this.sim.now() + (warn ? 9000 : 5000) }; }
+        read(k, d) { try {
+            const s = this.sv.load('EMB120_EFB_' + k);
+            return s ? JSON.parse(s) : d;
+        }
+        catch (_a) {
+            return d;
+        } }
+        write(k, v) { this.sv.save('EMB120_EFB_' + k, JSON.stringify(v)); }
+        change(k, v) { this.set[k] = v; this.write('SET', this.set); }
+        go(s) {
+            var _a, _b, _c, _d;
+            this.screen = s;
+            this.ch.full = false;
+            if (s === 'charts' && !this.ch.apt)
+                void this.openAirport(this.live.ground && this.phase !== 'in' ? (_b = (_a = this.orig) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : this.nearest : (_d = (_c = this.dest) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : this.nearest);
+        }
+        // ---- the aircraft ----
+        sample() {
+            const s = this.sim, on = (n) => s.get(n, 'bool') > 0;
+            this.live = {
+                ground: on('SIM ON GROUND'), gs: s.get('GROUND VELOCITY', 'knots'), ias: s.get('AIRSPEED INDICATED', 'knots'), alt: s.get('INDICATED ALTITUDE', 'feet'), vs: s.get('VERTICAL SPEED', 'feet per minute'),
+                lat: s.get('PLANE LATITUDE', 'degrees'), lon: s.get('PLANE LONGITUDE', 'degrees'), hdg: s.get('PLANE HEADING DEGREES TRUE', 'degrees'), utc: s.get('E:ZULU TIME', 'seconds'), sim: s.get('E:SIMULATION TIME', 'seconds'),
+                tod: s.get('E:TIME OF DAY', 'enum'), run: [1, 2].map((i) => on(`GENERAL ENG COMBUSTION:${i}`)), fuel: this.fuelLb(), st: BALANCE.arm.map((_, i) => s.get(`PAYLOAD STATION WEIGHT:${i + 1}`, 'pounds')),
+                weight: s.get('TOTAL WEIGHT', 'pounds'), mac: s.get('CG PERCENT', 'percent'), brake: on('BRAKE PARKING POSITION'), oat: s.get('AMBIENT TEMPERATURE', 'celsius'), qnh: s.get('SEA LEVEL PRESSURE', 'millibars') || 1013.25,
+                windDir: s.get('AMBIENT WIND DIRECTION', 'degrees'), windKt: s.get('AMBIENT WIND VELOCITY', 'knots'), reg: s.getString('ATC ID') || 'PT-SLE',
+            };
+        }
+        perGal() { return this.sim.get('FUEL WEIGHT PER GALLON', 'pounds') || 6.7; }
+        fuelLb() { return (this.sim.get('FUELSYSTEM TANK QUANTITY:1', 'gallons') + this.sim.get('FUELSYSTEM TANK QUANTITY:2', 'gallons')) * this.perGal(); }
+        get still() { return this.live.ground && this.live.gs < STOP_KT; }
+        /** Four times a second. */
+        poll() {
+            const was = this.live;
+            this.sample();
+            const l = this.live, now = this.sim.now();
+            if (this.note && now > this.note.until)
+                this.note = null;
+            if (this.set.autoNight && was.tod !== l.tod)
+                this.set.theme = l.tod === 1 ? 'day' : 'night';
+            this.load(this.lastSim < 0 ? 0 : Math.max(0, Math.min(5, l.sim - this.lastSim)));
+            this.lastSim = l.sim;
+            if (this.wasGround && !l.ground) {
+                this.offAt = l.sim;
+                this.offFuel = l.fuel;
+                this.onAt = 0;
+                this.warned = false;
+            }
+            if (!this.wasGround && l.ground) {
+                this.onAt = l.sim;
+                this.touch = this.sim.get('PLANE TOUCHDOWN NORMAL VELOCITY', 'feet per second') * 60;
+            }
+            this.wasGround = l.ground;
+            if (this.set.autoPhase)
+                this.follow();
+            const d = this.toDest(), tod = this.tod();
+            if (this.set.todWarn && !this.warned && !l.ground && this.phase === 'fly' && d > 0 && tod > 0 && d < tod + 5 && l.alt > 8000 && l.vs > -300) {
+                this.warned = true;
+                this.tell(this.t('Descida em 5 NM. Prepare a aproxima\u00e7\u00e3o.', 'Descent in 5 NM. Prepare the approach.'), true);
+            }
+            if (this.push && (!this.pushing() || !l.ground))
+                this.push = '';
+            if (now > this.nextNear) {
+                this.nextNear = now + 60000;
+                this.locate();
+            }
+            if (now > this.nextWx) {
+                this.nextWx = now + 120000;
+                this.weather();
+            }
+            this.sv.map.awake(this.screen === 'charts' && this.ch.map);
+        }
+        /** The phase follows what the aircraft does, and only forward, except after a new departure. */
+        follow() {
+            const l = this.live, run = l.run.some(Boolean), p = this.phase, d = this.toDest(), tod = this.tod();
+            let n = p;
+            if (!l.ground) {
+                if (p !== 'down')
+                    n = (tod > 0 && d > 0 && d < tod + 1 && (l.vs < -300 || this.offAt + 600 < l.sim)) || (l.vs < -700 && l.sim - this.offAt > 600) ? 'down' : 'fly';
+            }
+            else if (p === 'fly' || p === 'down')
+                n = 'in';
+            else if ((p === 'prep' || p === 'board') && (run || this.pushing()))
+                n = 'out';
+            else if (p === 'prep' && (this.loading.pax || this.loading.fuel))
+                n = 'board';
+            if (n !== p) {
+                this.phase = n;
+            }
+        }
+        /** A tap on a phase; the last one, once at rest, starts a new flight. */
+        pick(p) { this.phase = p; this.screen = 'now'; }
+        // ---- places ----
+        locate() {
+            void this.sv.nearest(this.live.lat, this.live.lon).then((id) => { this.nearest = id !== null && id !== void 0 ? id : ''; if (id && this.live.ground && !this.ofp && !this.orig)
+                void this.airport(id, 'orig'); }, () => { });
+        }
+        async airport(id, as) {
+            if (!id) {
+                this[as] = null;
+                return;
+            }
+            const a = await within(this.sv.airport(id)).catch(() => null);
+            if (!a) {
+                this.tell(this.t(`${id} n\u00e3o est\u00e1 no banco do simulador`, `${id} is not in the sim's database`), true);
+                return;
+            }
+            this[as] = a;
+            void this.wx(id);
+        }
+        async wx(id) { this.metar[id] = await within(this.sv.metar(id)).catch(() => { var _a; return (_a = this.metar[id]) !== null && _a !== void 0 ? _a : null; }); }
+        weather() { for (const a of [this.orig, this.dest, this.altn])
+            if (a)
+                void this.wx(a.id); }
+        /** The runway chosen, else the plan's, else the one most into the wind among the paved ones. */
+        runway(which) {
+            var _a, _b;
+            const a = which === 'dep' ? this.orig : this.dest, want = which === 'dep' ? this.rwyDep : this.rwyArr;
+            if (!a)
+                return null;
+            const m = this.metar[a.id], all = a.runways.filter((r) => r.paved).length ? a.runways.filter((r) => r.paved) : a.runways, same = (x) => x.replace(/^0/, '');
+            const score = (r) => (m && m.dir !== null ? windOn(r.crs, m.dir, m.kt).head * 100 : 0) + r.m / 100;
+            return (_b = (_a = a.runways.find((r) => want && same(r.id) === same(want))) !== null && _a !== void 0 ? _a : [...all].sort((x, y) => score(y) - score(x))[0]) !== null && _b !== void 0 ? _b : null;
+        }
+        /** Points of the route in order, from the FMC when it has one, else from the plan. Gaps are left out: the line runs on over them. */
+        points() {
+            var _a, _b, _c;
+            if ((_a = this.fmc) === null || _a === void 0 ? void 0 : _a.legs.length) {
+                const i = this.fmc.act;
+                return this.fmc.legs.filter((p) => p.phase !== 'miss' && !p.disc && (p.lat !== 0 || p.lon !== 0)).map((p) => { var _a; return ({ ident: p.ident, lat: p.lat, lon: p.lon, act: ((_a = this.fmc) === null || _a === void 0 ? void 0 : _a.legs[i]) === p }); });
+            }
+            return ((_c = (_b = this.ofp) === null || _b === void 0 ? void 0 : _b.fixes) !== null && _c !== void 0 ? _c : []).map((f) => ({ ident: f.ident, lat: f.lat, lon: f.lon, act: false }));
+        }
+        /** Miles to go: along the FMC's route from its active point, else along the plan from the nearest leg, else straight; -1 = no destination. */
+        toDest() {
+            const l = this.live, end = this.dest;
+            if (!end && !this.ofp)
+                return -1;
+            const p = this.points();
+            if (p.length < 2)
+                return end ? gc(l, end).nm : -1;
+            let k = p.findIndex((x) => x.act);
+            if (k < 0) {
+                let best = Infinity;
+                for (let i = 1; i < p.length; i++) {
+                    const over = gc(p[i - 1], l).nm + gc(l, p[i]).nm - gc(p[i - 1], p[i]).nm;
+                    if (over < best) {
+                        best = over;
+                        k = i;
+                    }
+                }
+            }
+            let d = gc(l, p[k]).nm;
+            for (let i = k + 1; i < p.length; i++)
+                d += gc(p[i - 1], p[i]).nm;
+            return d + (end ? gc(p[p.length - 1], end).nm : 0);
+        }
+        cruise() { var _a, _b, _c; return (_a = this.over.crz) !== null && _a !== void 0 ? _a : (((_b = this.ofp) === null || _b === void 0 ? void 0 : _b.cruise) || ((_c = this.fmc) === null || _c === void 0 ? void 0 : _c.cruiseFt) || 0); }
+        appAlt() { var _a, _b, _c; return (_a = this.over.app) !== null && _a !== void 0 ? _a : Math.ceil((((_c = (_b = this.dest) === null || _b === void 0 ? void 0 : _b.elev) !== null && _c !== void 0 ? _c : 0) + 2500) / 500) * 500; }
+        tod() { const c = this.cruise(); return c ? descentNm(this.live.ground || this.phase === 'fly' ? c : this.live.alt, this.appAlt()) : 0; }
+        // ---- the plan ----
+        importOfp() {
+            if (!this.set.user) {
+                this.keys = { title: this.t('Usu\u00e1rio ou n\u00famero do SimBrief', 'SimBrief name or number'), value: '', num: false, done: (v) => { this.change('user', v.trim()); if (v.trim())
+                        this.importOfp(); } };
+                return;
+            }
+            if (this.ofpBusy)
+                return;
+            this.ofpBusy = true;
+            within(this.sv.ofp(this.set.user), 30000).then((o) => {
+                this.ofp = o;
+                this.rwyDep = o.origRwy;
+                this.rwyArr = o.destRwy;
+                this.sent = 'no';
+                this.over = {};
+                this.fuelWant = Math.min(lbOf(LIMIT.fuel), o.block);
+                this.seats = this.spread(Math.min(SEATS, o.pax));
+                if (o.paxLb > 0)
+                    this.paxLb = o.paxLb;
+                const max = lbOf(LIMIT.bagRear);
+                this.bagRear = Math.min(max, o.bagLb);
+                this.bagFwd = Math.min(100, o.bagLb - this.bagRear);
+                void this.airport(o.orig, 'orig');
+                void this.airport(o.dest, 'dest');
+                void this.airport(o.altn, 'altn');
+                this.tell(this.t(`Voo ${o.orig} a ${o.dest} importado`, `Flight ${o.orig} to ${o.dest} imported`));
+            }, (e) => this.tell(e instanceof OfpError && e.message !== 'net' ? `SimBrief: ${e.message}` : this.t('Sem resposta do SimBrief', 'No answer from SimBrief'), true)).then(() => { this.ofpBusy = false; });
+        }
+        /** Reads the route of the sim's own planner (world map). */
+        importSim() {
+            within(this.sv.planned()).then((r) => {
+                if (!r) {
+                    this.tell(this.t('O simulador n\u00e3o tem rota planejada', 'The sim has no planned route'), true);
+                    return;
+                }
+                const all = r.legs;
+                let nm = 0;
+                for (let i = 1; i < all.length; i++)
+                    nm += gc(all[i - 1], all[i]).nm;
+                this.ofp = { orig: r.orig, origName: '', origRwy: '', dest: r.dest, destName: '', destRwy: '', altn: '', route: all.map((x) => (x.via ? x.via + ' ' : '') + x.ident).join(' '), cruise: r.cruiseFt, nm, ete: 0, flight: '', made: 0,
+                    block: 0, trip: 0, taxi: 0, reserve: 0, altnFuel: 0, zfw: 0, tow: 0, ldw: 0, pax: 0, paxLb: 0, bagLb: 0, sid: r.sid, sidTrans: '', star: r.star, starTrans: '',
+                    fixes: all.map((x) => ({ ident: x.ident, type: 'wpt', via: x.via, lat: x.lat, lon: x.lon, sidStar: false, alt: r.cruiseFt, nm: 0, sec: 0, fuel: 0, windDir: 0, windKt: 0 })), pages: [] };
+                this.sent = 'no';
+                this.over = {};
+                void this.airport(r.orig, 'orig');
+                void this.airport(r.dest, 'dest');
+                this.altn = null;
+                this.tell(this.t('Rota do simulador lida', "The sim's route was read"));
+            }, () => this.tell(this.t('O simulador n\u00e3o respondeu', 'The sim did not answer'), true));
+        }
+        /** Sends the route to the FMC, which drops the one it had: asked first when there is one. */
+        sendRoute(sure = false) {
+            const o = this.ofp;
+            if (!o)
+                return;
+            if (this.fmc && (this.fmc.legs.length > 0 || this.fmc.orig || this.fmc.dest) && !sure) {
+                const f = this.fmc;
+                this.ask = { text: this.t(`O FMC j\u00e1 tem uma rota${f.orig ? `, ${f.orig} a ${f.dest || '----'}` : ''}. A nova apaga essa.`, `The FMC already holds a route${f.orig ? `, ${f.orig} to ${f.dest || '----'}` : ''}. The new one replaces it.`), yes: this.t('Trocar a rota', 'Replace it'), go: () => this.sendRoute(true) };
+                return;
+            }
+            const id = (this.asked = Date.now());
+            this.sent = 'wait';
+            this.missing = [];
+            this.sv.sendRoute({
+                id, orig: o.orig, dest: o.dest, altn: o.altn, cruiseFt: o.cruise, flight: o.flight, depRwy: this.rwyDep, sid: o.sid, sidTrans: o.sidTrans, star: o.star, starTrans: o.starTrans, arrRwy: this.rwyArr, appr: '', apprTrans: '',
+                legs: o.fixes.filter((f) => f.type !== 'apt' && f.ident && f.ident !== 'TOC' && f.ident !== 'TOD' && !(f.sidStar && (f.via === o.sid || f.via === o.star))).map((f) => ({ ident: f.ident, lat: f.lat, lon: f.lon, via: f.sidStar || f.via === 'DCT' ? '' : f.via })),
+            });
+            window.setTimeout(() => { if (this.sent === 'wait' && this.asked === id)
+                this.sent = 'mute'; }, 20000);
+        }
+        // ---- speeds ----
+        speedKey(kind, kg) { return kind + Math.round(kg / 250) * 250; }
+        setSpeed(key, name, v) { this.speeds[key] = Object.assign(Object.assign({}, this.speeds[key]), { [name]: v }); if (!v)
+            delete this.speeds[key][name]; this.write('SPD', this.speeds); }
+        sendSpeeds(to, ld) {
+            var _a, _b, _c, _d, _e, _f, _g;
+            const a = (_a = this.speeds[to]) !== null && _a !== void 0 ? _a : {}, b = (_b = this.speeds[ld]) !== null && _b !== void 0 ? _b : {};
+            this.sv.sendSpeeds({ v1: (_c = a.v1) !== null && _c !== void 0 ? _c : 0, vr: (_d = a.vr) !== null && _d !== void 0 ? _d : 0, v2: (_e = a.v2) !== null && _e !== void 0 ? _e : 0, vfs: (_f = a.vfs) !== null && _f !== void 0 ? _f : 0, vref: (_g = b.vref) !== null && _g !== void 0 ? _g : 0 });
+            this.tell(this.t('Velocidades enviadas ao FMC', 'Speeds sent to the FMC'));
+        }
+        // ---- weights ----
+        spread(n) {
+            const s = Array(SEATS).fill(false);
+            for (let k = 0; k < n; k++)
+                s[Math.floor((k * SEATS) / n)] = true;
+            return s;
+        }
+        get pax() { return this.seats.filter(Boolean).length; }
+        get paxAboard() { return this.aboard.filter(Boolean).length; }
+        /** Takes what is on board as the plan: at the start, or when asked. */
+        syncLoad() {
+            const st = this.live.st;
+            this.aboard = Array(SEATS).fill(false);
+            for (const k of [4, 5, 6]) {
+                const seats = [...Array(SEATS).keys()].filter((i) => stationOf(i) === k), n = Math.min(seats.length, Math.round(st[k - 1] / this.paxLb));
+                for (let i = 0; i < n; i++)
+                    this.aboard[seats[Math.floor((i * seats.length) / n)]] = true;
+            }
+            this.seats = [...this.aboard];
+            this.bagRear = st[6];
+            this.bagFwd = st[7];
+            this.fuelWant = this.live.fuel;
+        }
+        /** Weights and balance of the plan, or of what is on board now. */
+        balance(now = false) {
+            var _a;
+            const z = [0, 0, 0];
+            this.seats.forEach((on, i) => { if (on)
+                z[stationOf(i) - 4] += this.paxLb; });
+            return balance(now ? { st: this.live.st, fuel: this.live.fuel } : { st: [...BALANCE.crewLb, ...z, this.bagRear, this.bagFwd], fuel: this.fuelWant }, this.live.ground ? ((_a = this.ofp) === null || _a === void 0 ? void 0 : _a.taxi) || 100 : 0, this.tripLb());
+        }
+        tripLb() { var _a; return this.live.ground ? ((_a = this.ofp) === null || _a === void 0 ? void 0 : _a.trip) || 0 : this.toDest() > 0 && this.live.gs > 60 ? (this.toDest() / this.live.gs) * this.flow() : 0; }
+        flow() { return this.sim.get('TURB ENG FUEL FLOW PPH:1', 'pounds per hour') + this.sim.get('TURB ENG FUEL FLOW PPH:2', 'pounds per hour'); }
+        blocked() {
+            if (this.still)
+                return false;
+            this.tell(this.t('S\u00f3 com o avi\u00e3o parado no solo', 'Only at rest on the ground'), true);
+            return true;
+        }
+        board(real) {
+            if (this.blocked())
+                return;
+            if (!real) {
+                this.aboard = [...this.seats];
+                this.loading.pax = false;
+                this.writeLoad(this.bagRear, this.bagFwd);
+                return;
+            }
+            if (this.live.run[0]) {
+                this.tell(this.t('Corte o motor esquerdo antes de embarcar', 'Shut the left engine down before boarding'), true);
+                return;
+            }
+            this.door(0, true);
+            this.door(1, true);
+            this.loading.pax = true;
+            this.carry = 0;
+        }
+        refuel(real) { if (this.blocked())
+            return; if (real)
+            this.loading.fuel = true;
+        else {
+            this.loading.fuel = false;
+            this.writeFuel(this.fuelWant);
+        } }
+        stopLoad() { this.loading = { pax: false, fuel: false }; }
+        writeLoad(rear, fwd) {
+            const z = [0, 0, 0];
+            this.aboard.forEach((on, i) => { if (on)
+                z[stationOf(i) - 4] += this.paxLb; });
+            [...z, rear, fwd].forEach((lb, i) => { var _a, _b; return (_b = (_a = this.sim).setA) === null || _b === void 0 ? void 0 : _b.call(_a, `PAYLOAD STATION WEIGHT:${i + 4}`, 'pounds', Math.round(lb)); });
+        }
+        writeFuel(lb) { var _a, _b; const g = lb / this.perGal() / 2; for (const i of [1, 2])
+            (_b = (_a = this.sim).setA) === null || _b === void 0 ? void 0 : _b.call(_a, `FUELSYSTEM TANK QUANTITY:${i}`, 'gallons', Math.min(441, g)); }
+        /** A step of loading at real pace, on the sim's clock. */
+        load(dt) {
+            if (!this.loading.pax && !this.loading.fuel)
+                return;
+            if (!this.still) {
+                this.stopLoad();
+                this.tell(this.t('Carregamento parado: o avi\u00e3o se moveu', 'Loading stopped: the aircraft moved'), true);
+                return;
+            }
+            if (dt <= 0)
+                return;
+            const toward = (v, to, step) => (v < to ? Math.min(to, v + step) : Math.max(to, v - step));
+            if (this.loading.pax && this.sim.get('INTERACTIVE POINT OPEN:0', 'percent') > 90) {
+                this.carry += (dt * (this.pax >= this.paxAboard ? RATE.pax : RATE.off)) / 60;
+                while (this.carry >= 1) { // one passenger at a time: first off, then on, from the front
+                    this.carry -= 1;
+                    let i = this.aboard.findIndex((on, k) => on && !this.seats[k]);
+                    if (i < 0)
+                        i = this.seats.findIndex((on, k) => on && !this.aboard[k]);
+                    if (i >= 0)
+                        this.aboard[i] = !this.aboard[i];
+                }
+                const step = (dt * lbOf(RATE.bagKg)) / 60, rear = toward(this.live.st[6], this.bagRear, step), fwd = toward(this.live.st[7], this.bagFwd, step);
+                this.writeLoad(rear, fwd);
+                if (Math.abs(rear - this.bagRear) < 1 && Math.abs(fwd - this.bagFwd) < 1 && this.aboard.every((on, k) => on === this.seats[k])) {
+                    this.loading.pax = false;
+                    this.tell(this.pax ? this.t('Embarque completo', 'Boarding complete') : this.t('Desembarque completo', 'Everyone is off'));
+                }
+            }
+            if (this.loading.fuel) {
+                const f = toward(this.live.fuel, this.fuelWant, (dt * lbOf(RATE.fuelKg)) / 60);
+                this.writeFuel(f);
+                if (Math.abs(f - this.fuelWant) < 1) {
+                    this.loading.fuel = false;
+                    this.tell(this.t('Abastecimento completo', 'Fuelling complete'));
+                }
+            }
+        }
+        occupied(i) { return this.loading.pax ? this.aboard[i] : this.seats[i]; }
+        // ---- on the stand ----
+        doorOpen(i) { return this.sim.get(`INTERACTIVE POINT OPEN:${i}`, 'percent'); }
+        /** The entry door shuts with its own motor, so it needs power. */
+        door(i, open) {
+            var _a, _b;
+            if (this.blocked())
+                return;
+            if (i === 0 && !open && this.sim.get('L:EMB120_DOOR_PWR', 'bool') <= 0) {
+                this.tell(this.t('Sem energia para fechar a porta', 'No power to shut the door'), true);
+                return;
+            }
+            (_b = (_a = this.sim).setA) === null || _b === void 0 ? void 0 : _b.call(_a, `INTERACTIVE POINT GOAL:${i}`, 'percent', open ? 100 : 0);
+        }
+        gpu() { return { there: this.sim.get('EXTERNAL POWER AVAILABLE:1', 'bool') > 0, on: this.sim.get('L:EMB120_SW_EXT', 'number') > 0 && this.sim.get('EXTERNAL POWER ON:1', 'bool') > 0 }; }
+        toggleGpu() {
+            const g = this.gpu();
+            if (this.blocked())
+                return;
+            if (!g.there) {
+                this.sim.key('REQUEST_POWER_SUPPLY');
+                this.tell(this.t('Fonte pedida', 'Power unit requested'));
+                return;
+            }
+            this.sim.setL('EMB120_SW_EXT', g.on ? 0 : 1);
+        }
+        gsxOn() { return this.set.gsx && this.sim.get('L:FSDT_GSX_COUATL_STARTED', 'number') === 1; }
+        pushing() { const s = this.sim.get('PUSHBACK STATE', 'enum'); return this.sim.get('PUSHBACK ATTACHED', 'bool') > 0 || (s >= 0 && s < 3 && this.push !== ''); }
+        tug(way) {
+            if (this.gsxOn()) {
+                this.sim.setL('FSDT_GSX_MENU_OPEN', 1);
+                return;
+            }
+            if (way === 'stop') {
+                if (this.pushing())
+                    this.sim.key('TOGGLE_PUSHBACK');
+                this.push = '';
+                return;
+            }
+            if (!this.live.ground)
+                return;
+            if (this.doorOpen(0) > 2 || this.doorOpen(1) > 2 || this.gpu().on) {
+                this.tell(this.t('Feche as portas e tire a fonte antes', 'Shut the doors and take the power unit off first'), true);
+                return;
+            }
+            if (this.live.brake) {
+                this.tell(this.t('Solte o freio de estacionamento', 'Release the parking brake'), true);
+                return;
+            }
+            if (!this.pushing())
+                this.sim.key('TOGGLE_PUSHBACK');
+            this.push = way;
+            // the tug is told where the nose must point, as a fraction of a full circle in 32 bits; the tail goes the other way
+            const mag = this.sim.get('PLANE HEADING DEGREES MAGNETIC', 'degrees'), to = (((mag + (way === 'left' ? 90 : way === 'right' ? -90 : 0)) % 360) + 360) % 360;
+            this.sim.key('TUG_HEADING', Math.round((to / 360) * 4294967295));
+        }
+        // ---- charts ----
+        async openAirport(id) {
+            const c = this.ch, was = id;
+            if (!id)
+                return;
+            Object.assign(c, { apt: id, list: [], open: null, pages: [], src: '', first: 0, state: 'busy' });
+            const list = await within(this.sv.charts(id, c.from)).catch((e) => (e === 1 ? [] : null));
+            if (c.apt !== was)
+                return;
+            c.list = list !== null && list !== void 0 ? list : [];
+            c.state = !list ? 'fail' : list.length ? 'ok' : 'none';
+            const f = c.list.find((x) => x.group === c.group);
+            if (f)
+                void this.openChart(f);
+        }
+        async openChart(x) {
+            const c = this.ch;
+            Object.assign(c, { open: x, group: x.group, pages: [], page: 0, src: '', zoom: 1, x: 0, y: 0, map: false });
+            const p = await within(this.sv.pages(x.guid)).catch(() => null);
+            if (c.open !== x)
+                return;
+            if (!(p === null || p === void 0 ? void 0 : p.length)) {
+                this.tell(this.t('A carta n\u00e3o abriu', 'The chart did not open'), true);
+                return;
+            }
+            c.pages = p;
+            this.showPage(0);
+        }
+        showPage(i) {
+            const c = this.ch, p = c.pages[i];
+            if (!p)
+                return;
+            c.page = i;
+            const night = c.night && this.set.theme === 'night' && p.night !== '';
+            this.sv.picture(night ? p.night : p.day, (s) => { c.src = s; });
+        }
+        pinned() { var _a; const g = (_a = this.ch.open) === null || _a === void 0 ? void 0 : _a.guid; return !!g && this.pins.some((p) => p.c.guid === g); }
+        pin() {
+            const c = this.ch.open;
+            if (!c)
+                return;
+            this.pins = this.pinned() ? this.pins.filter((p) => p.c.guid !== c.guid) : [...this.pins, { apt: this.ch.apt, c }].slice(-8);
+            this.write('PINS', this.pins);
+        }
+        // ---- checklists ----
+        lists() { return this.list.emerg ? EMERGENCY : NORMAL; }
+        tickKey(i, l = this.list.i) { return `${this.list.emerg ? 'e' : 'n'}${l}:${i}`; }
+        /** true = the aircraft itself shows this item done; null = it cannot tell. */
+        seen(i, l = this.list.i) { var _a; if (this.list.emerg || !this.set.autoTick)
+            return null; const c = NORMAL[l], q = c.lines[i]; return measured(this.sim, c.title, q[0], (_a = q[1]) !== null && _a !== void 0 ? _a : ''); }
+        done(i, l = this.list.i) { return this.ticks[this.tickKey(i, l)] || this.seen(i, l) === true; }
+        openList(title) { this.list = { emerg: false, i: Math.max(0, NORMAL.findIndex((c) => c.title === title)), page: 0 }; this.screen = 'lists'; }
+        // ---- figures for the runway ----
+        field(which) {
+            var _a, _b, _c, _d, _e;
+            const a = which === 'dep' ? this.orig : this.dest, m = a ? this.metar[a.id] : null, here = which === 'dep' && this.live.ground, k = which, elev = (_a = a === null || a === void 0 ? void 0 : a.elev) !== null && _a !== void 0 ? _a : 0;
+            const oat = (_b = this.over[k + 'T']) !== null && _b !== void 0 ? _b : (here ? Math.round(this.live.oat) : (_c = m === null || m === void 0 ? void 0 : m.temp) !== null && _c !== void 0 ? _c : 15), qnh = (_e = (_d = this.over[k + 'Q']) !== null && _d !== void 0 ? _d : m === null || m === void 0 ? void 0 : m.qnh) !== null && _e !== void 0 ? _e : Math.round(this.live.qnh);
+            return { oat, qnh, elev, pa: pressureAlt(elev, qnh) };
+        }
+        torque(i) { return readTorquePct(this.sim, i); }
+    }
+
+    const PLANE$1 = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 40 40"><path d="M0 -17 L2.6 -7 L15 1 L15 4.5 L2.6 1 L1.8 11 L6.5 14.5 L6.5 17 L0 15.2 L-6.5 17 L-6.5 14.5 L-1.8 11 L-2.6 1 L-15 4.5 L-15 1 L-2.6 -7 Z" fill="#f08bd0" stroke="#101418" stroke-width="1.6"/></svg>';
+    /** The route: a line through its points with their names. */
+    class RouteLayer extends msfsSdk.MapSyncedCanvasLayer {
+        constructor() {
+            super(...arguments);
+            this.dirty = true;
+            this.at = new Float64Array(2);
+        }
+        onAttached() { super.onAttached(); this.props.pts.sub(() => { this.dirty = true; }); }
+        onMapProjectionChanged(p, f) { super.onMapProjectionChanged(p, f); this.dirty = true; }
+        onUpdated(t, e) {
+            super.onUpdated(t, e);
+            if (!this.dirty)
+                return;
+            this.dirty = false;
+            const d = this.display, c = d.context, pts = this.props.pts.get(), pr = this.props.mapProjection;
+            d.clear();
+            if (pts.length < 2)
+                return;
+            c.beginPath();
+            for (const p of pts) {
+                pr.project(p, this.at);
+                c.lineTo(this.at[0], this.at[1]);
+            }
+            c.lineWidth = 4;
+            c.strokeStyle = '#f08bd0';
+            c.stroke();
+            c.font = 'bold 16px Arial';
+            c.lineWidth = 3;
+            c.strokeStyle = '#0b1015';
+            c.fillStyle = '#ffffff';
+            for (const p of pts) {
+                pr.project(p, this.at);
+                c.strokeText(p.ident, this.at[0] + 8, this.at[1] - 8);
+                c.fillText(p.ident, this.at[0] + 8, this.at[1] - 8);
+            }
+        }
+    }
+    function build(bus, pts, size) {
+        const sys = msfsSdk.MapSystemBuilder.create(bus).withBing('emb120-efb-map')
+            .withLayer('emb120route', (c) => msfsSdk.FSComponent.buildComponent(RouteLayer, { model: c.model, mapProjection: c.projection, pts }))
+            .withOwnAirplaneIcon(44, `data:image/svg+xml;base64,${btoa(PLANE$1)}`, msfsSdk.Vec2Math.create(0.5, 0.5))
+            .withOwnAirplanePropBindings(['position', { key: 'hdgTrue', topic: 'actual_hdg_deg_true' }], 10) // true heading, not the gyro's
+            .withFollowAirplane().withProjectedSize(size).build('emb120-efb-map');
+        const t = sys.context.model.getModule(msfsSdk.MapSystemKeys.TerrainColors);
+        t.reference.set(EBingReference.SEA);
+        t.colors.set(msfsSdk.BingComponent.createEarthColorsArray('#2f6f9a', [{ elev: 0, color: '#4f7f4b' }, { elev: 1500, color: '#7d9a55' }, { elev: 4000, color: '#a99a62' }, { elev: 8000, color: '#8a6a48' }, { elev: 14000, color: '#e8e8e8' }], 0, 14000, 60));
+        t.colorsElevationRange.set(0, 14000);
+        return sys;
+    }
+    /** The sim's terrain map around the aircraft, north up. Made when first shown, so if it cannot be, the rest of the tablet goes on. */
+    function simMap(bus) {
+        const size = msfsSdk.Subject.create(msfsSdk.Vec2Math.create(760, 600)), pts = msfsSdk.Subject.create([]);
+        let nm = 20, made = null, awake = false;
+        const zoom = () => { made === null || made === void 0 ? void 0 : made.sys.context.projection.set({ range: msfsSdk.UnitType.NMILE.convertTo(nm, msfsSdk.UnitType.GA_RADIAN) }); };
+        return {
+            attach: (el) => {
+                try {
+                    const sys = build(bus, pts, size);
+                    msfsSdk.FSComponent.render(sys.map, el);
+                    made = { sys, gnss: new msfsSdk.GNSSPublisher(bus), ahrs: new msfsSdk.AhrsPublisher(bus) };
+                    made.gnss.startPublish();
+                    made.ahrs.startPublish();
+                    awake = true;
+                    zoom();
+                }
+                catch (e) {
+                    made = null;
+                    el.textContent = String(e);
+                }
+            },
+            size: (w, h) => { const s = size.get(); if (s[0] !== w || s[1] !== h)
+                size.set(msfsSdk.Vec2Math.create(w, h)); },
+            range: (v) => { if (v !== nm) {
+                nm = v;
+                zoom();
+            } },
+            route: (p) => pts.set(p),
+            awake: (on) => { if (made && on !== awake) {
+                awake = on;
+                if (on)
+                    made.sys.ref.instance.wake();
+                else
+                    made.sys.ref.instance.sleep();
+            } },
+            update: (now) => { if (made && awake) {
+                made.gnss.onUpdate();
+                made.ahrs.onUpdate();
+                made.sys.ref.instance.update(now);
+            } },
+        };
+    }
+
+    const apt = (id) => msfsSdk.ICAO.value('A', '', '', id);
+    // kinds of chart in each group; the rest goes with the airport's
+    const GROUP = {
+        LIDO: { SID: 'dep', SIDPT: 'dep', 'SID Initial Climb': 'dep', ObstDep: 'dep', STAR: 'arr', IAC: 'app', VAC: 'app' }, FAA: { DP: 'dep', ODP: 'dep', STAR: 'arr', IAP: 'app' },
+    };
+    const ORDER = { AGC: 0, APD: 0, APC: 1, HOT: 1, AFC: 2, AOI: 3, LVC: 4, MIN: 5, LAH: 6, DAU: 7, MRC: 8 };
+    const NAMES = { AGC: 'Ground chart', APC: 'Parking chart', AFC: 'Facility chart', AOI: 'Operational info', LVC: 'Low visibility chart', MRC: 'Radar minimum chart' };
+    const lcc = new msfsSdk.LambertConformalConicProjection(), p0 = new Float64Array(2), p1 = new Float64Array(2);
+    const inside = (v, a, b) => v >= Math.min(a, b) && v <= Math.max(a, b);
+    /** Where a position falls on a page with georeferenced areas. The world rectangle of an area only rules out what is far: when the area is turned, its corners do not bound it. */
+    function place(areas, lat, lon, hdg) {
+        for (const a of areas) {
+            const w = a.worldRectangle, c = a.chartRectangle, mx = Math.abs(w.upperLeft[0] - w.lowerRight[0]) + 0.5, my = Math.abs(w.upperLeft[1] - w.lowerRight[1]) + 0.5;
+            if (!inside(lon, Math.min(w.upperLeft[0], w.lowerRight[0]) - mx, Math.max(w.upperLeft[0], w.lowerRight[0]) + mx) || !inside(lat, Math.min(w.upperLeft[1], w.lowerRight[1]) - my, Math.max(w.upperLeft[1], w.lowerRight[1]) + my))
+                continue;
+            try {
+                msfsSdk.ChartUtils.setGeoProjectionFromChartArea(lcc, a);
+                lcc.project({ lat, lon }, p0);
+            }
+            catch (_a) {
+                continue;
+            }
+            if (!inside(p0[0], c.upperLeft[0], c.lowerRight[0]) || !inside(p0[1], c.upperLeft[1], c.lowerRight[1]))
+                continue;
+            const r = (hdg * Math.PI) / 180, d = 0.01;
+            lcc.project({ lat: lat + d * Math.cos(r), lon: lon + (d * Math.sin(r)) / Math.cos((lat * Math.PI) / 180) }, p1);
+            return { x: p0[0], y: p0[1], deg: (Math.atan2(p1[0] - p0[0], -(p1[1] - p0[1])) * 180) / Math.PI };
+        }
+        return null;
+    }
+    /** The simulator's services. */
+    function realServices() {
+        const bus = new msfsSdk.EventBus(), sub = bus.getSubscriber(), pub = bus.getPublisher();
+        const loader = new msfsSdk.FacilityLoader(msfsSdk.FacilityRepository.getRepository(bus));
+        let session = null, view = null, put = () => { };
+        const near = new Map();
+        const facility = async (id, flags) => { await loader.awaitInitialization(); return loader.tryGetFacility(msfsSdk.FacilityType.Airport, apt(id), flags); };
+        return {
+            load: (k) => GetStoredData(k) || null, save: (k, v) => SetStoredData(k, v), ofp: fetchOfp,
+            airport: async (id) => {
+                const f = await facility(id, msfsSdk.AirportFacilityDataFlags.Runways);
+                if (!f)
+                    return null;
+                const rw = msfsSdk.RunwayUtils.getOneWayRunwaysFromAirport(f), ft = 3.28084;
+                return {
+                    id, name: typeof Utils === 'undefined' ? f.name : Utils.Translate(f.name), lat: f.lat, lon: f.lon, elev: (rw.length ? Math.max(...rw.map((r) => r.elevation)) : f.altitude) * ft,
+                    runways: rw.map((r) => ({ id: r.designation, m: r.length, thr: r.startThresholdLength, crs: r.course, elev: r.elevation * ft, paved: msfsSdk.RunwayUtils.getSurfaceCategory(r.surface) === msfsSdk.RunwaySurfaceCategory.Hard })),
+                };
+            },
+            nearest: async (lat, lon) => {
+                await loader.awaitInitialization();
+                session !== null && session !== void 0 ? session : (session = loader.startNearestSearchSessionWithIcaoStructs(msfsSdk.FacilitySearchType.Airport));
+                const r = await (await session).searchNearest(lat, lon, 37040, 20);
+                r.removed.forEach((i) => near.delete(i.ident));
+                r.added.forEach((i) => near.set(i.ident, i));
+                let best = null, d = Infinity;
+                for (const [id, icao] of near) {
+                    const f = await loader.tryGetFacility(msfsSdk.FacilityType.Airport, icao, msfsSdk.AirportFacilityDataFlags.Minimal);
+                    if (f) {
+                        const n = gc({ lat, lon }, f).nm;
+                        if (n < d) {
+                            d = n;
+                            best = id;
+                        }
+                    }
+                }
+                return best;
+            },
+            metar: async (id) => {
+                var _a, _b, _c;
+                await loader.awaitInitialization();
+                const m = await loader.getMetar(id);
+                if (!m)
+                    return null;
+                const k = m.windSpeedUnits === msfsSdk.MetarWindSpeedUnits.MeterPerSecond ? 1.94384 : m.windSpeedUnits === msfsSdk.MetarWindSpeedUnits.KilometerPerHour ? 0.539957 : 1, kt = Math.round(((_a = m.windSpeed) !== null && _a !== void 0 ? _a : 0) * k);
+                return { raw: m.metarString, dir: m.vrb || m.windDir === undefined ? null : m.windDir, kt, gust: m.gust === undefined ? 0 : Math.max(0, Math.round(m.gust * k) - kt), temp: (_b = m.temp) !== null && _b !== void 0 ? _b : null, qnh: (_c = m.altimeterQ) !== null && _c !== void 0 ? _c : (m.altimeterA === undefined ? null : Math.round(m.altimeterA * 33.8639)) };
+            },
+            charts: async (id, from) => {
+                var _a, _b;
+                const out = [];
+                for (const cat of (await msfsSdk.ChartsClient.getIndexForAirport(apt(id), from)).charts) {
+                    const group = (_a = GROUP[from][cat.name]) !== null && _a !== void 0 ? _a : 'apt';
+                    for (const c of cat.charts) {
+                        const code = c.name.split(' ')[0];
+                        out.push({ c: { guid: c.guid, group, name: from === 'LIDO' && NAMES[code] ? c.name.replace(code, NAMES[code]) : c.name }, o: group === 'apt' ? (_b = ORDER[cat.name]) !== null && _b !== void 0 ? _b : 9 : 0 });
+                    }
+                }
+                return out.sort((a, b) => a.o - b.o || a.c.name.localeCompare(b.c.name)).map((x) => x.c);
+            },
+            pages: async (guid) => (await msfsSdk.ChartsClient.getChartPages(guid)).pages.map((p) => {
+                var _a;
+                const url = (n) => { var _a, _b; return (_b = (_a = p.urls.find((u) => u.name === n)) === null || _a === void 0 ? void 0 : _a.url) !== null && _b !== void 0 ? _b : ''; };
+                const areas = ((_a = p.areas) !== null && _a !== void 0 ? _a : []).filter((a) => !!a.geoReferenced).sort((a, b) => Number(b.layer === 'Low') - Number(a.layer === 'Low')); // the main one before the insets
+                return { day: url('light_png'), night: url('dark_png'), w: p.width, h: p.height, hasPlace: areas.length > 0, place: (lat, lon, hdg) => place(areas, lat, lon, hdg) };
+            }),
+            picture: (url, f) => {
+                put = f;
+                if (!view) {
+                    view = new msfsSdk.ChartView();
+                    msfsSdk.ChartsClient.initializeChartView(view).catch(() => { });
+                    view.image.sub((i) => put(i.errorCode ? '' : i.imageUrl));
+                }
+                view.showChartImage(url);
+            },
+            planned: async () => {
+                const r = await (await msfsSdk.FlightPlanRouteManager.getManager()).getEfbRoute(), id = (i) => i.ident.trim();
+                if (!id(r.departureAirport) && !id(r.destinationAirport))
+                    return null;
+                const legs = [];
+                for (const l of r.enroute) {
+                    if (l.isPpos)
+                        continue;
+                    if (l.hasLatLon)
+                        legs.push({ ident: (l.name || id(l.fixIcao)).trim().slice(0, 7) || 'LATLON', lat: l.lat, lon: l.lon, via: '' });
+                    else if (msfsSdk.ICAO.isValueFacility(l.fixIcao)) {
+                        const f = await loader.tryGetFacility(msfsSdk.ICAO.getFacilityTypeFromValue(l.fixIcao), l.fixIcao);
+                        if (f)
+                            legs.push({ ident: id(l.fixIcao), lat: f.lat, lon: f.lon, via: l.via });
+                    }
+                }
+                const c = r.cruiseAltitude;
+                return { orig: id(r.departureAirport), dest: id(r.destinationAirport), cruiseFt: c ? (c.isFlightLevel ? c.altitude * 100 : c.altitude) : 0, legs, sid: r.departure, star: r.arrival, appr: '' };
+            },
+            sendRoute: (r) => pub.pub('emb120_route_load', r, true, false), askRoute: () => pub.pub('emb120_route_get', true, true, false), sendSpeeds: (v) => pub.pub('emb120_vspeeds', v, true, false),
+            onRoute: (f) => { sub.on('emb120_route').handle(f); }, onRouteResult: (f) => { sub.on('emb120_route_load_result').handle(f); },
+            map: simMap(bus),
+        };
+    }
+
+    const flat = (kids, out) => {
+        for (const k of kids) {
+            if (k === null || k === undefined || k === false)
+                continue;
+            if (Array.isArray(k))
+                flat(k, out);
+            else if (typeof k === 'object')
+                out.push(k);
+            else
+                out.push({ tag: '#', attrs: {}, on: {}, kids: [], text: String(k) });
+        }
+        return out;
+    };
+    /** `h('div.card.wide', { style, tap }, ...)`: classes may follow the tag; attributes that are false or undefined are left out. */
+    function h(sel, a, ...kids) {
+        const [tag, ...cls] = sel.split('.'), attrs = {}, on = {};
+        let host;
+        if (a)
+            for (const k of Object.keys(a)) {
+                const v = a[k];
+                if (v === undefined || v === null || v === false)
+                    continue;
+                if (k === 'tap' || k === 'drag' || k === 'wheel')
+                    on[k] = v;
+                else if (k === 'host')
+                    host = v;
+                else if (k === 'class')
+                    cls.push(String(v));
+                else
+                    attrs[k] = v === true ? '' : String(v);
+            }
+        if (on.tap)
+            cls.push('tap');
+        if (cls.length)
+            attrs.class = cls.join(' ');
+        return { tag, attrs, on, kids: flat(kids, []), host };
+    }
+    const SVG = 'http://www.w3.org/2000/svg';
+    function create(v, svg) {
+        var _a;
+        if (v.tag === '#') {
+            const t = document.createTextNode((_a = v.text) !== null && _a !== void 0 ? _a : '');
+            t.v = v;
+            return t;
+        }
+        const s = svg || v.tag === 'svg', el = (s ? document.createElementNS(SVG, v.tag) : document.createElement(v.tag));
+        for (const k of Object.keys(v.attrs))
+            el.setAttribute(k, v.attrs[k]);
+        for (const k of v.kids)
+            el.appendChild(create(k, s));
+        el.v = v;
+        if (v.host)
+            v.host(el);
+        return el;
+    }
+    function patch(el, v, svg) {
+        var _a, _b;
+        const o = el.v;
+        if (!o || o.tag !== v.tag || o.attrs.key !== v.attrs.key) {
+            const n = create(v, svg);
+            (_a = el.parentNode) === null || _a === void 0 ? void 0 : _a.replaceChild(n, el);
+            return n;
+        }
+        el.v = v;
+        if (v.tag === '#') {
+            if (o.text !== v.text)
+                el.data = (_b = v.text) !== null && _b !== void 0 ? _b : '';
+            return el;
+        }
+        const e = el, s = svg || v.tag === 'svg';
+        for (const k of Object.keys(v.attrs))
+            if (o.attrs[k] !== v.attrs[k])
+                e.setAttribute(k, v.attrs[k]);
+        for (const k of Object.keys(o.attrs))
+            if (!(k in v.attrs))
+                e.removeAttribute(k);
+        if (v.host)
+            return el; // its inside is not ours
+        while (e.childNodes.length > v.kids.length)
+            e.removeChild(e.lastChild);
+        v.kids.forEach((k, i) => { const c = e.childNodes[i]; if (c)
+            patch(c, k, s);
+        else
+            e.appendChild(create(k, s)); });
+        return el;
+    }
+    /** Shows trees in `box` and passes on what the mouse does there. `after` runs after every tap. */
+    class View {
+        constructor(box, after) {
+            this.box = box;
+            this.after = after;
+            this.root = null;
+            this.held = null;
+            const find = (t, k) => {
+                var _a;
+                let e = t;
+                while (e && e !== box) {
+                    if ((_a = e.v) === null || _a === void 0 ? void 0 : _a.on[k])
+                        return e;
+                    e = e.parentNode;
+                }
+                return null;
+            };
+            const at = (el, e) => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / (r.width || 1), (e.clientY - r.top) / (r.height || 1)]; };
+            const drop = () => { if (this.held) {
+                this.held.el.classList.remove('press');
+                this.held = null;
+            } };
+            box.addEventListener('mousedown', (e) => {
+                var _a, _b;
+                drop();
+                const t = find(e.target, 'tap'), d = t ? null : find(e.target, 'drag'), el = t !== null && t !== void 0 ? t : d;
+                if (!(el === null || el === void 0 ? void 0 : el.v))
+                    return;
+                this.held = { el, v: el.v, tap: !!t, x: e.clientX, y: e.clientY };
+                if (t)
+                    el.classList.add('press');
+                else {
+                    const [x, y] = at(el, e);
+                    (_b = (_a = el.v.on).drag) === null || _b === void 0 ? void 0 : _b.call(_a, x, y, 'down', 0, 0);
+                    this.after();
+                }
+            });
+            box.addEventListener('mousemove', (e) => {
+                var _a, _b, _c;
+                const p = this.held;
+                if (!p || p.tap)
+                    return;
+                const [x, y] = at(p.el, e);
+                (_c = (_a = p.el.v) === null || _a === void 0 ? void 0 : (_b = _a.on).drag) === null || _c === void 0 ? void 0 : _c.call(_b, x, y, 'move', e.clientX - p.x, e.clientY - p.y);
+                p.x = e.clientX;
+                p.y = e.clientY;
+                this.after();
+            });
+            box.addEventListener('mouseup', (e) => {
+                var _a, _b, _c, _d;
+                const p = this.held;
+                drop();
+                if (!p)
+                    return;
+                const v = p.el.v;
+                if (p.tap) {
+                    if (find(e.target, 'tap') === p.el)
+                        (_b = v === null || v === void 0 ? void 0 : (_a = v.on).tap) === null || _b === void 0 ? void 0 : _b.call(_a);
+                }
+                else {
+                    const [x, y] = at(p.el, e);
+                    (_d = v === null || v === void 0 ? void 0 : (_c = v.on).drag) === null || _d === void 0 ? void 0 : _d.call(_c, x, y, 'up', 0, 0);
+                }
+                this.after();
+            });
+            box.addEventListener('mouseleave', drop);
+            box.addEventListener('wheel', (e) => { var _a, _b; const el = find(e.target, 'wheel'); if (el === null || el === void 0 ? void 0 : el.v) {
+                const [x, y] = at(el, e);
+                (_b = (_a = el.v.on).wheel) === null || _b === void 0 ? void 0 : _b.call(_a, e.deltaY < 0 ? 1 : -1, x, y);
+                this.after();
+            } });
+        }
+        show(v) {
+            if (this.root)
+                this.root = patch(this.root, v, false);
+            else {
+                this.root = create(v, false);
+                this.box.appendChild(this.root);
+            }
+        }
+    }
+
+    /** Pieces shared by the screens. Colours and sizes are in html/efb/EMB120Efb.css. */
+    const card = (title, side, ...kids) => h('section.card', null, title || side ? h('div.head', null, title ? h('h2', null, title) : h('span', null), side) : null, kids);
+    const cardC = (cls, title, side, ...kids) => { const c = card(title, side, ...kids); c.attrs.class += ' ' + cls; return c; };
+    const row = (a, b, cls = '') => h('div.row', { class: cls || undefined }, h('span.dim', null, a), h('span.mono', null, b));
+    const btn = (text, tap, o = {}) => { var _a; return h('div.btn', { class: [o.main || o.on ? 'main' : '', o.off ? 'off' : '', (_a = o.cls) !== null && _a !== void 0 ? _a : ''].filter(Boolean).join(' ') || undefined, tap: o.off ? undefined : tap }, text); };
+    const tag = (text, k) => h('span.tag.' + k, null, text);
+    const small = (text, cls = '') => h('p.small', { class: cls || undefined }, text);
+    /** Minus, value, plus; a tap on the value types it. */
+    const step = (label, value, by, type) => h('div.field', null, label ? h('span.dim', null, label) : null, h('div.step', null, h('div.pm', { tap: () => by(-1) }, '-'), h('div.val', { tap: type }, value), h('div.pm', { tap: () => by(1) }, '+')));
+    /** A figure to type, dashed while empty. */
+    const type = (a, label, v, title, put) => h('div.field', null, h('span', null, label), h('div.typed', { class: v ? undefined : 'empty', tap: () => { a.keys = { title, value: v ? String(v) : '', num: true, done: (s) => put(Number(s.replace(',', '.')) || 0) }; } }, v ? String(v) : '---'));
+    const seg = (opts, cur, pick, cls = '') => h('div.seg', { class: cls || undefined }, opts.map(([k, n]) => btn(n, () => pick(k), { on: k === cur })));
+    const title = (text, ...side) => h('div.title', null, h('h1', null, text), h('div.side', null, side));
+    const svg = (box, a, ...kids) => h('svg', Object.assign({ viewBox: box, preserveAspectRatio: 'xMidYMid meet' }, a), kids);
+    const p = (d, cls, a = {}) => h('path', Object.assign({ d, class: cls }, a));
+    const tx = (x, y, s, cls = '', anchor = 'start', size = 16) => h('text', { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, 'text-anchor': anchor, 'font-size': size, class: 'tx ' + cls }, s);
+    const box = (x, y, w, ht, cls, a = {}) => h('rect', Object.assign({ x, y, width: Math.max(0, w), height: Math.max(0, ht), class: cls }, a));
+    const PLANE = 'M0 -13L4 -4L15 3V7L4 4L3 11L7 14V16L0 14L-7 16V14L-3 11L-4 4L-15 7V3L-4 -4Z';
+    /** Runway seen from above with the part a takeoff or landing takes. */
+    function runwayBar(a, need, there, name) {
+        const x = need && there ? Math.min(760, (need / there) * 760) : 0;
+        return svg('0 0 760 140', { class: 'rwy' }, box(0, 40, 760, 62, 'f-rwy'), p('M60 71H740', 's-white dash'), [46, 58, 78, 90].map((y) => box(10, y, 34, 6, 'f-white')), need ? [box(0, 40, x, 62, 'f-accent half'), p(`M${x.toFixed(0)} 28V108`, 's-mag'), tx(Math.max(40, Math.min(720, x)), 20, `${a.n(Math.round(need / 10) * 10)} m`, 'bold', 'middle', 20)] : null, tx(760, 130, there ? `${name}, ${a.n(there)} m` : name, '', 'end', 18));
+    }
+    /** Is there room? */
+    const room = (a, need, there) => (need && there ? (need <= there ? tag(a.t(`Sobram ${a.n(Math.floor((there - need) / 10) * 10)} m`, `${a.n(Math.floor((there - need) / 10) * 10)} m to spare`), 'ok') : tag(a.t('N\u00e3o cabe', 'Too short'), 'bad')) : null);
+    const offText = (a, off) => (off === 'alt' ? a.t('Altitude acima da tabela', 'Altitude above the table') : off === 'temp' ? a.t('Temperatura acima da tabela', 'Temperature above the table') : a.t('Peso acima da tabela', 'Weight above the table'));
+
+    const VIEW = { w: 815, h: 588 }, FULL = { w: 1135, h: 640 };
+    /** The open chart: moved with a drag, enlarged with the wheel or the buttons, drawn on when asked, with the aircraft where the chart has a position. */
+    function sheet(a) {
+        var _a, _b;
+        const { t } = a, c = a.ch, v = c.full ? FULL : VIEW, pg = c.pages[c.page], st = `width:${v.w}px;height:${v.h}px`;
+        if (c.map) {
+            a.sv.map.size(v.w, v.h);
+            a.sv.map.range(c.nm);
+            a.sv.map.route(a.points());
+            return h('div.sheetbox', { style: st, key: 'map', wheel: (d) => zoom(a, d) }, h('div.mapbox', { style: st, host: (el) => a.sv.map.attach(el) }));
+        }
+        const say = c.state === 'busy' ? t('Buscando as cartas...', 'Fetching the charts...') : c.state === 'none' ? t(`${c.from} n\u00e3o tem cartas de ${c.apt}. Tente a outra fonte.`, `${c.from} has no charts for ${c.apt}. Try the other source.`) : c.state === 'fail' ? t('O simulador n\u00e3o respondeu.', 'The sim did not answer.') : !c.open ? t('Escolha uma carta na lista.', 'Choose a chart from the list.') : !c.src ? t('Abrindo a carta...', 'Opening the chart...') : '';
+        if (!pg || !c.src)
+            return h('div.sheetbox', { style: st, key: 'none' }, h('div.empty', null, h('p.dim', null, say)));
+        const fit = Math.min(v.w / pg.w, v.h / pg.h), k = fit * c.zoom, w = pg.w * k, ht = pg.h * k, fix = pg.place(a.live.lat, a.live.lon, a.live.hdg);
+        if (c.follow && fix) {
+            c.x = w / 2 - fix.x * k;
+            c.y = ht / 2 - fix.y * k;
+        }
+        const mx = Math.max(0, (w - v.w) / 2), my = Math.max(0, (ht - v.h) / 2);
+        c.x = Math.max(-mx, Math.min(mx, c.x));
+        c.y = Math.max(-my, Math.min(my, c.y));
+        const left = (v.w - w) / 2 + c.x, top = (v.h - ht) / 2 + c.y, key = `${(_a = c.open) === null || _a === void 0 ? void 0 : _a.guid}/${c.page}`, ink = (_b = a.ink[key]) !== null && _b !== void 0 ? _b : [];
+        const drag = (x, y, f, dx, dy) => {
+            if (!c.draw) {
+                if (f === 'move') {
+                    c.x += dx;
+                    c.y += dy;
+                    c.follow = false;
+                }
+                return;
+            }
+            const at = [(x * v.w - left) / w, (y * v.h - top) / ht];
+            if (f === 'down')
+                a.ink[key] = [...ink, [at]];
+            else if (f === 'move') {
+                const l = a.ink[key];
+                l === null || l === void 0 ? void 0 : l[l.length - 1].push(at);
+            }
+        };
+        return h('div.sheetbox', { style: st, key: 'chart', drag, wheel: (d) => zoom(a, d) }, h('img', { src: c.src, style: `left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${w.toFixed(1)}px;height:${ht.toFixed(1)}px` }), svg(`0 0 ${v.w} ${v.h}`, { style: st }, ink.map((l) => p('M' + l.map(([x, y]) => `${(left + x * w).toFixed(1)} ${(top + y * ht).toFixed(1)}`).join('L'), 's-ink')), fix ? p(PLANE, 'own', { transform: `translate(${(left + fix.x * k).toFixed(1)} ${(top + fix.y * k).toFixed(1)}) rotate(${fix.deg.toFixed(0)}) scale(1.6)` }) : null), !pg.hasPlace ? h('div.hint', null, t('Esta carta n\u00e3o tem posi\u00e7\u00e3o', 'This chart carries no position')) : !fix ? h('div.hint', null, t('O avi\u00e3o est\u00e1 fora desta carta', 'The aircraft is off this chart')) : null);
+    }
+    function zoom(a, d) { const c = a.ch; if (c.map) {
+        const R = [2, 5, 10, 20, 40, 80, 160], i = R.indexOf(c.nm) - d;
+        c.nm = R[Math.max(0, Math.min(R.length - 1, i))];
+        return;
+    } const z = Math.max(1, Math.min(6, c.zoom * (d > 0 ? 1.3 : 1 / 1.3))); c.x *= z / c.zoom; c.y *= z / c.zoom; c.zoom = z; }
+    function charts(a) {
+        var _a, _b;
+        const { t } = a, c = a.ch, G = [['apt', t('Aeroporto', 'Airport')], ['dep', t('Sa\u00edda', 'Departure')], ['arr', t('Chegada', 'Arrival')], ['app', t('Aproxim.', 'Approach')]];
+        const all = c.list.filter((x) => x.group === c.group), N = 5, near = [a.orig, a.dest, a.altn].filter((x) => x).map((x) => x.id).filter((x, i, l) => l.indexOf(x) === i), key = `${(_a = c.open) === null || _a === void 0 ? void 0 : _a.guid}/${c.page}`;
+        const bar = h('div.bar', null, btn(c.full ? t('Sair da tela cheia', 'Leave full screen') : t('Tela cheia', 'Full screen'), () => { c.full = !c.full; }, { on: c.full }), btn(t('Mapa', 'Map'), () => { c.map = !c.map; }, { on: c.map }), !c.map ? [btn(t('Seguir', 'Follow'), () => { c.follow = !c.follow; if (c.follow && c.zoom < 1.5)
+                c.zoom = 2; }, { on: c.follow }), btn(t('Rabiscar', 'Draw'), () => { c.draw = !c.draw; }, { on: c.draw }), ((_b = a.ink[key]) === null || _b === void 0 ? void 0 : _b.length) ? btn(t('Apagar', 'Erase'), () => { delete a.ink[key]; }) : null] : null, btn('-', () => zoom(a, -1), { cls: 'sq' }), btn('+', () => zoom(a, 1), { cls: 'sq' }), c.map ? h('span.mono.dim', null, `${c.nm} NM`) : null, c.pages.length > 1 && !c.map ? btn(`${t('P\u00e1g.', 'Page')} ${c.page + 1}/${c.pages.length}`, () => a.showPage((c.page + 1) % c.pages.length)) : null, h('span.grow', null), c.open && !c.map ? btn(a.pinned() ? t('Soltar', 'Unpin') : t('Fixar', 'Pin'), () => a.pin(), { main: !a.pinned() }) : null);
+        if (c.full)
+            return h('div.page', null, sheet(a), bar);
+        return h('div.page', null, h('div.cols.whole', null, h('div.stack.w300', null, h('div.seg.three', null, near.map((id) => btn(id, () => void a.openAirport(id), { on: id === c.apt })), !near.includes(c.apt) && c.apt ? btn(c.apt, undefined, { on: true }) : null, btn(t('Outro', 'Other'), () => { a.keys = { title: t('Aeroporto (ICAO)', 'Airport (ICAO)'), value: '', num: false, done: (v) => { if (/^[A-Za-z0-9]{3,4}$/.test(v.trim()))
+                void a.openAirport(v.trim().toUpperCase()); } }; })), seg(G, c.group, (g) => { c.group = g; c.first = 0; }, 'two'), h('div.card.grow.list', null, all.slice(c.first, c.first + N).map((x) => { var _a; return btn(x.name, () => void a.openChart(x), { on: x.guid === ((_a = c.open) === null || _a === void 0 ? void 0 : _a.guid), cls: 'line' }); }), !all.length && c.state === 'ok' ? small(t('Nenhuma carta neste grupo.', 'No charts in this group.')) : null, all.length > N ? btn(`${Math.floor(c.first / N) + 1}/${Math.ceil(all.length / N)}  ${t('mais', 'more')}`, () => { c.first = c.first + N >= all.length ? 0 : c.first + N; }, { cls: 'line more' }) : null, h('div.pins', null, h('h2', null, t('Fixadas', 'Pinned')), a.pins.length ? a.pins.slice(-4).map((q) => { var _a; return btn(`${q.apt}  ${q.c.name}`, () => { if (c.apt !== q.apt)
+            void a.openAirport(q.apt).then(() => a.openChart(q.c));
+        else
+            void a.openChart(q.c); }, { cls: 'line', on: q.c.guid === ((_a = c.open) === null || _a === void 0 ? void 0 : _a.guid) }); }) : small(t('Abra uma carta e toque em Fixar.', 'Open a chart and tap Pin.')))), seg([['LIDO', 'LIDO'], ['FAA', t('FAA (EUA)', 'FAA (US)')]], c.from, (f) => { c.from = f; void a.openAirport(c.apt); }, 'two')), h('div.grow.stack', null, sheet(a), bar)));
+    }
+
+    /** Altitudes of the plan against distance: from the navlog when it has them, else climb, cruise and the 3:1 descent. */
+    function profile(a) {
+        var _a, _b, _c, _d;
+        const o = a.ofp, e0 = (_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.elev) !== null && _b !== void 0 ? _b : 0, e1 = (_d = (_c = a.dest) === null || _c === void 0 ? void 0 : _c.elev) !== null && _d !== void 0 ? _d : 0;
+        if (!o)
+            return [];
+        const f = o.fixes, out = [{ x: 0, y: e0, name: '' }];
+        let d = 0;
+        if (f.length > 2 && f.some((q) => q.nm > 0)) {
+            f.forEach((q, i) => { d += q.nm; out.push({ x: d, y: i === f.length - 1 ? e1 : q.alt, name: q.ident }); });
+            return out;
+        }
+        const n = Math.max(20, o.nm || 100), up = Math.min(n * 0.35, ((o.cruise - e0) / 1000) * 2.6), dn = Math.min(n * 0.4, ((o.cruise - e1) / 1000) * 3 + 5);
+        return [...out, { x: up, y: o.cruise, name: 'TOC' }, { x: n - dn, y: o.cruise, name: 'TOD' }, { x: n, y: e1, name: '' }];
+    }
+    function chart(a) {
+        var _a, _b;
+        const pr = profile(a), len = pr.length ? pr[pr.length - 1].x : 1, top = Math.max(10000, ...pr.map((q) => q.y)), X = (d) => 40 + (d / len) * 1040, Y = (ft) => 180 - (Math.max(0, ft) / top) * 140;
+        const tod = a.tod(), left = a.toDest(), l = a.live, crz = a.cruise(), flying = !l.ground, at = Math.max(0, Math.min(len, len - (left < 0 ? len : left)));
+        const mark = pr.filter((q) => q.name === 'TOC'), marks = [];
+        let lastX = -99;
+        for (const q of pr)
+            if (q.name && q.name !== 'TOC' && q.name !== 'TOD' && X(q.x) - lastX > 64 && X(q.x) < 1010 && X(q.x) > 110) {
+                lastX = X(q.x);
+                marks.push(p(`M${lastX.toFixed(0)} 180V186`, 's-muted'), tx(lastX, 204, q.name, 'dimt', 'middle', 15));
+            }
+        return svg('0 0 1120 216', { class: 'prof' }, p('M40 40H1080M40 110H1080M40 180H1080', 's-line'), p('M' + pr.map((q) => `${X(q.x).toFixed(1)} ${Y(q.y).toFixed(1)}`).join('L'), 's-accent'), tod && len > tod ? [p(`M${X(len - tod).toFixed(0)} 30V180`, 's-mag dash2'), tx(X(len - tod) - 8, 150, a.t(`Descida, ${a.n(tod)} NM antes`, `Descent, ${a.n(tod)} NM before`), '', 'end', 17)] : null, mark.length ? tx(X(mark[0].x) + 8, 66, a.t('Fim da subida', 'Top of climb'), '', 'start', 17) : null, marks, p(PLANE, 'f-ink', { transform: `translate(${X(flying ? at : 0).toFixed(1)} ${Y(flying ? l.alt : (_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.elev) !== null && _b !== void 0 ? _b : 0).toFixed(1)}) rotate(90)` }), tx(40, 204, a.orig ? a.orig.id : '', 'bold', 'start', 17), tx(1080, 204, a.dest ? a.dest.id : '', 'bold', 'end', 17), tx(560, 30, crz ? `FL${a.n(crz / 100)}` : '', '', 'middle', 17));
+    }
+    /** The operational flight plan, page by page, dragged like paper. */
+    function ofpView(a) {
+        var _a, _b, _c, _d;
+        const pg = (_b = (_a = a.ofp) === null || _a === void 0 ? void 0 : _a.pages) !== null && _b !== void 0 ? _b : [], i = a.ofpPage, q = pg[i];
+        const turn = (k) => { if (pg[i + k]) {
+            a.ofpPage = i + k;
+            a.ofpScroll = 0;
+        } }, max = q ? Math.max(0, q.text.split('\n').length * 19 - 520) + q.images.length * 640 : 0, roll = (d) => { a.ofpScroll = Math.max(0, Math.min(max, a.ofpScroll + d)); };
+        return h('div.page', null, title('OFP', btn('<', () => turn(-1), { off: !pg[i - 1] }), h('span.mono', null, `${i + 1} / ${pg.length}`), btn('>', () => turn(1), { off: !pg[i + 1] }), btn(a.t('Fechar', 'Close'), () => { a.ofpPage = -1; }, { main: true })), h('div.paper', { key: 'p' + i, drag: (_x, _y, _f, _dx, dy) => roll(-dy), wheel: (d) => roll(-d * 90) }, h('div.sheet', { style: `transform:translateY(${-Math.round(a.ofpScroll)}px)` }, h('pre', null, (_c = q === null || q === void 0 ? void 0 : q.text) !== null && _c !== void 0 ? _c : ''), ((_d = q === null || q === void 0 ? void 0 : q.images) !== null && _d !== void 0 ? _d : []).map((s) => h('img', { src: s })))));
+    }
+    function flight(a) {
+        var _a, _b;
+        if (a.ofpPage >= 0)
+            return ofpView(a);
+        const { t, n, w } = a, o = a.ofp, l = a.live;
+        if (!o)
+            return h('div.page', null, title(t('Voo', 'Flight')), h('div.empty', null, h('h2', null, t('Nenhum plano carregado', 'No plan loaded')), h('p.dim', null, t('Traga o voo do SimBrief ou leia a rota planejada no mapa do simulador.', 'Bring the flight from SimBrief, or read the route planned on the sim map.')), h('div.seg.mid', null, btn(a.ofpBusy ? t('Buscando...', 'Fetching...') : t('Importar do SimBrief', 'Import from SimBrief'), () => a.importOfp(), { main: true }), btn(t('Ler rota do simulador', "Read the sim's route"), () => a.importSim()))));
+        const left = a.toDest(), flow = a.flow(), hrs = l.gs > 60 && left > 0 ? left / l.gs : NaN, est = l.fuel - hrs * flow, f = o.fixes, mid = f.filter((q) => q.windKt > 0 && q.alt > o.cruise * 0.8);
+        const wind = mid.length ? mid[Math.floor(mid.length / 2)] : null, name = (id, s) => s || id;
+        // on the way: the time and fuel the plan had at the last point passed
+        let ahead = '';
+        if (!l.ground && f.length > 2 && f.some((q) => q.sec > 0)) {
+            const tot = f.reduce((s, q) => s + q.nm, 0), gone = tot - left;
+            let d = 0, k = 0;
+            while (k < f.length - 1 && d + f[k].nm < gone)
+                d += f[k++].nm;
+            const q = f[Math.max(0, k - 1)], df = l.fuel - q.fuel;
+            ahead = `${df >= 0 ? '+' : ''}${w(df)} (${q.ident})`;
+        }
+        const st = { no: t('O tablet preenche o FMC da cabine. Confira a rota nele antes de voar.', "The tablet fills in the cockpit's FMC. Check the route there before you fly it."), wait: t('Esperando o FMC...', 'Waiting for the FMC...'),
+            ok: t('O FMC recebeu a rota inteira.', 'The FMC has the whole route.'), part: t(`N\u00e3o existe no banco do simulador: ${a.missing.join(', ')}. O resto foi carregado.`, `Not in the sim's database: ${a.missing.join(', ')}. The rest was loaded.`), mute: t('O FMC n\u00e3o respondeu. Ele precisa de energia.', 'The FMC did not answer. It needs power.') }[a.sent];
+        const rw = (which) => { var _a, _b; return (_b = (_a = a.runway(which)) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : '--'; }, turnRw = (which) => () => { var _a; const ap = which === 'dep' ? a.orig : a.dest, all = (_a = ap === null || ap === void 0 ? void 0 : ap.runways) !== null && _a !== void 0 ? _a : []; if (!all.length)
+            return; const nx = all[(all.findIndex((r) => r.id === rw(which)) + 1) % all.length].id; if (which === 'dep')
+            a.rwyDep = nx;
+        else
+            a.rwyArr = nx; };
+        return h('div.page', null, title(`${name(o.orig, ((_a = a.orig) === null || _a === void 0 ? void 0 : _a.name) || o.origName)} ${t('a', 'to')} ${name(o.dest, ((_b = a.dest) === null || _b === void 0 ? void 0 : _b.name) || o.destName)}`, btn(t('Ler do simulador', 'Read from sim'), () => a.importSim()), btn(a.ofpBusy ? t('Buscando...', 'Fetching...') : t('Atualizar SimBrief', 'Update SimBrief'), () => a.importOfp())), card(t('Perfil do voo', 'Flight profile'), h('span.dim', null, l.ground ? `${n(o.nm)} NM, ${a.hm(o.ete)}` : left > 0 ? t(`Faltam ${n(left)} NM, ${isFinite(hrs) ? a.hm(hrs * 3600) : '--:--'}`, `${n(left)} NM, ${isFinite(hrs) ? a.hm(hrs * 3600) : '--:--'} to go`) : ''), chart(a)), h('div.cols.top16', null, cardC('grow', t('Plano', 'Plan'), o.pages.length ? btn(t('Abrir o OFP completo', 'Open the whole OFP'), () => { a.ofpPage = 0; a.ofpScroll = 0; }) : null, h('div.cols', null, h('div.half', null, row(t('Voo', 'Flight'), o.flight || '---'), row(t('Alternativa', 'Alternate'), o.altn || '---'), row('SID', o.sid || '---'), row('STAR', o.star || '---'), row(t('Vento em rota', 'Wind on the way'), wind ? `${String(wind.windDir).padStart(3, '0')}/${wind.windKt}` : '---')), h('div.half.l', null, row(t('Bloco', 'Block fuel'), o.block ? w(o.block) : '---'), row(t('Viagem', 'Trip fuel'), o.trip ? w(o.trip) : '---'), row(t('Reserva', 'Reserve'), o.reserve ? w(o.reserve) : '---'), row(t('Decolagem', 'Takeoff weight'), o.tow ? w(o.tow) : '---'), l.ground ? row(t('Passageiros', 'Passengers'), o.pax || '---') : row(ahead ? t('Contra o plano', 'Against the plan') : t('No destino', 'At destination'), ahead || (isFinite(est) ? w(est) : '---'))))), cardC('w400', t('Mandar para o avi\u00e3o', 'Send to the aircraft'), null, h('div.seg.wide', null, btn(`${o.orig} ${rw('dep')}`, turnRw('dep')), btn(`${o.dest} ${rw('arr')}`, turnRw('arr'))), btn(a.sent === 'ok' || a.sent === 'part' ? t('Mandar de novo ao FMC', 'Send to the FMC again') : t('Mandar a rota ao FMC', 'Send the route to the FMC'), () => a.sendRoute(), { main: true, cls: 'full' }), small(st, a.sent === 'part' || a.sent === 'mute' ? 'warnt' : ''))));
+    }
+
+    /** Doors, power, tug and fuel. Only what the aircraft really has. */
+    function ground(a) {
+        var _a;
+        const { t, w } = a, l = a.live, d0 = a.doorOpen(0), d1 = a.doorOpen(1), g = a.gpu(), gsx = a.gsxOn(), moving = (v) => v > 2 && v < 98, push = a.pushing();
+        const say = (v) => (moving(v) ? t('Em movimento', 'Moving') : v >= 98 ? t('Aberta', 'Open') : t('Fechada', 'Shut'));
+        const item = (name, state, warn, tap) => h('div.serv-row', { tap, class: a.still ? undefined : 'off' }, h('span', null, name), h('span', { class: warn ? 'warnt' : 'okt' }, state));
+        const gs = a.sim.get('L:FSDT_GSX_DEPARTURE_STATE', 'number'), GSX = { 1: t('Pronto para chamar', 'Ready to call'), 2: t('N\u00e3o dispon\u00edvel aqui', 'Not available here'), 3: t('Dispensado', 'Skipped'), 4: t('A caminho', 'On its way'), 5: t('Empurrando', 'Pushing'), 6: t('Terminado', 'Finished') };
+        const held = d0 > 2 || d1 > 2 || g.on, tug = gsx ? (_a = GSX[Math.round(gs)]) !== null && _a !== void 0 ? _a : 'GSX' : push ? (a.push === 'left' ? t('Cauda para a esquerda', 'Tail to the left') : a.push === 'right' ? t('Cauda para a direita', 'Tail to the right') : t('Empurrando para tr\u00e1s', 'Pushing back')) : !l.ground ? t('Em voo', 'In flight') : held ? t('Feche tudo e tire a fonte.', 'Shut doors, power unit off.') : l.brake && !gsx ? t('Solte o freio de estacionamento.', 'Release the parking brake.') : t('Pronto.', 'Ready.');
+        const no = held || l.brake || !l.ground, run = l.run.some(Boolean), left = [d0 > 2 ? t('porta aberta', 'door open') : '', d1 > 2 ? t('bagageiro aberto', 'hold open') : '', g.on ? t('fonte ligada', 'power unit on') : '', a.sim.get('L:EMB120_FUEL_HATCH', 'bool') > 0 ? t('tampa de combust\u00edvel aberta', 'fuel hatch open') : ''].filter(Boolean);
+        return h('div.page', null, title(t('Solo', 'Ground'), h('span.dim', null, a.still ? '' : l.ground ? t('Avi\u00e3o em movimento: portas e fonte travadas', 'Aircraft moving: doors and power locked') : t('S\u00f3 no solo', 'Only on the ground'))), h('div.cols.whole', null, h('div.stack.w330', null, item(t('Porta e escada', 'Door and stairs'), say(d0), d0 > 2, () => a.door(0, d0 < 50)), item(t('Bagageiro', 'Baggage hold'), say(d1), d1 > 2, () => a.door(1, d1 < 50)), item(t('Fonte externa', 'Power unit'), g.on ? t('Ligada', 'On') : g.there ? t('No lugar', 'Standing by') : t('Fora', 'Away'), g.on, () => a.toggleGpu()), h('div.serv-row.flat', null, h('span', null, t('Freio de estacionamento', 'Parking brake')), h('span', { class: l.brake ? 'okt' : 'warnt' }, l.brake ? t('Puxado', 'Set') : t('Solto', 'Off'))), cardC('grow', t('Antes de sair', 'Before leaving'), null, left.length ? h('p', { class: run ? 'warnt' : undefined }, t('Falta: ', 'Left: ') + left.join(', ') + '.') : h('p.okt', null, t('Nada ligado ao avi\u00e3o.', 'Nothing is connected.')), small(t('Cal\u00e7os, capas e pinos ainda n\u00e3o existem neste avi\u00e3o.', 'Chocks, covers and pins do not exist on this aircraft yet.')))), h('div.card.grow.plan', null, svg('-12 60 484 530', { class: 'plan' }, h('path', { class: 'plane', d: 'M208 282L22 312V336L208 350ZM252 282L438 312V336L252 350ZM118 236q14 -26 28 0V372q-14 26 -28 0ZM314 236q14 -26 28 0V372q-14 26 -28 0ZM230 522L302 540V562L230 556L158 562V540Z' }), h('path', { class: 'plane', d: 'M230 90C246 90 254 128 254 160V430C254 480 240 530 234 556H226C220 530 206 480 206 430V160C206 128 214 90 230 90Z' }), p('M88 232H176M284 232H372', 's-ink'), p('M215 140Q230 122 245 140L242 152H218Z', 'f-rwy'), p(d0 > 2 ? `M206 170H${(206 - 0.82 * d0).toFixed(0)}` : 'M206 156V184', 's-accent wide'), p(d1 > 2 ? 'M206 440H150' : 'M207 426V454', 's-accent wide'), g.on || g.there ? p('M216 120C160 120 170 96 128 96', g.on ? 's-warn' : 's-muted dash2') : null, a.loading.fuel ? p('M340 330C340 370 336 380 350 392', 's-mag') : null, push ? p('M230 574V640', 's-mag') : null, tx(112, 176, t('Porta', 'Door'), '', 'end', 17), tx(140, 446, t('Bagageiro', 'Hold'), '', 'end', 17), tx(118, 102, t('Fonte', 'Power'), '', 'end', 17), tx(350, 410, t('Combust\u00edvel', 'Fuel'), '', 'start', 17))), h('div.stack.w330', null, card(t('Rebocador', 'Tug') + (gsx ? ', GSX' : ''), null, h('p.tug', { class: push || !no ? 'okt' : l.ground ? 'warnt' : 'dim' }, tug), gsx ? btn(t('Abrir o menu do GSX', 'Open the GSX menu'), () => a.tug('back'), { main: true, cls: 'full' }) :
+            [h('div.seg.two', null, btn(t('Empurrar', 'Push back'), () => a.tug('back'), { on: push && a.push === 'back', cls: 'w100', off: no && !push }), btn(t('Cauda \u00e0 esq.', 'Tail left'), () => a.tug('left'), { on: push && a.push === 'left', off: no && !push }), btn(t('Cauda \u00e0 dir.', 'Tail right'), () => a.tug('right'), { on: push && a.push === 'right', off: no && !push }), btn(t('Parar', 'Stop'), () => a.tug('stop'), { off: !push, cls: 'w100' }))]), card(t('Abastecer', 'Fuel'), null, row(t('Pedido', 'Wanted'), w(a.fuelWant)), row(t('A bordo', 'On board'), w(l.fuel)), btn(a.loading.fuel ? t('Parar', 'Stop') : Math.abs(l.fuel - a.fuelWant) < 25 ? t('Tanques no pedido', 'Tanks as wanted') : t('Abastecer agora', 'Fuel now'), () => { if (a.loading.fuel)
+            a.stopLoad();
+        else
+            a.refuel(a.set.realTime); }, { main: true, cls: 'full', off: !a.loading.fuel && (!a.still || Math.abs(l.fuel - a.fuelWant) < 25) })), cardC('grow', t('Embarque', 'Boarding'), null, small(a.loading.pax ? t(`A bordo: ${a.paxAboard} de ${a.pax}`, `On board: ${a.paxAboard} of ${a.pax}`) : t(`${a.pax} passageiros previstos`, `${a.pax} passengers planned`)), btn(t('Abrir Pesos', 'Open Weights'), () => a.go('load'), { cls: 'full' })))));
+    }
+
+    const PER = 16;
+    function lists(a) {
+        const { t } = a, all = a.lists(), L = a.list, c = all[L.i], pages = Math.ceil(c.lines.length / PER), from = L.page * PER, items = c.lines.map((q, i) => ({ q, i })), real = items.filter((x) => x.q[1] || L.emerg), n = real.filter((x) => a.done(x.i)).length;
+        const next = () => { if (L.page < pages - 1)
+            L.page++;
+        else {
+            L.page = 0;
+            L.i = (L.i + 1) % all.length;
+        } };
+        const cell = ({ q, i }) => {
+            var _a;
+            if (!q[1] && !L.emerg)
+                return h('div.item.head', null, q[0]);
+            const auto = a.seen(i), on = a.done(i), k = a.tickKey(i);
+            return h('div.item', { class: on ? 'on' : undefined, tap: () => { a.ticks[k] = !a.ticks[k]; } }, h('div.check', { class: on ? 'on' : undefined }, on ? h('i', null) : null), h('span.grow', null, q[0]), auto !== null ? h('span.auto', null, t('mede', 'auto')) : null, h('span.mono', null, (_a = q[1]) !== null && _a !== void 0 ? _a : ''));
+        };
+        const show = items.slice(from, from + PER);
+        return h('div.page', null, h('div.cols.whole', null, h('div.stack.w250', null, seg([['n', t('Normais', 'Normal')], ['e', t('Pane', 'Trouble')]], L.emerg ? 'e' : 'n', (v) => { a.list = { emerg: v === 'e', i: 0, page: 0 }; }, 'two'), all.map((x, i) => btn(x.title, () => { L.i = i; L.page = 0; }, { on: i === L.i, cls: 'line fill' }))), h('div.card.grow.col', null, title(c.title, h('span.dim', null, t(`${n} de ${real.length}`, `${n} of ${real.length}`))), h('div.cols.items', { key: `${L.emerg}${L.i}${L.page}` }, h('div.half', null, show.slice(0, PER / 2).map(cell)), h('div.half.l', null, show.slice(PER / 2).map(cell))), h('span.grow', null), h('div.bar', null, h('span.dim.grow', null, L.emerg ? t('S\u00f3 os casos que t\u00eam procedimento conhecido.', 'Only the cases with a known procedure.') : t('Os itens com "mede" o avi\u00e3o marca sozinho. Tocar marca os outros.', 'Items with "auto" are ticked by the aircraft. Tap the others.')), btn(t('Limpar', 'Clear'), () => c.lines.forEach((_, i) => delete a.ticks[a.tickKey(i)])), pages > 1 ? btn(t(`P\u00e1gina ${L.page + 1} de ${pages}`, `Page ${L.page + 1} of ${pages}`), () => { L.page = (L.page + 1) % pages; }) : null, btn(L.page < pages - 1 ? t('Continuar', 'Go on') : t('Pr\u00f3xima lista', 'Next list'), next, { main: true })))));
+    }
+
+    const X = (c) => 50 + c * 6.6, Y = (lb) => 262 - ((lb - 14000) / 14000) * 234, at = (q) => `${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`;
+    function load(a) {
+        const { t, n, w } = a, b = a.balance(), seat = (i) => () => { if (!a.loading.pax)
+            a.seats[i] = !a.seats[i]; }, u = a.set.unit === 'kg' ? 2.204623 : 1;
+        const lim = { z: lbOf(LIMIT.mzfw), t: lbOf(LIMIT.mtow), l: lbOf(LIMIT.mlw) }, heavy = b.zfw > lim.z + 1 || b.tow > lim.t + 1 || b.ldw > lim.l + 1, ok = cgOk(b.tow, b.cgTow) && cgOk(b.zfw, b.cgZfw);
+        const by = (v, d, max) => Math.max(0, Math.min(max, Math.round((v + d) / u / 10) * 10 * u)), put = (text, max, f) => () => { a.keys = { title: `${text} (${a.set.unit})`, value: '', num: true, done: (s) => { const v = Number(s) * u; if (s !== '' && v >= 0 && v <= max + 1)
+                f(v);
+            else
+                a.tell(t(`M\u00e1ximo de ${w(max)}`, `${w(max)} at most`), true); } }; };
+        const line = (name, v, max) => h('div.row', null, h('span.dim', null, name), h('span.mono', { class: v > max + 1 ? 'warnt' : undefined }, `${w(v, false)} / ${w(max)}`));
+        const cell = (r, c) => h('div.seat', { class: a.occupied(r * 3 + c) ? 'on' : undefined, tap: seat(r * 3 + c) }, String(r + 1)), rows = (c) => h('div.seats', null, [...Array(10).keys()].map((r) => cell(r, c)));
+        const busy = a.loading.pax, max = lbOf(LIMIT.fuel);
+        return h('div.page', null, title(t('Pesos e balanceamento', 'Weight and balance'), btn(t('Ler do avi\u00e3o', 'Read the aircraft'), () => a.syncLoad()), btn(t('Esvaziar', 'Empty'), () => { a.seats.fill(false); a.bagRear = 0; a.bagFwd = 0; }), btn(t('Lotar', 'Fill'), () => { a.seats.fill(true); })), h('div.cols.whole', null, h('div.grow.stack', null, card(t(`Cabine, ${busy ? a.paxAboard : a.pax} de 30`, `Cabin, ${busy ? a.paxAboard : a.pax} of 30`), h('span.dim', null, t('Toque num assento', 'Tap a seat')), h('div.cabin', null, rows(2), rows(1), h('div.aisle', null), rows(0))), card(null, null, h('div.fields', null, step(t('Bagagem atr\u00e1s', 'Rear baggage'), w(a.bagRear), (d) => { a.bagRear = by(a.bagRear, d * 50 * u, lbOf(LIMIT.bagRear)); }, put(t('Bagagem atr\u00e1s', 'Rear baggage'), lbOf(LIMIT.bagRear), (v) => { a.bagRear = v; })), step(t('Bagagem na frente', 'Front baggage'), w(a.bagFwd), (d) => { a.bagFwd = by(a.bagFwd, d * 10 * u, 100); }, put(t('Bagagem na frente', 'Front baggage'), 100, (v) => { a.bagFwd = v; })), step(t('Combust\u00edvel', 'Fuel'), w(a.fuelWant), (d) => { a.fuelWant = by(a.fuelWant, d * 50 * u, max); }, put(t('Combust\u00edvel', 'Fuel'), max, (v) => { a.fuelWant = v; })))), cardC('grow', a.pax >= a.paxAboard ? t('Embarque', 'Boarding') : t('Desembarque', 'Leaving'), seg([['1', t('Aos poucos', 'Real pace')], ['0', t('De uma vez', 'At once')]], a.set.realTime ? '1' : '0', (v) => a.change('realTime', v === '1')), small(busy ? t(`A bordo: ${a.paxAboard} de ${a.pax}. Bagagem atr\u00e1s: ${w(a.live.st[6])}.`, `On board: ${a.paxAboard} of ${a.pax}. Rear baggage: ${w(a.live.st[6])}.`) : a.set.realTime ? t('Abre a porta e o bagageiro, e as fileiras enchem uma pessoa por vez.', 'Opens the door and the hold; people come in one at a time.') : t('P\u00f5e tudo no avi\u00e3o na hora.', 'Puts everything on board now.')), h('span.grow', null), h('div.seg.wide', null, busy || a.loading.fuel ? btn(t('Parar', 'Stop'), () => a.stopLoad()) : null, btn(a.loading.fuel ? t(`Tanques: ${w(a.live.fuel)}`, `Tanks: ${w(a.live.fuel)}`) : t('Abastecer', 'Fuel'), () => a.refuel(a.set.realTime), { off: a.loading.fuel }), btn(busy ? t('Em andamento...', 'Under way...') : a.pax >= a.paxAboard ? t('Embarcar', 'Board') : t('Desembarcar', 'Everyone off'), () => a.board(a.set.realTime), { main: true, off: busy })))), cardC('w430', t('Centro de gravidade', 'Centre of gravity'), heavy ? tag(t('Pesado demais', 'Too heavy'), 'bad') : ok ? tag(t('Dentro', 'Inside'), 'ok') : tag(t('Fora do limite', 'Out of limits'), 'bad'), svg('-16 0 406 296', { class: 'cg' }, [262, 203.5, 145, 86.5, 28].map((y) => p(`M50 ${y}H380`, 's-line')), [14000, 21000, 28000].map((v) => tx(44, Y(v) + 5, w(v, false), 'dimt', 'end', 15)), tx(50, 288, '0', 'dimt', 'start', 15), tx(182, 288, '20', 'dimt', 'middle', 15), tx(314, 288, '40', 'dimt', 'middle', 15), tx(382, 288, '% MAC', 'dimt', 'end', 15), p('M' + BALANCE.ground.map(at).join('L') + 'Z', 'env'), BALANCE.flight.map((s) => p('M' + s.map(at).join('L'), 's-muted dash2')), p(`M${at([b.cgZfw, b.zfw])}L${at([b.cgTow, b.tow])}`, 's-mag'), h('circle', { cx: X(b.cgZfw).toFixed(1), cy: Y(b.zfw).toFixed(1), r: 6, class: 'dot0' }), h('circle', { cx: X(b.cgTow).toFixed(1), cy: Y(b.tow).toFixed(1), r: 8, class: 'dot1' })), line(t('Zero combust\u00edvel', 'Zero fuel'), b.zfw, lim.z), line(t('Decolagem', 'Takeoff'), b.tow, lim.t), line(t('Pouso', 'Landing'), b.ldw, lim.l), h('div.row', null, h('span.dim', null, t('CG na decolagem', 'CG at takeoff')), h('span.mono', null, `${n(b.cgTow, 1)} %`)), h('div.row', null, h('span.dim', null, t('No avi\u00e3o agora', 'Aircraft now')), h('span.mono', null, `${w(a.live.weight)}, ${n(a.live.mac * (Math.abs(a.live.mac) <= 1 ? 100 : 1), 1)} %`)))));
+    }
+
+    /** Runway needed for the plan, metres: takeoff or landing; undefined outside the tables. */
+    const needed = (a, which) => {
+        const f = a.field(which), b = a.balance();
+        return which === 'dep' ? takeoffRunway(kgOf(b.tow), f.pa, f.oat).v : landingRunway(kgOf(b.ldw), f.pa).v;
+    };
+    /** What to do in this phase of the flight, each a tap away. */
+    function now(a) {
+        var _a, _b, _c, _d, _e;
+        const { t, n, w } = a, b = a.balance(), l = a.live, o = a.ofp, dep = (_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : '----', arr = (_d = (_c = a.dest) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : '----', go = (s) => () => a.go(s);
+        const list = (name) => { const i = NORMAL.findIndex((c) => c.title === name), c = NORMAL[i], q = c.lines.map((x, k) => [x, k]).filter(([x]) => x[1]), d = q.filter(([, k]) => a.ticks[`n${i}:${k}`]).length; return [`Checklist ${name}`, t(`${d} de ${q.length} itens`, `${d} of ${q.length} items`), () => a.openList(name)]; };
+        const perf = (tab) => () => { a.perfTab = tab; a.go('perf'); }, rw = a.runway('dep'), rl = a.runway('arr'), m = (v) => (v ? n(Math.round(v / 10) * 10) + ' m' : '---');
+        const cl = climbLimit(a.field('dep').pa, a.field('dep').oat), over = cl.v !== undefined && b.tow > lbOf(cl.v);
+        const d = a.toDest(), tod = a.tod(), gsx = a.gsxOn();
+        const F = {
+            prep: [t('Preparar o voo', 'Prepare the flight'), o ? `${o.orig} - ${o.dest}` : t('Sem plano ainda', 'No plan yet'), [
+                    [o ? t('Ver o plano e mandar ao FMC', 'See the plan and send it to the FMC') : t('Importar o voo do SimBrief', 'Import the flight from SimBrief'), t('Rota, combust\u00edvel e passageiros de uma vez', 'Route, fuel and passengers at once'), go('flight')],
+                    [t('Conferir pesos e centro de gravidade', 'Check weights and balance'), t(`${a.pax} passageiros, CG em ${n(b.cgTow, 1)} %`, `${a.pax} passengers, CG at ${n(b.cgTow, 1)} %`), go('load')],
+                    [t('Calcular a pista de decolagem', 'Work out the takeoff runway'), rw ? `${dep} ${rw.id}, ${n(rw.m)} m` : t('Escolha o aeroporto', 'Choose the airport'), perf('to')],
+                    [t('Separar as cartas', 'Get the charts ready'), t('Fixe as que vai usar neste voo', 'Pin those you will use'), go('charts')]
+                ],
+                [[t('Bloco', 'Block fuel'), w(a.fuelWant)], [t('Decolagem', 'Takeoff'), w(b.tow)], [t('Pista', 'Runway'), m(needed(a, 'dep'))], [t('Limite de subida', 'Climb limit'), cl.v ? w(lbOf(cl.v)) + (over ? ' !' : '') : '---']]],
+            board: [t('Embarcar e abastecer', 'Board and fuel'), t('Avi\u00e3o parado', 'At the stand'), [
+                    [t('Abrir porta e bagageiro', 'Open the door and the hold'), t('Veja o que est\u00e1 ligado ao avi\u00e3o', 'See what is connected'), go('ground')],
+                    [t('Embarcar os passageiros', 'Board the passengers'), t(`${a.pax} de 30, aos poucos ou de uma vez`, `${a.pax} of 30, at real pace or at once`), go('load')],
+                    [t('Abastecer', 'Fuel'), t(`Pedido de ${w(a.fuelWant)}`, `${w(a.fuelWant)} wanted`), go('ground')], list('BEFORE START')
+                ],
+                [[t('Passageiros', 'Passengers'), `${a.loading.pax ? a.paxAboard : a.pax} / 30`], [t('A bordo', 'Fuel on board'), w(l.fuel)], [t('Zero combust\u00edvel', 'Zero fuel'), w(b.zfw)]]],
+            out: [t('Sair da posi\u00e7\u00e3o', 'Leave the stand'), t('Portas fechadas', 'Doors shut'), [
+                    [t('Tirar a fonte e fechar as portas', 'Power unit off, doors shut'), t('O tablet avisa se algo ficou', 'The tablet tells you if something is left'), go('ground')],
+                    [t('Chamar o rebocador', 'Call the tug'), gsx ? 'GSX' : t('Para tr\u00e1s, com curva', 'Back, with turns'), go('ground')], list('BEFORE TAXI'),
+                    [t(`Carta de solo de ${dep}`, `${dep} ground chart`), t('Com o avi\u00e3o sobre a carta', 'With the aircraft on it'), () => { var _a, _b; a.screen = 'charts'; a.ch.group = 'apt'; void a.openAirport((_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : ''); }]
+                ],
+                [[t('Pista', 'Runway'), (_e = rw === null || rw === void 0 ? void 0 : rw.id) !== null && _e !== void 0 ? _e : '---'], ['Flap', '15'], ['QNH', n(a.field('dep').qnh)], [t('Decolagem', 'Takeoff'), m(needed(a, 'dep'))]]],
+            fly: [t('Em voo', 'In flight'), d > 0 ? t(`${n(d)} NM at\u00e9 ${arr}`, `${n(d)} NM to ${arr}`) : '', [list('AFTER T/O'),
+                    [t('Acompanhar o perfil', 'Follow the profile'), t('Posi\u00e7\u00e3o, tempo e combust\u00edvel no destino', 'Position, time and fuel at destination'), go('flight')],
+                    [t('Ver os sistemas', 'See the systems'), t('Motores, el\u00e9trico, hidr\u00e1ulico e combust\u00edvel', 'Engines, electrics, hydraulics and fuel'), go('sys')],
+                    [t('Preparar a descida', 'Prepare the descent'), tod ? t(`Comece ${n(tod)} NM antes`, `Begin ${n(tod)} NM before`) : t('Diga o cruzeiro', 'Set the cruise level'), perf('des')]],
+                [[t('Subida', 'Climb'), t('170 a 155 kt', '170 to 155 kt')], [t('Turbul\u00eancia', 'Turbulence'), '175 kt'], [t('Com gelo, m\u00ednima', 'In ice, minimum'), '160 kt'], [t('At\u00e9 a descida', 'To descent'), d > 0 && tod ? `${n(Math.max(0, d - tod))} NM` : '---']]],
+            down: [t('Descer e aproximar', 'Descend and approach'), d > 0 ? t(`${n(d)} NM at\u00e9 ${arr}`, `${n(d)} NM to ${arr}`) : '', [
+                    [t('Calcular a descida', 'Work out the descent'), t('Dist\u00e2ncia, velocidades e cabine', 'Distance, speeds and cabin'), perf('des')],
+                    [t('Preencher o cart\u00e3o de pouso', 'Fill in the landing card'), t(`VREF, vento e pista de ${arr}`, `VREF, wind and ${arr} runway`), perf('ld')], list('DESCENT'),
+                    [t(`Carta de aproxima\u00e7\u00e3o de ${arr}`, `${arr} approach chart`), t('Com o avi\u00e3o sobre a carta', 'With the aircraft on it'), () => { var _a, _b; a.screen = 'charts'; a.ch.group = 'app'; void a.openAirport((_b = (_a = a.dest) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : ''); }]
+                ],
+                [[t('Pista', 'Runway'), rl ? `${rl.id}, ${m(needed(a, 'arr'))}` : '---'], [t('Cabine', 'Cabin'), a.dest ? n(Math.round(a.dest.elev - 300)) + ' ft' : '---'], [t('Pouso', 'Landing'), w(b.ldw)]]],
+            in: [t('Chegar e desligar', 'Taxi in and shut down'), t('Depois de livrar a pista', 'Once clear of the runway'), [
+                    [t(`Carta de solo de ${arr}`, `${arr} ground chart`), t('Com o avi\u00e3o sobre a carta', 'With the aircraft on it'), () => { var _a, _b; a.screen = 'charts'; a.ch.group = 'apt'; void a.openAirport((_b = (_a = a.dest) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : ''); }],
+                    list('AFTER LDG'), list('SHUTDOWN'), [t('Desembarcar', 'Everyone off'), t('Porta, bagageiro e passageiros', 'Door, hold and passengers'), go('load')]
+                ],
+                [[t('Combust\u00edvel gasto', 'Fuel used'), a.offFuel ? w(Math.max(0, a.offFuel - l.fuel)) : '---'], [t('Tempo de voo', 'Flight time'), a.offAt && a.onAt ? a.hm(a.onAt - a.offAt) : '---'], [t('Raz\u00e3o no toque', 'Touchdown rate'), isFinite(a.touch) ? n(Math.abs(a.touch)) + ' ft/min' : '---']]],
+        };
+        const f = F[a.phase], end = a.phase === 'prep' || a.phase === 'board' || a.phase === 'out' ? 'dep' : 'arr', r = a.runway(end), ap = end === 'dep' ? a.orig : a.dest, mt = ap ? a.metar[ap.id] : null;
+        const x = r && mt && mt.dir !== null ? windOn(r.crs, mt.dir, mt.kt) : null;
+        return h('div.page', null, title(f[0], h('span.dim', null, f[1])), h('div.cols', null, h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))), h('div.stack.w400', null, card(t('N\u00fameros desta fase', 'Figures for now'), null, f[3].map((k) => row(k[0], k[1]))), cardC('grow', t('Tempo', 'Weather'), null, [a.orig, a.dest].map((q) => { var _a, _b; return (q ? h('p.mono.wx', null, (_b = (_a = a.metar[q.id]) === null || _a === void 0 ? void 0 : _a.raw) !== null && _b !== void 0 ? _b : `${q.id}: ${t('sem METAR', 'no METAR')}`) : null); }), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo para ver o tempo.', 'Import a flight to see the weather.')) : null, x && r ? h('p.dim', null, t(`Na ${r.id}: ${n(Math.abs(x.head))} kt de ${x.head >= 0 ? 'proa' : 'cauda'} e ${n(Math.abs(x.cross))} kt de trav\u00e9s.`, `On ${r.id}: ${n(Math.abs(x.head))} kt ${x.head >= 0 ? 'head' : 'tail'}wind and ${n(Math.abs(x.cross))} kt across.`)) : null))));
+    }
+
+    /** Kilograms on the screen: the plan's, or what the pilot set. */
+    const kgStep = (a, key, base) => { var _a; return ({ v: (_a = a.over[key]) !== null && _a !== void 0 ? _a : Math.round(base / 10) * 10, by: (d) => { var _a; a.over[key] = Math.max(7500, Math.min(12000, (Math.round(((_a = a.over[key]) !== null && _a !== void 0 ? _a : base) / 50) + d) * 50)); } }); };
+    const typeIn = (a, key, text, lo, hi, k = 1) => () => { a.keys = { title: text, value: '', num: true, done: (s) => { const v = Number(s) * k; if (s !== '' && v >= lo && v <= hi)
+            a.over[key] = v; } }; };
+    /** Weather and place of a runway: the same four figures for takeoff and landing. */
+    function conditions(a, which, kgKey, base) {
+        const { t, n } = a, f = a.field(which), k = kgStep(a, kgKey, base), put = (key, v) => { a.over[key] = v; }, lb = a.set.unit === 'lb';
+        return card(null, null, h('div.fields', null, step(which === 'dep' ? t('Peso de decolagem', 'Takeoff weight') : t('Peso de pouso', 'Landing weight'), a.w(lbOf(k.v)), k.by, typeIn(a, kgKey, t('Peso', 'Weight') + ` (${a.set.unit})`, 7500, 12000, lb ? 1 / 2.204623 : 1)), step(t('Temperatura', 'Temperature'), `${n(f.oat)} \u00b0C`, (d) => put(which + 'T', f.oat + d), typeIn(a, which + 'T', t('Temperatura (\u00b0C)', 'Temperature (\u00b0C)'), -40, 50)), step('QNH', `${n(f.qnh)} hPa`, (d) => put(which + 'Q', f.qnh + d), typeIn(a, which + 'Q', 'QNH (hPa)', 940, 1060))));
+    }
+    const bugs = (a, key, names) => names.map(([k, l]) => { var _a; return type(a, l, (_a = a.speeds[key]) === null || _a === void 0 ? void 0 : _a[k], `${l} (kt)`, (v) => a.setSpeed(key, k, v >= 60 && v <= 200 ? Math.round(v) : 0)); });
+    const nextRw = (a, which) => () => { var _a, _b, _c; const r = (_b = (_a = (which === 'dep' ? a.orig : a.dest)) === null || _a === void 0 ? void 0 : _a.runways) !== null && _b !== void 0 ? _b : [], cur = (_c = a.runway(which)) === null || _c === void 0 ? void 0 : _c.id; if (r.length) {
+        const x = r[(r.findIndex((q) => q.id === cur) + 1) % r.length].id;
+        if (which === 'dep')
+            a.rwyDep = x;
+        else
+            a.rwyArr = x;
+    } };
+    function wind(a, which) {
+        const r = a.runway(which), ap = a.orig , m = ap ? a.metar[ap.id] : null;
+        if (!r || !m)
+            return a.t('Sem METAR.', 'No METAR.');
+        if (m.dir === null)
+            return a.t(`Vento vari\u00e1vel, ${m.kt} kt.`, `Wind variable, ${m.kt} kt.`);
+        const x = windOn(r.crs, m.dir, m.kt);
+        return a.t(`Vento: ${Math.abs(Math.round(x.head))} kt de ${x.head >= 0 ? 'proa' : 'cauda'}, ${Math.abs(Math.round(x.cross))} kt de trav\u00e9s.`, `Wind: ${Math.abs(Math.round(x.head))} kt ${x.head >= 0 ? 'head' : 'tail'}, ${Math.abs(Math.round(x.cross))} kt across.`);
+    }
+    function takeoff(a) {
+        var _a, _b, _c, _d, _e;
+        const { t, n, w } = a, b = a.balance(), kg = kgStep(a, 'toKg', kgOf(b.tow)).v, f = a.field('dep'), r = a.runway('dep'), q = takeoffRunway(kg, f.pa, f.oat), c = climbLimit(f.pa, f.oat), key = a.speedKey('to', kg);
+        const lim = c.v === undefined ? 11990 : Math.min(11990, c.v), heavy = kg > lim;
+        return [h('div.grow.stack', null, conditions(a, 'dep', 'toKg', kgOf(b.tow)), card(t('Pista necess\u00e1ria, flap 15', 'Runway needed, flap 15'), h('div.side', null, room(a, q.v, (_a = r === null || r === void 0 ? void 0 : r.m) !== null && _a !== void 0 ? _a : 0), btn(t('Outra pista', 'Other runway'), nextRw(a, 'dep'), { off: !a.orig })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, (_b = r === null || r === void 0 ? void 0 : r.m) !== null && _b !== void 0 ? _b : 0, r ? `${(_c = a.orig) === null || _c === void 0 ? void 0 : _c.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(t(`Pista seca, plana, sem sangria. ${wind(a, 'dep')} O vento n\u00e3o entra na conta.`, `Dry, level runway, bleed off. ${wind(a, 'dep')} The wind is not in the figure.`))), h('div.cols.grow', null, cardC('half', t('Se um motor falhar depois da V1', 'If an engine fails after V1'), null, h('ol', null, [t('Rodar para 7\u00b0 e recolher o trem subindo', 'Rotate to 7\u00b0, gear up once climbing'), t('Subir na V2, nariz at\u00e9 12\u00b0', 'Climb at V2, nose no higher than 12\u00b0'), t('Nivelar; flap 0 a partir de V2 + 20', 'Level off; flap 0 from V2 + 20'), t('Acelerar e seguir na VFS, pot\u00eancia m\u00e1xima cont\u00ednua', 'Accelerate, go on at VFS, maximum continuous power')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))), cardC('half l', t('Peso m\u00e1ximo', 'Highest weight'), null, row(t('Pela estrutura', 'Structure'), w(lbOf(11990))), row(t('Pela subida', 'Climb'), c.v ? w(lbOf(Math.min(12500, c.v))) : '---'), row(t('Este peso', 'This weight'), h('span', { class: heavy ? 'warnt' : undefined }, w(lbOf(kg)))), heavy ? h('p.warnt', null, t(`Tire ${w(lbOf(kg - lim))}.`, `Take off ${w(lbOf(kg - lim))}.`)) : small(c.off ? offText(a, c.off) : t('Com um motor, flap 15, sem sangria.', 'One engine, flap 15, bleed off.'))))),
+            cardC('w380', t('Velocidades', 'Speeds'), h('span.dim', null, w(lbOf(Math.round(kg / 250) * 250))), h('div.bugs', null, bugs(a, key, [['v1', 'V1'], ['vr', 'VR'], ['v2', 'V2'], ['vfs', 'VFS']])), h('p.warnt.small', null, t('Sem tabela confi\u00e1vel. Voc\u00ea digita, e o tablet guarda por peso.', 'No reliable table. You type them and the tablet keeps them by weight.')), row(t('Flap 0 a partir de', 'Flap 0 from'), ((_d = a.speeds[key]) === null || _d === void 0 ? void 0 : _d.v2) ? `${a.speeds[key].v2 + 20} kt` : 'V2 + 20'), row(t('Subida, n\u00edvel do mar', 'Climb, sea level'), '170 kt'), row(t('Subida, FL200 e acima', 'Climb, FL200 and up'), '155 kt'), row(t('M\u00ednima com gelo', 'Lowest in ice'), '160 kt'), h('span.grow', null), btn(t('Mandar V1, VR e V2 ao FMC', 'Send V1, VR and V2 to the FMC'), () => a.sendSpeeds(key, a.speedKey('ld', kgOf(b.ldw))), { main: true, cls: 'full', off: !((_e = a.speeds[key]) === null || _e === void 0 ? void 0 : _e.v2) }))];
+    }
+    function descent(a) {
+        const { t, n } = a, crz = a.cruise() || 16000, app = a.appAlt(), tod = Math.max(0, ((crz - app) / 1000) * 3 + 5), left = a.toDest(), gs = a.live.gs > 60 ? a.live.gs : 250, cab = a.dest ? Math.round(a.dest.elev - 300) : NaN;
+        const FL = `FL${String(Math.round(crz / 100)).padStart(3, '0')}`;
+        return [h('div.grow.stack', null, card(null, null, h('div.fields', null, step(t('Altitude de cruzeiro', 'Cruise altitude'), FL, (d) => { a.over.crz = Math.max(4000, Math.min(32000, crz + d * 1000)); }, typeIn(a, 'crz', t('Cruzeiro (FL)', 'Cruise (FL)'), 4000, 32000, 100)), step(t('In\u00edcio da aproxima\u00e7\u00e3o', 'Start of the approach'), `${n(app)} ft`, (d) => { a.over.app = Math.max(500, Math.min(15000, app + d * 500)); }, typeIn(a, 'app', t('Altitude (ft)', 'Altitude (ft)'), 500, 15000)))), cardC('grow', t('Comece a descer a', 'Begin the descent at'), !a.live.ground && left > 0 ? h('span.dim', null, t(`Faltam ${n(Math.max(0, left - tod))} NM para o ponto`, `${n(Math.max(0, left - tod))} NM to the point`)) : null, h('p.huge.mono', null, `${n(tod)} NM`), h('p.dim', null, t('Diferen\u00e7a em milhares de p\u00e9s, vezes 3, mais 5 para reduzir.', 'Thousands of feet to lose, times 3, plus 5 to slow down.')), svg('0 0 700 230', { class: 'desc' }, p('M20 50H190L560 170H680', 's-accent'), p('M190 50V200M560 170V200', 's-mag dash2'), p('M190 197H560', 's-mag'), tx(20, 36, FL, '', 'start', 18), tx(680, 158, `${n(app)} ft`, '', 'end', 18), tx(375, 222, `${n(tod)} NM`, '', 'middle', 18), tx(395, 100, t(`${n(Math.round(gs * 0.53) * 10)} ft/min a ${n(gs)} kt`, `${n(Math.round(gs * 0.53) * 10)} ft/min at ${n(gs)} kt`), 'dimt', 'start', 17)))),
+            cardC('w380', t('Para a descida', 'For the descent'), null, row(t('Acima de 10.000 ft', 'Above 10,000 ft'), '262 kt'), row(t('Abaixo de 10.000 ft', 'Below 10,000 ft'), '250 kt'), row(t('Turbul\u00eancia', 'Turbulence'), '175 kt'), row(t('Com gelo, m\u00ednima', 'In ice, lowest'), '160 kt'), row(t('Raz\u00e3o perto do ch\u00e3o', 'Sink near the ground'), t('at\u00e9 1.000 ft/min', 'to 1,000 ft/min')), row(t('Cabine no cruzeiro', 'Cabin in cruise'), `${n(Math.round(cabinAlt(crz) / 100) * 100)} ft`), row(t('Bot\u00e3o ALT da cabine', 'Cabin ALT knob'), isFinite(cab) ? `${n(cab)} ft` : '---'), small(a.dest ? t(`300 ft abaixo da eleva\u00e7\u00e3o de ${a.dest.id}, ${n(a.dest.elev)} ft.`, `300 ft below ${a.dest.id}, ${n(a.dest.elev)} ft.`) : t('Escolha o destino para ter este n\u00famero.', 'Choose a destination for this figure.')), h('span.grow', null), btn(t('Abrir checklist DESCENT', 'Open DESCENT checklist'), () => a.openList('DESCENT'), { main: true, cls: 'full' }))];
+    }
+    function landing(a) {
+        var _a, _b, _c, _d, _e;
+        const { t, n } = a, b = a.balance(), kg = kgStep(a, 'ldKg', kgOf(b.ldw)).v, f = a.field('arr'), r = a.runway('arr'), there = r ? r.m - r.thr : 0, q = landingRunway(kg, f.pa), key = a.speedKey('ld', kg), m = a.dest ? a.metar[a.dest.id] : null;
+        const head = r && m && m.dir !== null ? windOn(r.crs, m.dir, m.kt).head : 0, st = (_a = a.over.wind) !== null && _a !== void 0 ? _a : Math.max(0, Math.round(head)), gu = (_c = (_b = a.over.gust) !== null && _b !== void 0 ? _b : m === null || m === void 0 ? void 0 : m.gust) !== null && _c !== void 0 ? _c : 0, add = windAdd(st, gu), vref = (_d = a.speeds[key]) === null || _d === void 0 ? void 0 : _d.vref, isa = Math.abs(f.oat - (15 - 1.98 * f.pa / 1000));
+        return [h('div.grow.stack', null, conditions(a, 'arr', 'ldKg', kgOf(b.ldw)), card(t('Pista necess\u00e1ria, flap 45', 'Runway needed, flap 45'), h('div.side', null, room(a, q.v, there), btn(t('Outra pista', 'Other runway'), nextRw(a, 'arr'), { off: !a.dest })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, there, r ? `${(_e = a.dest) === null || _e === void 0 ? void 0 : _e.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(t(`Pista seca e plana, sem vento, temperatura padr\u00e3o${isa > 5 ? ` (hoje s\u00e3o ${n(isa)} \u00b0C de diferen\u00e7a)` : ''}. Molhada n\u00e3o tem n\u00famero confi\u00e1vel.`, `Dry, level runway, no wind, standard temperature${isa > 5 ? ` (today is ${n(isa)} \u00b0C off)` : ''}. There is no reliable figure for a wet one.`))), h('div.cols.grow', null, cardC('half', t('Vento na final', 'Wind on final'), null, h('div.fields', null, step(t('Constante, proa', 'Steady, head'), `${st} kt`, (d) => { a.over.wind = Math.max(0, st + d); }), step(t('Rajada a mais', 'Gust above it'), `${gu} kt`, (d) => { a.over.gust = Math.max(0, gu + d); })), row(t('Somar \u00e0 VREF', 'Add to VREF'), `${add} kt`)), cardC('half l', t('Se arremeter', 'Going around'), null, h('ol', null, [t('Pot\u00eancia de arremetida', 'Go-around power'), 'Flap 15', t('Trem em cima, subindo', 'Gear up once climbing'), t('Flap 0 a partir de V2 + 20', 'Flap 0 from V2 + 20')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))))),
+            cardC('w380', t('Cart\u00e3o de pouso', 'Landing card'), h('span.dim', null, a.w(lbOf(Math.round(kg / 250) * 250))), h('div.bugs.three', null, bugs(a, key, [['vref', 'VREF'], ['v2', 'V2'], ['vfs', 'VFS']])), h('p.warnt.small', null, t('Voc\u00ea digita as tr\u00eas; o tablet soma o vento.', 'You type the three; the tablet adds the wind.')), row(t('Na final', 'On final'), vref ? `${vref + add} kt` : `VREF + ${add}`), row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), small(t('Marcadores: VREF amarelo, V2 branco, VFS verde.', 'Bugs: VREF yellow, V2 white, VFS green.')), h('span.grow', null), btn(t('Mandar a VREF ao FMC', 'Send VREF to the FMC'), () => a.sendSpeeds(a.speedKey('to', kgOf(b.tow)), key), { main: true, cls: 'full', off: !vref }))];
+    }
+    function perf(a) {
+        const changed = Object.keys(a.over).length > 0;
+        return h('div.page', null, title(a.t('Desempenho', 'Performance'), changed ? btn(a.t('Voltar ao plano', 'Back to the plan'), () => { a.over = {}; }) : null, seg([['to', a.t('Decolagem', 'Takeoff')], ['des', a.t('Descida', 'Descent')], ['ld', a.t('Pouso', 'Landing')]], a.perfTab, (v) => { a.perfTab = v; })), h('div.cols.whole', { key: a.perfTab }, a.perfTab === 'to' ? takeoff(a) : a.perfTab === 'des' ? descent(a) : landing(a)));
+    }
+
+    /** Where the tablet is: 0 on its arm by the window, 1 folded against the side wall. Moved by clicking its frame too. */
+    const STOWED = 'EMB120_EFB_STOW';
+    function setup(a) {
+        const { t } = a, s = a.set, yes = (v, put) => seg([['1', t('Sim', 'Yes')], ['0', t('N\u00e3o', 'No')]], v ? '1' : '0', (x) => put(x === '1')), line = (n, c) => h('div.opt', null, h('span', null, n), c);
+        return h('div.page', null, title(t('Ajustes', 'Settings')), h('div.cols.whole', null, cardC('half', 'Tablet', null, line(t('Tela', 'Screen'), seg([['day', t('Dia', 'Day')], ['night', t('Noite', 'Night')]], s.theme, (v) => { a.change('theme', v); a.showPage(a.ch.page); })), line(t('Noite autom\u00e1tica', 'Automatic night'), yes(s.autoNight, (v) => a.change('autoNight', v))), line(t('Brilho', 'Brightness'), h('div.seg', null, btn('-', () => a.change('dim', Math.min(6, s.dim + 1)), { cls: 'sq', off: s.dim >= 6 }), h('span.mono.pct', null, `${100 - s.dim * 13} %`), btn('+', () => a.change('dim', Math.max(0, s.dim - 1)), { cls: 'sq', off: s.dim <= 0 }))), line(t('Peso', 'Weight'), seg([['kg', 'kg'], ['lb', 'lb']], s.unit, (v) => a.change('unit', v))), line(t('Idioma', 'Language'), seg([['pt', 'Portugu\u00eas'], ['en', 'English']], s.lang, (v) => a.change('lang', v))), line(t('Lugar na cabine', 'Place in the cockpit'), seg([['0', t('Janela', 'Window')], ['1', t('Guardado', 'Folded')]], a.sim.get('L:' + STOWED, 'number') > 0 ? '1' : '0', (v) => a.sim.setL(STOWED, Number(v))))), cardC('half l16', t('Voo', 'Flight'), null, line(t('SimBrief', 'SimBrief'), btn(s.user || t('Digite seu usu\u00e1rio', 'Type your name'), () => { a.keys = { title: t('Usu\u00e1rio ou n\u00famero do SimBrief', 'SimBrief name or number'), value: s.user, num: false, done: (v) => a.change('user', v.trim()) }; })), line(t('Mudar de fase sozinho', 'Follow the phase by itself'), yes(s.autoPhase, (v) => a.change('autoPhase', v))), line(t('Avisar antes da descida', 'Warn before the descent'), yes(s.todWarn, (v) => a.change('todWarn', v))), line(t('Marcar itens medidos', 'Tick measured items'), yes(s.autoTick, (v) => a.change('autoTick', v))), line(t('Usar o GSX se aberto', 'Use GSX when running'), yes(s.gsx, (v) => a.change('gsx', v))), small(t('S\u00f3 para o simulador. N\u00e3o use em voo real.', 'For the simulator only. Not for real flight.')))));
+    }
+
+    /** Engines, electrics, tanks and hydraulics as they are. It shows, it does not command. */
+    function sys(a) {
+        const { t, n, w } = a, s = a.sim, V = (i) => s.get(`L:EMB120_ELEC_V_${i}`, 'number'), on = (x) => s.get(x, 'bool') > 0, sw = (x) => s.get(`L:EMB120_SW_${x}`, 'number');
+        const grade = (v, ok, warn) => (v >= ok[0] && v <= ok[1] ? 'ok' : v >= warn[0] && v <= warn[1] ? 'warn' : 'bad');
+        const bar = (name, v, max, unit, c) => h('div.gauge', null, h('span.dim', null, name), h('div.track', null, h('div', { class: 'fill ' + c, style: `width:${Math.max(0, Math.min(100, (v / max) * 100)).toFixed(0)}%` })), h('span.mono', { class: c === 'ok' ? undefined : c === 'warn' ? 'warnt' : 'badt' }, `${n(v)} ${unit}`));
+        const engine = (i) => {
+            const r = a.live.run[i - 1], idle = (c) => (r ? c : 'ok'), q = a.torque(i), t6 = s.get(`TURB ENG ITT:${i}`, 'celsius'), nh = s.get(`TURB ENG N1:${i}`, 'percent'), np = s.get(`PROP RPM:${i}`, 'rpm') / 13, op = s.get(`GENERAL ENG OIL PRESSURE:${i}`, 'psi'), ot = s.get(`GENERAL ENG OIL TEMPERATURE:${i}`, 'celsius');
+            return [bar('Torque', q, 120, '%', grade(q, [-9, 100], [100, 110])), bar('T6', t6, 1000, '\u00b0C', idle(grade(t6, [-99, 800], [800, 816]))), bar('NH', nh, 110, '%', grade(nh, [0, 100], [100, 100])), bar('Np', np, 110, '%', grade(np, [0, 100.5], [100, 101])), bar(t('\u00d3leo, pr.', 'Oil pr.'), op, 100, 'psi', idle(grade(op, [55, 65], [40, 70]))), bar(t('\u00d3leo, temp.', 'Oil temp.'), ot, 140, '\u00b0C', idle(grade(ot, [45, 100], [-40, 115])))];
+        };
+        const gen = [1, 2].map((i) => on(`GENERAL ENG MASTER ALTERNATOR:${i}`) && s.get(`L:EMB120_GEN${i}_LINE`, 'number') > 0 && V(i + 1) > 25), aux = [1, 2].map((i) => sw(`AUXG${i}`) > 0 && V(5) > 18 && s.get(`PROP RPM:${i}`, 'rpm') > 600), emg = on('L:EMB120_ELEC_EMERG'), apu = on('APU GENERATOR SWITCH:1') && s.get('APU PCT RPM', 'percent') > 90, ext = on('EXTERNAL POWER ON:1'), bat = on('ELECTRICAL MASTER BATTERY:1');
+        const B = (x, y, wd, name, live, v, warn = false) => [box(x, y, wd, 44, 'bus ' + (warn ? 'amber' : live ? 'green' : 'grey'), { rx: 6 }), tx(x + wd / 2, y + (v === undefined ? 28 : 19), name, '', 'middle', 16), v === undefined ? null : tx(x + wd / 2, y + 37, live ? `${n(v, 1)} V` : '0 V', 'dimt', 'middle', 15)].filter(Boolean);
+        const W = (d, live) => p(d, live ? 's-ok' : 's-muted dash2'), run = a.live.run.some(Boolean), fuel = [1, 2].map((i) => s.get(`FUELSYSTEM TANK QUANTITY:${i}`, 'gallons') * (s.get('FUEL WEIGHT PER GALLON', 'pounds') || 6.7));
+        const hyd = [s.get('L:EMB120_HYD_GRN_PSI', 'number'), s.get('L:EMB120_HYD_BLU_PSI', 'number')], hc = (v) => (run ? grade(v, [2700, 3100], [1000, 3800]) : 'ok');
+        const u = a.set.unit === 'kg' ? 2.204623 : 1, tank = (i, name) => bar(name, fuel[i] / u, 2955 / u, a.set.unit, fuel[i] < 220 ? 'warn' : 'ok');
+        return h('div.page', null, title(t('Sistemas ao vivo', 'Live systems'), h('span.dim', null, t('S\u00f3 mostra, n\u00e3o comanda', 'Shows only, commands nothing'))), h('div.cols.grow', null, cardC('w400', t('Motor esquerdo', 'Left engine'), a.live.run[0] ? null : h('span.dim', null, t('parado', 'stopped')), engine(1), h('div.head.next', null, h('h2', null, t('Motor direito', 'Right engine')), a.live.run[1] ? h('span', null) : h('span.dim', null, t('parado', 'stopped'))), engine(2)), h('div.stack.grow.l16', null, cardC('grow', t('El\u00e9trico', 'Electrics'), emg ? h('span.tag.warn', null, t('Modo de emerg\u00eancia', 'Emergency mode')) : null, svg('0 0 700 400', { class: 'elec' }, W('M85 54V120', gen[0]), W('M615 54V120', gen[1]), W('M225 54V120', aux[0]), W('M475 54V92H262V120', aux[1]), W('M85 164V212H280', V(2) > 18 && sw('TIE1') > 0 && !emg), W('M615 164V212H420', V(3) > 18 && sw('TIE2') > 0 && !emg), W('M350 164V190', ext || apu), W('M350 234V280', bat && !emg), W('M190 142H172V302H150', V(5) > 18), W('M615 164V280', V(3) > 18 && !emg), W('M420 302H550', emg), B(10, 10, 150, 'GEN 1', gen[0]), B(175, 10, 100, 'AUX 1', aux[0]), B(425, 10, 100, 'AUX 2', aux[1]), B(540, 10, 150, 'GEN 2', gen[1]), B(10, 120, 150, 'DC 1', V(2) > 18, V(2)), B(190, 120, 100, t('Auxiliar', 'Auxiliary'), V(5) > 18), B(300, 120, 100, ext ? t('Externa', 'External') : 'APU', ext || apu), B(540, 120, 150, 'DC 2', V(3) > 18, V(3)), B(280, 190, 140, 'Central', V(1) > 18, V(1)), B(10, 280, 150, 'DC 3', V(4) > 18, V(4)), B(280, 280, 140, t('Bateria', 'Battery'), bat, s.get('ELECTRICAL BATTERY VOLTAGE:1', 'volts')), B(540, 280, 150, t('Emerg\u00eancia 1, 2', 'Emergency 1, 2'), V(6) > 18, V(6), emg), tx(10, 368, t('Verde: com energia. Cinza: fora. \u00c2mbar: em emerg\u00eancia.', 'Green: powered. Grey: off. Amber: in emergency.'), 'dimt', 'start', 16))), cardC('', null, null, h('div.cols', null, h('div.half', null, tank(0, t('Tanque esq.', 'Left tank')), tank(1, t('Tanque dir.', 'Right tank'))), h('div.half.l', null, bar(t('Hidr. verde', 'Green hyd.'), hyd[0], 4000, 'psi', hc(hyd[0])), bar(t('Hidr. azul', 'Blue hyd.'), hyd[1], 4000, 'psi', hc(hyd[1]))))))), Math.abs(fuel[0] - fuel[1]) > lbOf(200) ? h('p.warnt', null, t(`Tanques desiguais: ${w(Math.abs(fuel[0] - fuel[1]))} de diferen\u00e7a.`, `Tanks uneven: ${w(Math.abs(fuel[0] - fuel[1]))} apart.`)) : null);
+    }
+
+    const grid = (head, lines, cls = '') => h('div.table', { class: cls || undefined }, h('div.tr.th', null, head.map((x) => h('span', null, x))), lines.map((l) => h('div.tr', { class: l.on ? 'on' : undefined }, l.c.map((x, i) => h('span', { class: i ? undefined : 'dim' }, x)))));
+    const live = (a, id) => {
+        const s = a.sim, two = (n, u) => [1, 2].map((i) => s.get(`${n}:${i}`, u));
+        return id === 'trq' ? [a.torque(1), a.torque(2)] : id === 't6' ? two('TURB ENG ITT', 'celsius') : id === 'nh' ? two('TURB ENG N1', 'percent') : id === 'np' ? two('PROP RPM', 'rpm').map((v) => v / 13) : id === 'oilp' ? two('GENERAL ENG OIL PRESSURE', 'psi') : id === 'oilt' ? two('GENERAL ENG OIL TEMPERATURE', 'celsius')
+            : id === 'hyd' ? [s.get('L:EMB120_HYD_GRN_PSI', 'number'), s.get('L:EMB120_HYD_BLU_PSI', 'number')] : id === 'apur' ? [s.get('APU PCT RPM', 'percent')] : [s.get('L:EMB120_APU_EGT', 'number')];
+    };
+    /** Limits as bars with their colours, and where the aircraft is now. */
+    function limits(a) {
+        const { t, n } = a;
+        return card(t('Faixas dos instrumentos', 'Instrument ranges'), h('span.dim', null, t('Os tri\u00e2ngulos mostram o avi\u00e3o agora', 'The pointers show the aircraft now')), DIALS.map((d) => {
+            var _a;
+            const X = (v) => 250 + ((Math.max(d.min, Math.min(d.max, v)) - d.min) / (d.max - d.min)) * 800, seen = [], marks = [];
+            d.bands.forEach((b) => [b[0], b[1]].forEach((v) => { if (v !== d.min && v !== d.max && !seen.includes(v)) {
+                seen.push(v);
+            } }));
+            seen.sort((x, y) => x - y);
+            let last = -99;
+            seen.forEach((v) => { const x = Math.max(X(v), last + 44); last = x; marks.push(tx(x, 52, n(v), '', 'middle', 16)); });
+            return svg('0 0 1060 60', { class: 'dial' }, tx(0, 26, t(d.pt, d.en), 'bold', 'start', 18), tx(0, 48, d.unit + (d.notePt ? ', ' + t(d.notePt, (_a = d.noteEn) !== null && _a !== void 0 ? _a : '') : ''), 'dimt', 'start', 15), box(250, 14, 800, 18, 'f-panel2'), d.bands.map((b) => box(X(b[0]), 14, X(b[1]) - X(b[0]), 18, 'b-' + b[2])), marks, live(a, d.id).map((v) => p(`M${X(v).toFixed(0)} 13L${(X(v) - 7).toFixed(0)} 1H${(X(v) + 7).toFixed(0)}Z`, 'f-ink')));
+        }));
+    }
+    function speeds(a) {
+        const { t } = a;
+        return h('div.cols.whole', null, h('div.stack.w330', null, card(t('M\u00e1ximas', 'Highest'), null, row('VMO', '272 kt'), row('MMO', '0,52'.replace(',', a.set.lang === 'pt' ? ',' : '.')), row(t('Trem', 'Gear'), '200 kt'), row('Flap 15', '200 kt'), row('Flap 25', '150 kt'), row('Flap 45', '135 kt'), row(t('Turbul\u00eancia', 'Turbulence'), '175 kt')), cardC('grow', t('Manobra e subida', 'Manoeuvre and climb'), null, row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), row(t('Subida, mar a FL200', 'Climb, sea level to FL200'), '170-155 kt'), row(t('Etapa curta e baixa', 'Short and low leg'), '190 kt'), row(t('AP com um motor', 'AP on one engine'), t('m\u00edn. 120 kt', 'min 120 kt')))), cardC('grow', t('Perfis de voo', 'Flight profiles'), null, grid(['', t('Dois motores', 'Two engines'), t('Um motor', 'One engine')], [
+            { c: [t('Decolagem', 'Takeoff'), t('Flap 15, girar at\u00e9 7\u00b0, trem em cima subindo, flap 0 acima de V2 + 20', 'Flap 15, rotate to 7\u00b0, gear up climbing, flap 0 above V2 + 20'), t('V2, no m\u00e1ximo 12\u00b0, flap 0 a V2 + 20, subir na VFS com m\u00e1xima cont\u00ednua', 'V2, 12\u00b0 at most, flap 0 at V2 + 20, climb at VFS, max continuous')] },
+            { c: [t('Espera e in\u00edcio', 'Hold and start'), t('160 kt, limpo', '160 kt, clean'), t('Igual', 'Same')] }, { c: [t('Intercepta\u00e7\u00e3o', 'Intercept'), t('Flap 15, 140 kt', 'Flap 15, 140 kt'), t('Igual', 'Same')] },
+            { c: [t('Descida final', 'Final descent'), t('Trem e flap 25, 130 kt', 'Gear and flap 25, 130 kt'), t('Trem e flap 25, j\u00e1 \u00e9 o final', 'Gear and flap 25, the final setting')] }, { c: [t('Final', 'Final'), t('Flap 45 ou 25, VREF + vento', 'Flap 45 or 25, VREF + wind'), t('VREF de flap 25 + vento', 'Flap 25 VREF + wind')] },
+            { c: [t('Circular', 'Circling'), t('Flap 15 e trem, 140 kt; flap 25 na final', 'Flap 15 and gear, 140 kt; flap 25 on final'), t('Flap 25, 130 kt', 'Flap 25, 130 kt')] }, { c: [t('Arremetida', 'Go-around'), t('Pot\u00eancia, flap 15, trem em cima, flap 0 a V2 + 20', 'Power, flap 15, gear up, flap 0 at V2 + 20'), t('Subir na velocidade de aproxima\u00e7\u00e3o, depois VFS', 'Climb at approach climb speed, then VFS')] }
+        ], 'text')));
+    }
+    function runwayTable(a, land) {
+        var _a;
+        const { t, n, w } = a, hot = ((_a = a.tv.isa) !== null && _a !== void 0 ? _a : 0) > 0, f = a.field(land ? 'arr' : 'dep'), b = a.balance(), kg = kgOf(land ? b.ldw : b.tow);
+        const alts = land ? LAND.alt : TKOF.alt, ws = land ? [8000, 8500, 9000, 9500, 10000, 10500, 11000, 11500, 12000] : TKOF.isa[0].map((_, i) => TKOF.kg0 + i * TKOF.step), rows = ws.map((q) => ({ c: [w(lbOf(q)), ...alts.map((_, k) => n(Math.round(land ? LAND.m[k][0] + ((LAND.m[k][1] - LAND.m[k][0]) * (q - 8000)) / 4000 : (hot ? TKOF.isa15 : TKOF.isa)[k][(q - TKOF.kg0) / TKOF.step])))], on: Math.abs(q - kg) <= (land ? 250 : 125) }));
+        const now = land ? landingRunway(kg, f.pa) : takeoffRunway(kg, f.pa, f.oat);
+        return cardC('grow', land ? t('Pista de pouso, flap 45, em metros', 'Landing runway, flap 45, metres') : t('Pista de decolagem, flap 15, em metros', 'Takeoff runway, flap 15, metres'), land ? null : seg([['0', 'ISA'], ['1', 'ISA + 15']], hot ? '1' : '0', (v) => { a.tv.isa = Number(v); }), grid([t('Peso', 'Weight'), ...alts.map((q) => (q ? `${n(q)} ft` : t('Mar', 'Sea level')))], rows, land ? 'tall' : 'dense'), small(t(`Pista seca e plana, sem vento${land ? ', temperatura padr\u00e3o' : ', sem sangria'}. O seu voo: ${w(lbOf(kg))} d\u00e1 ${now.off ? offText(a, now.off).toLowerCase() : n(Math.round(now.v / 10) * 10) + ' m'}.`, `Dry, level runway, no wind${land ? ', standard temperature' : ', bleed off'}. Your flight: ${w(lbOf(kg))} needs ${now.off ? offText(a, now.off).toLowerCase() : n(Math.round(now.v / 10) * 10) + ' m'}.`)));
+    }
+    function climb(a) {
+        const { t, n, w } = a, f = a.field('dep'), c = climbLimit(f.pa, f.oat), b = a.balance(), X = (v) => 80 + ((v + 10) / 65) * 940, Y = (k) => 440 - ((k - 8500) / 4000) * 400;
+        return cardC('grow', t('Peso limitado pela subida, flap 15', 'Climb limited weight, flap 15'), h('span.dim', null, t('Um motor, sem sangria', 'One engine, bleed off')), svg('0 0 1060 490', { class: 'big' }, [8500, 9500, 10500, 11500, 12500].map((k) => [p(`M80 ${Y(k)}H1020`, 's-line'), tx(72, Y(k) + 5, w(lbOf(k), false), 'dimt', 'end', 16)]), [-10, 0, 10, 20, 30, 40, 50].map((v) => [p(`M${X(v)} 40V440`, 's-line'), tx(X(v), 462, `${n(v)} \u00b0C`, 'dimt', 'middle', 16)]), p(`M${X(-10)} ${Y(11990)}H${X(55)}`, 's-warn dash2'), tx(X(55), Y(11990) - 8, t('M\u00e1ximo da estrutura', 'Structural limit'), '', 'end', 15), CLIMB.map((q) => [p('M' + [[-10, q.pts[0][1]], ...q.pts].map(([x, y]) => `${X(x).toFixed(0)} ${Y(y).toFixed(0)}`).join('L'), 's-accent'), tx(X(q.pts[q.pts.length - 1][0]) + 6, Y(q.pts[q.pts.length - 1][1]) + 5, q.alt ? `${n(q.alt)} ft` : t('Mar', 'Sea level'), '', 'start', 16)]), [h('circle', { cx: X(Math.max(-10, Math.min(55, f.oat))), cy: Y(Math.max(8500, kgOf(b.tow))), r: 9, class: 'dot1' })]), small(t(`Seu voo: ${w(b.tow)}, ${n(f.oat)} \u00b0C a ${n(f.pa)} ft de altitude press\u00e3o. Limite: ${c.off ? offText(a, c.off).toLowerCase() : w(lbOf(c.v))}.`, `Your flight: ${w(b.tow)}, ${n(f.oat)} \u00b0C at ${n(f.pa)} ft pressure altitude. Limit: ${c.off ? offText(a, c.off).toLowerCase() : w(lbOf(c.v))}.`)));
+    }
+    function range(a) {
+        const { t, n, w } = a, nm = a.tv.nm, pay = a.tv.pay, X = (v) => 90 + (v / 1800) * 590, Y = (k) => 560 - (k / 3500) * 520, line = (q) => 'M' + [[0, RANGE.maxPayload], ...q].map(([x, y]) => `${X(x).toFixed(0)} ${Y(y).toFixed(0)}`).join('L'), f = fuelFor(nm, pay), use = () => { a.fuelWant = lbOf(Math.min(LIMIT.fuel, Math.ceil(f / 10) * 10) + 45); a.tell(t('Combust\u00edvel levado para Pesos', 'Fuel taken to Weights')); };
+        return h('div.cols.whole', null, cardC('grow', t('Carga e alcance, FL250', 'Payload and range, FL250'), null, svg('0 0 700 610', { class: 'big fit' }, [0, 1000, 2000, 3000].map((k) => [p(`M90 ${Y(k)}H690`, 's-line'), tx(72, Y(k) + 5, w(lbOf(k), false), 'dimt', 'end', 15)]), [0, 500, 1000, 1500].map((v) => [p(`M${X(v)} 40V560`, 's-line'), tx(X(v), 594, v ? n(v) : '0 NM', 'dimt', 'middle', 15)]), p(line(RANGE.long), 's-muted dash2'), p(line(RANGE.fast), 's-accent'), tx(X(860), Y(3000), t('Longo alcance', 'Long range'), 'dimt', 'start', 15), h('circle', { cx: X(nm).toFixed(0), cy: Y(pay).toFixed(0), r: 8, class: 'dot1' })), small(t('Dia padr\u00e3o, com reserva para alternativa a 100 NM e mais 45 minutos.', 'Standard day, with reserves for an alternate at 100 NM and 45 minutes more.'))), cardC('w400', t('Quanto combust\u00edvel levar', 'How much fuel to take'), null, step(t('Dist\u00e2ncia', 'Distance'), `${n(nm)} NM`, (d) => { a.tv.nm = Math.max(50, Math.min(1700, nm + d * 25)); }), step(t('Passageiros e bagagem', 'Passengers and bags'), w(lbOf(pay)), (d) => { a.tv.pay = Math.max(0, Math.min(3272, Math.round((pay + d * 100) / 100) * 100)); }), h('div.seg.wide', null, btn(t('Usar o meu voo', 'Use my flight'), () => { const st = a.balance(); a.tv.pay = Math.min(3270, Math.round(kgOf(st.zfw) - RANGE.bow + 0)); if (a.ofp)
+            a.tv.nm = Math.round(a.ofp.nm); }, { off: !a.ofp })), isFinite(f) ? [h('p.huge.mono', null, w(lbOf(f))), h('p.dim', null, t('na decolagem, j\u00e1 com as reservas', 'at takeoff, reserves included')), row(t('Peso de decolagem', 'Takeoff weight'), w(lbOf(RANGE.bow + pay + f)))] : h('p.warnt.big', null, t('Longe demais com esta carga', 'Too far with this load')), row(t('Alcance com esta carga', 'Reach with this load'), `${n(reach(pay, false))} NM`), row(t('Em longo alcance', 'At long range speed'), `${n(reach(pay, true))} NM`), h('span.grow', null), btn(t('Levar para Pesos', 'Take it to Weights'), use, { main: true, cls: 'full', off: !isFinite(f) })));
+    }
+    function turning(a) {
+        const { t, n } = a, g = a.tv.nose, r = turnRadii(g), k = 16, cx = 350, cy = 400, names = [t('Nariz', 'Nose'), t('Roda do nariz', 'Nose wheel'), t('Trem de fora', 'Outer gear'), t('Trem de dentro', 'Inner gear'), t('Ponta da asa de fora', 'Outer wing tip'), t('Ponta da asa de dentro', 'Inner wing tip'), t('Cauda', 'Tail')];
+        const off = (r[2] + r[3]) / 2; // the turn centre lies on the line of the main gear
+        return h('div.cols.whole', null, cardC('grow', t('Giro no solo', 'Turning on the ground'), null, svg('0 0 700 710', { class: 'big fit' }, [[4, 's-mag'], [6, 's-muted'], [1, 's-accent']].map(([i, c]) => h('circle', { cx, cy, r: (r[i] * k).toFixed(0), class: 'ring ' + c })), h('circle', { cx, cy, r: 5, class: 'f-ink' }), h('g', { transform: `translate(${(cx - off * k).toFixed(0)} ${cy}) scale(${k})` }, h('path', { class: 'plane', d: 'M0 -9.8C.9 -9.8 1.1 -8 1.1 -6.5V6C1.1 8 .4 9.8 0 10.2C-.4 9.8 -1.1 8 -1.1 6V-6.5C-1.1 -8 -.9 -9.8 0 -9.8ZM1 -1.6L9.9 -.3V.8L1 1.4ZM-1 -1.6L-9.9 -.3V.8L-1 1.4ZM.4 8.2L3.4 9V9.9L.4 10ZM-.4 8.2L-3.4 9V9.9L-.4 10Z' })), tx(16, 28, t('Rosa: ponta da asa', 'Pink: wing tip'), 'dimt'), tx(16, 60, t('Cinza: cauda', 'Grey: tail'), 'dimt'), tx(16, 92, t('Azul: roda do nariz', 'Blue: nose wheel'), 'dimt'))), cardC('w400', t('Raios em metros', 'Radii in metres'), null, step(t('\u00c2ngulo da roda do nariz', 'Nose wheel angle'), `${g}\u00b0`, (d) => { a.tv.nose = Math.max(30, Math.min(50, g + d)); }), names.map((x, i) => row(x, n(r[i], 1))), h('span.gap', null), row(t('Pista para dar 180\u00b0', 'Pavement for a 180\u00b0 turn'), `${n(TURN.pavement180, 1)} m`), row(t('Tamanho', 'Length, span'), `${n(SIZE.length, 1)} x ${n(SIZE.span, 1)} m`), row(t('Altura', 'Height'), `${n(SIZE.height, 1)} m`), row(t('Manche lateral e pedais', 'Tiller and pedals'), '50\u00b0 + 7\u00b0')));
+    }
+    function buses(a) {
+        const { t } = a, v = (i) => a.sim.get(`L:EMB120_ELEC_V_${i}`, 'number') > 18, B = [
+            ['DC 1', 2, 'Bomba traseira esquerda, NH, NL, Np, \u00f3leo e combust\u00edvel do motor 1, sincronismo, strobe, stick pusher 1, avisos sonoros, dados de ar 1', 'Left rear pump, engine 1 NH, NL, Np, oil and fuel, prop sync, strobe, stick pusher 1, aural warnings, air data 1'],
+            ['DC 2', 3, 'Bomba traseira direita, indicadores do motor 2, totalizador, inversor 1, luz de navega\u00e7\u00e3o, beacon, pressuriza\u00e7\u00e3o, pitot 2, alt\u00edmetro 2', 'Right rear pump, engine 2 indicators, totalizer, inverter 1, nav lights, beacon, pressurisation, pitot 2, altimeter 2'],
+            ['DC 3', 4, 'Luz do logo, luz do painel de teto, crossbleed', 'Logo light, overhead panel light, crossbleed'],
+            [t('Emerg. 1', 'Emer. 1'), 6, 'Veloc\u00edmetro e alt\u00edmetro 1, EEC 1, bomba dianteira esquerda, crossfeed, igni\u00e7\u00e3o 1, inversor 2, torque e T6 do motor 1, leme verde, dire\u00e7\u00e3o da bequilha, horizonte reserva', 'Airspeed and altimeter 1, EEC 1, left front pump, crossfeed, ignition 1, inverter 2, engine 1 torque and T6, green rudder, nose steering, standby horizon'],
+            [t('Emerg. 2', 'Emer. 2'), 7, 'Veloc\u00edmetro 2, EEC 2, bomba dianteira direita, igni\u00e7\u00e3o 2, comando do trem, torque e T6 do motor 2, leme azul, fogo do APU, pitot 1, farol esquerdo', 'Airspeed 2, EEC 2, right front pump, ignition 2, gear control, engine 2 torque and T6, blue rudder, APU fire, pitot 1, left landing light'],
+            ['Radio master', 12, 'EADI e EHSI dos dois lados, MFD, radar, VOR, DME, ADF 2, VHF 2, r\u00e1dio-alt\u00edmetro. ADF 1 e transponder 1 ficam na de emerg\u00eancia', 'EADI and EHSI of both sides, MFD, radar, VOR, DME, ADF 2, VHF 2, radio altimeter. ADF 1 and transponder 1 are on the emergency one'],
+            [t('Bateria direta', 'Hot battery'), 8, 'Rel\u00f3gio, luz de cortesia, extintores, v\u00e1lvulas de corte, porta de entrada', 'Clock, courtesy light, extinguishers, shut-off valves, entry door']
+        ];
+        return h('div.stack.whole', null, cardC('grow', t('O que se perde com cada barra', 'What goes with each bus'), null, h('div.table.text.bus', null, B.map(([k, i, pt, en]) => h('div.tr', null, h('span', null, h('b', null, k), h('em', { class: v(i) ? 'okt' : 'dim' }, v(i) ? t('com energia', 'powered') : t('sem energia', 'dead'))), h('span', null, t(pt, en)))))), h('div.cols', null, card(t('Fontes', 'Sources'), null, row(t('Gerador principal', 'Main generator'), '400 A'), row(t('acima do FL270', 'above FL270'), '380 A'), row(t('Gerador auxiliar', 'Auxiliary generator'), '150 A'), row(t('acima do FL180', 'above FL180'), '140 A')), cardC('grow l16', t('Bateria', 'Battery'), null, row(t('S\u00f3 na bateria', 'On battery alone'), '30 min'), row(t('Capacidade', 'Capacity'), '24 V, 36 Ah'), row(t('Horizonte reserva', 'Standby horizon'), t('abaixo de 19 V, 30 min', 'below 19 V, 30 min')), row(t('Temperatura', 'Temperature'), t('verde at\u00e9 60, vermelha de 70 a 85 \u00b0C', 'green to 60, red 70 to 85 \u00b0C')))));
+    }
+    function press(a) {
+        const { t, n } = a, fl = a.tv.fl, X = (v) => 92 + (v / 32) * 540, Y = (v) => 560 - (v / 10) * 510, pts = [...Array(33).keys()].map((k) => `${X(k).toFixed(0)} ${Y(cabinAlt(k * 1000) / 1000).toFixed(1)}`).join('L');
+        return h('div.cols.whole', null, cardC('grow', t('Cabine mais baixa poss\u00edvel', 'Lowest cabin possible'), null, svg('-16 0 696 610', { class: 'big fit' }, [0, 2, 4, 6, 8, 10].map((k) => [p(`M92 ${Y(k)}H650`, 's-line'), tx(72, Y(k) + 5, n(k * 1000), 'dimt', 'end', 15)]), [0, 80, 160, 240, 320].map((k) => tx(X(k / 10), 594, `FL${k}`, 'dimt', 'middle', 15)), p(`M92 ${Y(10)}H650`, 's-warn dash2'), tx(650, Y(10) - 8, t('Alarme, 10.000 ft', 'Alarm, 10,000 ft'), '', 'end', 15), p('M' + pts, 's-accent'), h('circle', { cx: X(fl / 10).toFixed(0), cy: Y(cabinAlt(fl * 100) / 1000).toFixed(0), r: 8, class: 'dot1' })), small(t('Com 7,0 psi de diferen\u00e7a. At\u00e9 perto do FL170 a cabine pode ficar no n\u00edvel do mar.', 'At 7.0 psi difference. Up to about FL170 the cabin can stay at sea level.'))), cardC('w400', t('Calcular', 'Work it out'), null, step(t('N\u00edvel de voo', 'Flight level'), `FL${String(fl).padStart(3, '0')}`, (d) => { a.tv.fl = Math.max(0, Math.min(320, fl + d * 10)); }), h('p.huge.mono', null, `${n(Math.round(cabinAlt(fl * 100) / 50) * 50)} ft`), row(t('Diferen\u00e7a normal', 'Normal difference'), `${n(7, 1)} psi`), row(t('Diferen\u00e7a m\u00e1xima', 'Highest difference'), `${n(7.2, 1)} psi`), row(t('Subida normal da cabine', 'Normal cabin climb'), '650 ft/min'), row(t('Descida normal', 'Normal descent'), '450 ft/min'), row(t('Sem pressuriza\u00e7\u00e3o', 'Unpressurised'), t('at\u00e9 10.000 ft', 'to 10,000 ft')), row(t('Limitador', 'Limiter'), t('perto de 13.000 ft', 'about 13,000 ft')), row(t('Cabine agora', 'Cabin now'), `${n(a.sim.get('PRESSURIZATION CABIN ALTITUDE', 'feet'))} ft`)));
+    }
+    function ice(a) {
+        const { t, n } = a, c = a.sim.get('TOTAL AIR TEMPERATURE', 'celsius'), wet = a.sim.get('AMBIENT IN CLOUD', 'bool') > 0 || a.sim.get('AMBIENT PRECIP STATE', 'mask') > 2, bad = c <= 10 && wet;
+        return h('div.stack.whole', null, h('div.cols', null, cardC('half', t('Quando ligar', 'When to use it'), null, h('p', null, t('Umidade vis\u00edvel e temperatura de +10 \u00b0C ou menos.', 'Visible moisture and +10 \u00b0C or colder.')), h('p.big', { class: bad ? 'warnt' : 'okt' }, bad ? t(`Agora: ${n(c)} \u00b0C com umidade. Ligue.`, `Now: ${n(c)} \u00b0C and moisture. Use it.`) : t(`Agora: ${n(c)} \u00b0C${wet ? '' : ', sem umidade'}.`, `Now: ${n(c)} \u00b0C${wet ? '' : ', dry air'}.`))), cardC('half l', t('Velocidades com gelo', 'Speeds in ice'), null, row(t('M\u00ednima', 'Lowest'), '160 kt'), row(t('Religar o piloto autom\u00e1tico', 'Autopilot back on'), t('acima de 170 kt', 'above 170 kt')), row(t('Alarme de baixa velocidade', 'Low speed alarm'), t('abaixo de 160 kt', 'below 160 kt')))), cardC('grow', t('Sistemas', 'Systems'), null, grid(['', t('Quando', 'When'), t('Ciclo e m\u00ednimos', 'Cycle and minimums')], [
+            { c: [t('Entradas de ar', 'Engine inlets'), t('Em toda condi\u00e7\u00e3o de gelo', 'In any icing conditions'), t('Ciclo de 3 minutos', '3 minute cycle')] }, { c: [t('Bordos de ataque', 'Leading edges'), t('Aos primeiros sinais; na decolagem, espere a VFS', 'At the first sign; after takeoff, wait for VFS'), t('6 s cada, a cada 60 s; NH 80 % e Np 85 % no m\u00ednimo', '6 s each, every 60 s; at least NH 80 % and Np 85 %')] },
+            { c: [t('H\u00e9lices, NORM', 'Propellers, NORM'), t('Acima de -10 \u00b0C', 'Above -10 \u00b0C'), t('10 s a cada 60 s', '10 s every 60 s')] }, { c: [t('H\u00e9lices, COLD', 'Propellers, COLD'), t('Abaixo de -10 \u00b0C', 'Below -10 \u00b0C'), t('20 s a cada 60 s', '20 s every 60 s')] },
+            { c: [t('Para-brisa', 'Windshield'), t('Abaixo de 10 \u00b0C', 'Below 10 \u00b0C'), t('Desligar de 10 \u00b0C para cima', 'Off at 10 \u00b0C and above')] }, { c: [t('Detector', 'Detector'), t('Acende a luz ICE CONDITION', 'Lights ICE CONDITION'), t('Sinal de 60 s', '60 s signal')] }
+        ], 'text')), card(null, null, small(t('Gelo severo: chuva ou gotas grandes congelando, gelo na janela lateral ou atr\u00e1s dos bordos. Saia da \u00e1rea, desengate o piloto autom\u00e1tico segurando o manche e n\u00e3o estenda o flap.', 'Severe ice: freezing rain or large drops, ice on the side window or behind the boots. Leave the area, take the autopilot off while holding the wheel, and do not extend the flaps.'))));
+    }
+    function service(a) {
+        var _a;
+        const { t, n } = a, stop = ((_a = a.tv.stop) !== null && _a !== void 0 ? _a : 0) > 0, X = (m) => 40 + m * 25.5 + (m === SERVICE[1].x ? -14 : m === SERVICE[2].x ? 14 : 0), list = TURNAROUND.filter((q) => (stop ? q.stop : q.full)[1] > 0), end = Math.max(...list.map((q) => { const v = stop ? q.stop : q.full; return v[0] + v[1]; }));
+        return h('div.stack.whole', null, h('div.cols', null, cardC('grow', t('Pontos de servi\u00e7o', 'Service points'), null, svg('0 0 600 330', { class: 'serv fit' }, h('path', { class: 'plane', transform: 'translate(40 165) scale(25.5)', d: 'M0 0C.3 -.7 1.6 -1.1 3 -1.1H15.5C17.5 -1.1 19.4 -.4 20 0C19.4 .4 17.5 1.1 15.5 1.1H3C1.6 1.1 .3 .7 0 0ZM8 -1L8.7 -6.2H10L10.8 -1ZM8 1L8.7 6.2H10L10.8 1ZM17.8 -.4L18.8 -3H19.6L19.8 -.3ZM17.8 .4L18.8 3H19.6L19.8 .3Z' }), SERVICE.map((q, i) => { const y = 165 + (q.left ? 1 : -1) * Math.min(6, q.side) * 25.5; return [h('circle', { cx: X(q.x), cy: y, r: 19, class: 'pin' }), tx(X(q.x), y + 9, i + 1, 'onacc', 'middle', 16)]; }))), cardC('w560', t('Medidas a partir do nariz', 'Measured from the nose'), null, grid(['', t('Tr\u00e1s', 'Aft'), t('Lado', 'Side'), t('Altura', 'Height')], SERVICE.map((q, i) => ({ c: [`${i + 1}  ${t(q.pt, q.en)}`, `${n(q.x, 1)} m`, `${n(q.side, 1)} ${q.left ? t('esq.', 'L') : t('dir.', 'R')}`, `${n(q.h, 1)} m`] })), 'serv'))), cardC('grow', t(`Tempo no p\u00e1tio: ${end} min`, `Time on the stand: ${end} min`), seg([['0', t('Fim da linha', 'Turnaround')], ['1', t('Escala', 'Stop on the way')]], stop ? '1' : '0', (v) => { a.tv.stop = Number(v); }), svg(`0 0 1080 ${list.length * 30 + 10}`, { class: 'gantt' }, list.map((q, i) => { const v = stop ? q.stop : q.full, S = 800 / 10; return [tx(0, i * 30 + 20, t(q.pt, q.en), '', 'start', 16), box(230 + v[0] * S, i * 30 + 4, v[1] * S, 18, 'f-accent'), tx(236 + (v[0] + v[1]) * S, i * 30 + 20, `${v[1]} min`, 'dimt', 'start', 15)]; }))));
+    }
+    function stick(a) {
+        const { t, n, w } = a, i = a.tv.stick, top = STICK[i - 1][2], r = Math.min(top, a.tv.read), l = stickLitres(i, r), dens = (a.sim.get('FUEL WEIGHT PER GALLON', 'pounds') || 6.7) / 3.785412, lb = l * dens;
+        const col = [0.1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9.5];
+        return h('div.cols.whole', null, cardC('grow', t('Combust\u00edvel em cada asa, litros', 'Fuel in each wing, litres'), null, grid([t('Leitura', 'Reading'), ...[1, 2, 3, 4].map((k) => t(`Vareta ${k}`, `Stick ${k}`))], col.map((q) => ({ c: [n(q, 1), ...[1, 2, 3, 4].map((k) => (q <= STICK[k - 1][2] + 0.01 ? n(stickLitres(k, q)) : '-'))], on: Math.abs(q - r) < 0.5 })), 'tall'), small(t('Comece pela vareta 4, na ponta, e venha para a raiz at\u00e9 achar a primeira que n\u00e3o marca zero. Avi\u00e3o nivelado.', 'Begin with stick 4, at the tip, and move inboard to the first one that does not read zero. Aircraft level.'))), cardC('w400', t('Converter a leitura', 'Convert the reading'), null, h('span.dim', null, t('Vareta, da raiz para a ponta', 'Stick, root to tip')), seg([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], String(i), (v) => { a.tv.stick = Number(v); }, 'four'), step(t('Leitura', 'Reading'), n(r, 1), (d) => { a.tv.read = Math.max(0.1, Math.min(top, Math.round((r + d * 0.1) * 10) / 10)); }, () => { a.keys = { title: t('Leitura da vareta', 'Stick reading'), value: '', num: true, done: (s) => { const v = Number(s.replace(',', '.')); if (v > 0)
+                a.tv.read = Math.min(top, v); } }; }), h('p.huge.mono', null, w(lb)), h('p.dim', null, t(`nesta asa, ${n(l)} litros`, `in this wing, ${n(l)} litres`)), row(t('Nas duas, se iguais', 'Both, if the same'), w(lb * 2)), row(t('O avi\u00e3o indica', 'The aircraft shows'), `${w(a.sim.get('FUELSYSTEM TANK QUANTITY:1', 'gallons') * dens * 3.785412, false)} + ${w(a.sim.get('FUELSYSTEM TANK QUANTITY:2', 'gallons') * dens * 3.785412)}`), row(t('Um tanque cheio', 'One tank full'), w(441 * dens * 3.785412)), small(t('A vareta 3 de cada asa funciona no avi\u00e3o: clique nela do lado de fora.', 'Stick 3 of each wing works on the aircraft: click it from outside.'))));
+    }
+    function start(a) {
+        const { t } = a;
+        return h('div.cols.whole', null, h('div.stack.half', null, card(t('Partida', 'Engine start'), null, row(t('Fonte externa, 28 V', 'External power, 28 V'), t('1.600 A de pico', '1,600 A peak')), row(t('Carga antes da partida', 'Load before the start'), t('at\u00e9 150 A', 'to 150 A')), row(t('Queda normal da barra', 'Usual bus drop'), t('at\u00e9 12 V', 'to 12 V')), row(t('\u00d3leo para tirar do embandeirado', 'Oil to unfeather'), t('0 \u00b0C ou mais', '0 \u00b0C or more')), row('APU', t('3 min antes da sangria', '3 min before bleed'))), cardC('grow', t('Aborte a partida se', 'Abort the start if'), null, h('ol', null, [t('A T6 n\u00e3o subir em 10 s depois do combust\u00edvel', 'T6 does not rise within 10 s of fuel on'), t('A T6 subir r\u00e1pido demais ou passar do limite', 'T6 rises too fast or goes over its limit'), t('N\u00e3o houver press\u00e3o de \u00f3leo com NH em 45\u00a0%', 'There is no oil pressure at 45 % NH'), t('A luz de igni\u00e7\u00e3o n\u00e3o acender, ou ficar acesa depois de 50 %', 'The ignition light stays off, or on after 50 %')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s)))))), h('div.stack.half.l', null, card(t('Oxig\u00eanio, a 21 \u00b0C', 'Oxygen, at 21 \u00b0C'), null, row(t('M\u00ednimo com 2 tripulantes', 'Least for 2 crew'), a.n(1270) + ' psi'), row(t('Com observador', 'With an observer'), a.n(1780) + ' psi'), row(t('Garrafa cheia', 'Full bottle'), a.n(1850) + ' psi')), card(t('Pneus, a 21 \u00b0C', 'Tyres, at 21 \u00b0C'), null, row(t('Nariz', 'Nose'), '78 psi'), row(t('Principais', 'Main'), '132 psi')), card(t('Freios e dire\u00e7\u00e3o', 'Brakes and steering'), null, row(t('Antiderrapante', 'Anti-skid'), t('acima de 22 kt', 'above 22 kt')), row(t('Dire\u00e7\u00e3o', 'Steering'), t('50\u00b0 no manche lateral, 7\u00b0 no pedal', '50\u00b0 tiller, 7\u00b0 pedals'))), cardC('grow', t('Bagagem', 'Baggage'), null, row(t('Bagageiro traseiro', 'Rear hold'), a.w(lbOf(550))), row(t('na parte de tr\u00e1s dele', 'in its aft part'), a.w(lbOf(258))), row(t('Cada bagageiro de teto', 'Each overhead bin'), a.set.unit === 'kg' ? '18 kg' : '40 lb'), row(t('Autofeather arma', 'Autofeather arms'), t('torque acima de 62 %', 'torque above 62 %')))));
+    }
+    const ALL = [
+        ['eng', 'Limites', 'Limits', limits], ['spd', 'Velocidades', 'Speeds', speeds], ['to', 'Pista, decolagem', 'Takeoff runway', (a) => runwayTable(a, false)], ['ld', 'Pista, pouso', 'Landing runway', (a) => runwayTable(a, true)], ['clb', 'Limite de subida', 'Climb limit', climb], ['rng', 'Carga e alcance', 'Payload and range', range],
+        ['prs', 'Pressuriza\u00e7\u00e3o', 'Pressurisation', press], ['ice', 'Gelo', 'Ice', ice], ['bus', 'Barras el\u00e9tricas', 'Electrical buses', buses], ['sta', 'Partida e cargas', 'Start and stores', start], ['trn', 'Giro no solo', 'Ground turning', turning], ['stk', 'Vareta de combust\u00edvel', 'Fuel stick', stick], ['srv', 'Servi\u00e7o no p\u00e1tio', 'Ground service', service],
+    ];
+    ALL.map((q) => q[0]);
+    function tables(a) {
+        var _a;
+        const q = (_a = ALL.find((x) => x[0] === a.table)) !== null && _a !== void 0 ? _a : ALL[0];
+        return h('div.page', null, h('div.cols.whole', null, h('div.stack.w220', null, ALL.map(([k, pt, en]) => btn(a.t(pt, en), () => { a.table = k; }, { on: k === q[0], cls: 'line fill' }))), h('div.grow.stack', { key: q[0] }, q[3](a))));
+    }
+
+    const NAV = [
+        ['now', 'Agora', 'Now', 'M12 3v9l6 3M12 21a9 9 0 1 1 0-18a9 9 0 0 1 0 18', now], ['flight', 'Voo', 'Flight', 'M4 19L20 5M4 19h5M20 5v5M4 5h4M16 19h4', flight], ['charts', 'Cartas', 'Charts', 'M4 5l5-2l6 2l5-2v16l-5 2l-6-2l-5 2ZM9 3v16M15 5v16', charts],
+        ['perf', 'Desemp.', 'Perform.', 'M8 3L4 21M16 3l4 18M12 4v3M12 10v4M12 17v4', perf], ['load', 'Pesos', 'Weights', 'M12 4v16M5 20h14M4 8h16M4 8l-2 6h5ZM20 8l-2 6h5Z', load], ['lists', 'Listas', 'Lists', 'M4 6l2 2l3-4M4 14l2 2l3-4M12 6h8M12 14h8M12 20h8', lists],
+        ['tables', 'Tabelas', 'Tables', 'M4 4h16v16H4ZM4 9h16M4 14h16M10 4v16', tables], ['ground', 'Solo', 'Ground', 'M3 17h13V7H3ZM16 11h4l2 3v3h-6M7 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4M18 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4', ground], ['sys', 'Sistemas', 'Systems', 'M3 12h4l2-6l4 12l3-9l2 3h3', sys], ['set', 'Ajustes', 'Settings', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6', setup],
+    ];
+    const PH = { prep: ['Preparar', 'Prepare'], board: ['Embarcar', 'Board'], out: ['Sair', 'Leave'], fly: ['Voar', 'Fly'], down: ['Descer', 'Descend'], in: ['Chegar', 'Arrive'] };
+    function keyboard(a) {
+        const k = a.keys;
+        if (!k)
+            return null;
+        const add = (c) => () => { if (k.value.length < 24)
+            k.value += c; }, rows = k.num ? ['123', '456', '789', '-0.'] : ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL_', 'ZXCVBNM-.'];
+        return h('div.veil', null, h('div.keys', { class: k.num ? 'num' : undefined }, h('div.head', null, h('h2', null, k.title)), h('div.entry.mono', null, k.value || ' '), rows.map((r) => h('div.krow', null, r.split('').map((c) => btn(c, add(c))))), h('div.krow', null, btn(a.t('Cancelar', 'Cancel'), () => { a.keys = null; }), btn(a.t('Apagar', 'Delete'), () => { k.value = k.value.slice(0, -1); }), btn('OK', () => { a.keys = null; k.done(k.value); }, { main: true }))));
+    }
+    /** The whole tablet. */
+    function shell(a) {
+        var _a;
+        const { t } = a, at = PHASES.indexOf(a.phase), q = (_a = NAV.find((n) => n[0] === a.screen)) !== null && _a !== void 0 ? _a : NAV[0], wide = a.screen === 'charts' && a.ch.full;
+        return h('div.efb.' + a.set.theme, null, h('nav', null, NAV.map(([k, pt, en, d]) => h('div.nav', { class: k === a.screen ? 'cur' : undefined, tap: () => a.go(k) }, svg('0 0 24 24', { width: 26, height: 26 }, p(d, 'icon')), h('span', null, t(pt, en))))), h('header', null, h('div.phases', null, PHASES.map((k, i) => h('div.phase', { class: i === at ? 'cur' : undefined, tap: () => a.pick(k) }, h('i', { class: i < at ? 'past' : i === at ? 'here' : undefined }), h('span', null, t(...PH[k]))))), h('div.side', null, h('span.dim', null, a.live.reg), h('span.mono.clock', null, `${a.hm(a.live.utc)} UTC`), btn(a.set.theme === 'day' ? t('Noite', 'Night') : t('Dia', 'Day'), () => { a.change('theme', a.set.theme === 'day' ? 'night' : 'day'); a.showPage(a.ch.page); }))), h('main', { key: a.screen + (wide ? '1' : '') }, q[4](a)), a.note ? h('div.note', { class: a.note.warn ? 'warn' : undefined, tap: () => { a.note = null; } }, a.note.text) : null, a.ask ? h('div.veil', null, h('div.ask', null, h('p.big', null, a.ask.text), h('div.seg.wide', null, btn(t('Cancelar', 'Cancel'), () => { a.ask = null; }), btn(a.ask.yes, () => { var _a; const g = (_a = a.ask) === null || _a === void 0 ? void 0 : _a.go; a.ask = null; g === null || g === void 0 ? void 0 : g(); }, { main: true })))) : null, keyboard(a), a.set.dim ? h('div.dimmer', { style: `opacity:${(a.set.dim * 0.13).toFixed(2)}` }) : null);
+    }
+
+    /** The tablet by the captain's window: a page of its own, so the sim repaints it only when it changes and an error in it stays in it. It has its own battery and needs no power from the aircraft. */
+    class Tablet {
+        constructor(instrument) {
+            this.instrument = instrument;
+            this.services = realServices();
+            this.last = 0;
+            this.errors = 0;
+            this.app = new App(realSim, this.services);
+            this.view = new View(instrument.querySelector('#EMB120EfbRoot'), () => this.show());
+            this.show();
+        }
+        /** Draws the page; an error shows on it, to be found in the sim, and does not stop the next try. */
+        show() {
+            var _a;
+            try {
+                this.view.show(shell(this.app));
+            }
+            catch (e) {
+                if (this.errors++ < 3)
+                    console.error('EMB120 EFB', e);
+                this.view.show(h('div.efb.day', null, h('p.fail', null, String((_a = e === null || e === void 0 ? void 0 : e.message) !== null && _a !== void 0 ? _a : e))));
+            }
+        }
+        Update() {
+            const now = Date.now();
+            this.services.map.update(now);
+            if (now - this.last < 250)
+                return;
+            this.last = now;
+            try {
+                this.app.poll();
+            }
+            catch (e) {
+                if (this.errors++ < 3)
+                    console.error('EMB120 EFB', e);
+            }
+            this.show();
+        }
+        onInteractionEvent() { }
+        onFlightStart() { }
+        onGameStateChanged() { }
+        onSoundEnd() { }
+    }
+    class EMB120Efb extends msfsSdk.FsBaseInstrument {
+        get templateID() { return 'EMB120_EFB'; }
+        get isInteractive() { return true; }
+        constructInstrument() { return new Tablet(this); }
+    }
+    registerInstrument('emb120-efb', EMB120Efb);
+
+})(msfssdk);

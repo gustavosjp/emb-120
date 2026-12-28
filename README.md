@@ -4,10 +4,12 @@
 
 Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and the Passaredo livery (`PT-SLE`).
 
-Current version: **0.8.43** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
+Current version: **0.9.0** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
 
 ### New since 0.8.40
 
+- A fuller FMC: SIDs, STARs, approaches, airways, holdings, altitude and speed limits, and a route the autopilot follows.
+- A tablet (EFB) at the captain's side window: SimBrief flight plan, charts, map, performance, loading, checklists, ground services and reference tables. It shares the route with the FMC.
 - Digital vertical speed indicators that also show TCAS traffic, with the TCAS panel and its voice alerts.
 - Radios and audio panels that work, and keys and knobs that move.
 - Redrawn EHSI rose, with the keys below it and the autopilot mode panel as solid parts.

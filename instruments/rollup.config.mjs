@@ -14,6 +14,18 @@ export default [
     external: ['@microsoft/msfs-sdk'],
     plugins: [resolve(), asciiOnly],
   },
+  // the tablet (EFB\EMB120Efb.html loads Libraries\msfssdk.js, then this)
+  {
+    input: 'build/efb/index.js',
+    output: { file: 'dist/EMB120Efb.js', format: 'iife', name: 'emb120Efb', globals: { '@microsoft/msfs-sdk': 'msfssdk' } },
+    external: ['@microsoft/msfs-sdk'],
+    plugins: [resolve(), asciiOnly],
+  },
+  {
+    input: 'build/efb/preview.js',
+    output: { file: 'dist/efb-preview.js', format: 'iife', name: 'emb120EfbPreview' },
+    plugins: [resolve(), asciiOnly],
+  },
   // browser preview with a fake sim (not shipped)
   {
     input: 'build/preview.js',

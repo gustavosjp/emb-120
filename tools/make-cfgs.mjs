@@ -1579,7 +1579,7 @@ interior = EMB120ER_INTERIOR.xml
 `);
 
 // =====================================================================================================================================
-// panel.cfg: ONE [VCockpit] with every screen on it (lib/page.mjs). With one per screen (21, until 0.8.6) the sim kept only the first one refreshing.
+// panel.cfg: ONE [VCockpit] with every screen of the panel on it (lib/page.mjs), and the tablet on its own. With one per screen (21, until 0.8.6) the sim kept only the first one refreshing.
 out('panel/panel.cfg', `[VERSION]
 major = 1
 minor = 0
@@ -1591,6 +1591,14 @@ texture = ${PAGE.texture}
 background_color = 0, 0, 0
 emissive = 1
 htmlgauge00 = EMB120/EFIS85/EMB120Efis85.html?Index=1&unit=ALL&w=${PAGE.w}&h=${PAGE.h}, 0, 0, ${PAGE.w}, ${PAGE.h}
+
+[VCockpit02]
+size_mm = 1280, 800
+pixel_size = 1280, 800
+texture = $EMB120_EFB
+background_color = 0, 0, 0
+emissive = 1
+htmlgauge00 = EMB120/EFB/EMB120Efb.html, 0, 0, 1280, 800
 `);
 
 out('texture/texture.cfg', `[fltsim]

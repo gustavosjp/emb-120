@@ -5,3 +5,6 @@ declare const SimVar: {
 };
 declare class BaseInstrument extends HTMLElement {}
 declare function registerInstrument(name: string, cls: any): void;
+/** For map.ts. */
+declare const EBingReference: { SEA: any };
+declare const Utils: { Translate(s: string): string };

@@ -120,6 +120,8 @@ STEPS = [
     before41, 'appanel',
     # 0.8.41 and 0.8.42 (vertical speed with traffic, TCAS panel and voices): every key and knob moves, solid panels, floor of the emergency compartment, rain, cabin windows
     before42, 'press41', 'kit42', 'ext41', voices, 'tcas43',
+    # the captain's tablet
+    'efb44',
     pack, deliver,
 ]
 

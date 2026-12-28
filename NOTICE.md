@@ -44,6 +44,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE
 ```
 
+## B612 font / Fonte B612
+
+The tablet uses the B612 font, Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612), under the SIL Open Font License 1.1. The license text goes with the font, in `B612-OFL.txt`. / O tablet usa a fonte B612, sob a SIL Open Font License 1.1. O texto da licença acompanha a fonte, em `B612-OFL.txt`.
+
 ## Trademarks / Marcas
 
 Embraer, Collins, Pratt & Whitney, Passaredo, Microsoft Flight Simulator and the other names mentioned belong to their respective owners. The license gives no rights over them.
