@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+*.log
+*.blend1
+# made by gerar.ps1, tools/cockpit/bake.ps1 and compilar.ps1
+build/
+out/
+_PackageInt/
+_preview/
+_cockpit/
+_texcache/
+instruments/build/
+instruments/dist/

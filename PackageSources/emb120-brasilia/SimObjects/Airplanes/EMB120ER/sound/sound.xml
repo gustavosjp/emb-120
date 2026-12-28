@@ -1,0 +1,574 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SoundInfo Version="1.0">
+	<AcousticParameters>
+		<Parameter Name="Insulation_ExitClosed" Value="-8"/>
+		<Parameter Name="Insulation_ExitOpen" Value="-2"/>
+	</AcousticParameters>
+	<SimVarSounds>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_01" FileName="ck_ext_latch" LocalVar="EMB120_SND_EXT" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Outside" FullScaleDistance="15">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_02" FileName="ck_ext_close" LocalVar="EMB120_SND_EXT" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Outside" FullScaleDistance="15">
+			<Range LowerBound="2" UpperBound="2"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_03" FileName="ck_ext_twist" LocalVar="EMB120_SND_EXT" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Outside" FullScaleDistance="15">
+			<Range LowerBound="3" UpperBound="3"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_04" FileName="ck_ext_slide" LocalVar="EMB120_SND_EXT" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Outside" FullScaleDistance="15">
+			<Range LowerBound="4" UpperBound="4"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_05" FileName="ck_clk_switch" LocalVar="EMB120_SND_CLK" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_06" FileName="ck_clk_push" LocalVar="EMB120_SND_CLK" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="2" UpperBound="2"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_07" FileName="ck_clk_rotary" LocalVar="EMB120_SND_CLK" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="3" UpperBound="3"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_08" FileName="ck_clk_guard" LocalVar="EMB120_SND_CLK" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="4" UpperBound="4"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_09" FileName="ck_clk_lever" LocalVar="EMB120_SND_CLK" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="5" UpperBound="5"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_10" FileName="ck_clk_breaker" LocalVar="EMB120_SND_CLK" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="6" UpperBound="6"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_11" FileName="ck_chime" LocalVar="EMB120_SND_CHIME" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_12" FileName="ck_warn" LocalVar="EMB120_SND_WARN" Units="number" Index="0" Continuous="false" BreakOnStop="true" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_01" FileName="ck_fire" LocalVar="EMB120_SND_FIRE" Units="number" Index="0" Continuous="false" BreakOnStop="true" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_02" FileName="ck_beep" LocalVar="EMB120_SND_BEEP" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_03" FileName="ck_shaker" LocalVar="EMB120_SND_SHAKER" Units="number" Index="0" Continuous="true" BreakOnStop="true" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_01" FileName="ck_tcas_01" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_04" FileName="ck_tcas_02" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="2" UpperBound="2"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_12" FileName="ck_tcas_03" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="3" UpperBound="3"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_01" FileName="ck_tcas_04" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="4" UpperBound="4"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_02" FileName="ck_tcas_05" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="5" UpperBound="5"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_04" FileName="ck_tcas_06" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="6" UpperBound="6"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_06" FileName="ck_tcas_07" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="7" UpperBound="7"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_08" FileName="ck_tcas_08" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="8" UpperBound="8"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_09" FileName="ck_tcas_09" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="9" UpperBound="9"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_11" FileName="ck_tcas_10" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="10" UpperBound="10"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_01" FileName="ck_tcas_11" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="11" UpperBound="11"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_02" FileName="ck_tcas_12" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="12" UpperBound="12"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_03" FileName="ck_tcas_13" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="13" UpperBound="13"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_sound_04" FileName="ck_tcas_14" LocalVar="EMB120_SND_TCAS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="14" UpperBound="14"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="STALL_WARNING" FileName="ck_voice_19" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="true" ViewPoint="Inside">
+			<Range LowerBound="19" UpperBound="19"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_04" FileName="ck_voice_01" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_05" FileName="ck_voice_02" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="2" UpperBound="2"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_06" FileName="ck_voice_03" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="3" UpperBound="3"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_07" FileName="ck_voice_04" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="4" UpperBound="4"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_08" FileName="ck_voice_05" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="5" UpperBound="5"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_09" FileName="ck_voice_06" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="6" UpperBound="6"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_10" FileName="ck_voice_07" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="7" UpperBound="7"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_11" FileName="ck_voice_08" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="8" UpperBound="8"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_misc_sound_12" FileName="ck_voice_09" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="9" UpperBound="9"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_01" FileName="ck_voice_10" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="10" UpperBound="10"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_02" FileName="ck_voice_11" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="11" UpperBound="11"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_03" FileName="ck_voice_12" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="12" UpperBound="12"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_04" FileName="ck_voice_13" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="13" UpperBound="13"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_05" FileName="ck_voice_14" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="14" UpperBound="14"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_06" FileName="ck_voice_15" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="15" UpperBound="15"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_07" FileName="ck_voice_16" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="16" UpperBound="16"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_08" FileName="ck_voice_17" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="17" UpperBound="17"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_09" FileName="ck_voice_18" LocalVar="EMB120_SND_VOICE" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="18" UpperBound="18"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_10" FileName="ck_apdisc" LocalVar="EMB120_SND_APDISC" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_11" FileName="ck_altalert" LocalVar="EMB120_SND_ALTALERT" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_12" FileName="ck_lowspeed" LocalVar="EMB120_SND_LOWSPD" Units="number" Index="0" Continuous="true" BreakOnStop="true" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_01" FileName="ck_hilo" LocalVar="EMB120_SND_HILO" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_02" FileName="ck_gpws_01" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_03" FileName="ck_gpws_02" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="2" UpperBound="2"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_04" FileName="ck_gpws_03" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="3" UpperBound="3"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_05" FileName="ck_gpws_04" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="4" UpperBound="4"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_06" FileName="ck_gpws_05" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="5" UpperBound="5"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_07" FileName="ck_gpws_06" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="6" UpperBound="6"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_08" FileName="ck_gpws_07" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="7" UpperBound="7"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_09" FileName="ck_gpws_08" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="8" UpperBound="8"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_10" FileName="ck_gpws_09" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="9" UpperBound="9"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_11" FileName="ck_gpws_10" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="10" UpperBound="10"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_warning_cockpit_sound_12" FileName="ck_gpws_11" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="11" UpperBound="11"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_01" FileName="ck_gpws_12" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="12" UpperBound="12"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_02" FileName="ck_gpws_13" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="13" UpperBound="13"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_03" FileName="ck_gpws_14" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="14" UpperBound="14"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_04" FileName="ck_gpws_15" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="15" UpperBound="15"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_05" FileName="ck_gpws_16" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="16" UpperBound="16"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_06" FileName="ck_gpws_17" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="17" UpperBound="17"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_07" FileName="ck_gpws_18" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="18" UpperBound="18"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_08" FileName="ck_gpws_19" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="19" UpperBound="19"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_09" FileName="ck_gpws_20" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="20" UpperBound="20"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_10" FileName="ck_gpws_21" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="21" UpperBound="21"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_11" FileName="ck_gpws_22" LocalVar="EMB120_SND_GPWS" Units="number" Index="0" Continuous="false" BreakOnStop="false" ViewPoint="Inside">
+			<Range LowerBound="22" UpperBound="22"/>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rattle_sound_12" FileName="pw118_turb_int" SimVar="TURB ENG N1" Units="Percent" Index="1" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="8"/>
+			<VolumeCurve SimVar="TURB ENG N1:1" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="8" Output="0"/>
+				<Point SimValue="15" Output="36"/>
+				<Point SimValue="62" Output="72"/>
+				<Point SimValue="100" Output="92"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:1" Units="Percent">
+				<Point SimValue="10" Output="0.55"/>
+				<Point SimValue="62" Output="0.9"/>
+				<Point SimValue="100" Output="1.25"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_01" FileName="pw118_turb_ext" SimVar="TURB ENG N1" Units="Percent" Index="1" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="10"/>
+			<VolumeCurve SimVar="TURB ENG N1:1" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="10" Output="0"/>
+				<Point SimValue="22" Output="38"/>
+				<Point SimValue="40" Output="66"/>
+				<Point SimValue="62" Output="82"/>
+				<Point SimValue="100" Output="96"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:1" Units="Percent">
+				<Point SimValue="10" Output="0.8"/>
+				<Point SimValue="62" Output="1.0"/>
+				<Point SimValue="100" Output="1.18"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="STALL_WARNING" FileName="pw118_whine_ext" SimVar="TURB ENG N1" Units="Percent" Index="1" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="4"/>
+			<VolumeCurve SimVar="TURB ENG N1:1" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="4" Output="0"/>
+				<Point SimValue="12" Output="20"/>
+				<Point SimValue="20" Output="36"/>
+				<Point SimValue="40" Output="46"/>
+				<Point SimValue="62" Output="36"/>
+				<Point SimValue="100" Output="30"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:1" Units="Percent">
+				<Point SimValue="0" Output="0.25"/>
+				<Point SimValue="15.5" Output="0.25"/>
+				<Point SimValue="62" Output="1.0"/>
+				<Point SimValue="100" Output="1.61"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_02" FileName="pw118_takeoff_ext" SimVar="TURB ENG N1" Units="Percent" Index="1" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="72"/>
+			<VolumeCurve SimVar="TURB ENG N1:1" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="72" Output="0"/>
+				<Point SimValue="84" Output="58"/>
+				<Point SimValue="95" Output="96"/>
+				<Point SimValue="100" Output="100"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:1" Units="Percent">
+				<Point SimValue="72" Output="0.88"/>
+				<Point SimValue="100" Output="1.08"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_03" FileName="pw118_prop_int" SimVar="PROP RPM" Units="RPM" Index="1" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="120"/>
+			<VolumeCurve SimVar="PROP RPM:1" Units="RPM">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="120" Output="0"/>
+				<Point SimValue="260" Output="52"/>
+				<Point SimValue="850" Output="86"/>
+				<Point SimValue="1300" Output="98"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="PROP RPM:1" Units="RPM">
+				<Point SimValue="200" Output="0.55"/>
+				<Point SimValue="850" Output="0.85"/>
+				<Point SimValue="1300" Output="1.15"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_04" FileName="pw118_prop_ext" SimVar="PROP RPM" Units="RPM" Index="1" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="120"/>
+			<VolumeCurve SimVar="PROP RPM:1" Units="RPM">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="120" Output="0"/>
+				<Point SimValue="260" Output="60"/>
+				<Point SimValue="850" Output="92"/>
+				<Point SimValue="1300" Output="100"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="PROP RPM:1" Units="RPM">
+				<Point SimValue="200" Output="0.55"/>
+				<Point SimValue="850" Output="0.85"/>
+				<Point SimValue="1300" Output="1.15"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_05" FileName="pw118_start_int" SimVar="GENERAL ENG STARTER" Units="Bool" Index="1" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="0.5"/>
+			<VolumeCurve SimVar="GENERAL ENG STARTER:1" Units="Bool">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="1" Output="78"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:1" Units="Percent">
+				<Point SimValue="0" Output="0.6"/>
+				<Point SimValue="20" Output="0.85"/>
+				<Point SimValue="50" Output="1.15"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_06" FileName="pw118_start_ext" SimVar="GENERAL ENG STARTER" Units="Bool" Index="1" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="0.5"/>
+			<VolumeCurve SimVar="GENERAL ENG STARTER:1" Units="Bool">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="1" Output="62"/>
+			</VolumeCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_07" FileName="pw118_turb_int_2" SimVar="TURB ENG N1" Units="Percent" Index="2" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="8"/>
+			<VolumeCurve SimVar="TURB ENG N1:2" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="8" Output="0"/>
+				<Point SimValue="15" Output="36"/>
+				<Point SimValue="62" Output="72"/>
+				<Point SimValue="100" Output="92"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:2" Units="Percent">
+				<Point SimValue="10" Output="0.55"/>
+				<Point SimValue="62" Output="0.9"/>
+				<Point SimValue="100" Output="1.25"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_08" FileName="pw118_turb_ext_2" SimVar="TURB ENG N1" Units="Percent" Index="2" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="10"/>
+			<VolumeCurve SimVar="TURB ENG N1:2" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="10" Output="0"/>
+				<Point SimValue="22" Output="38"/>
+				<Point SimValue="40" Output="66"/>
+				<Point SimValue="62" Output="82"/>
+				<Point SimValue="100" Output="96"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:2" Units="Percent">
+				<Point SimValue="10" Output="0.8"/>
+				<Point SimValue="62" Output="1.0"/>
+				<Point SimValue="100" Output="1.18"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_instrument_sound_09" FileName="pw118_whine_ext_2" SimVar="TURB ENG N1" Units="Percent" Index="2" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="4"/>
+			<VolumeCurve SimVar="TURB ENG N1:2" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="4" Output="0"/>
+				<Point SimValue="12" Output="20"/>
+				<Point SimValue="20" Output="36"/>
+				<Point SimValue="40" Output="46"/>
+				<Point SimValue="62" Output="36"/>
+				<Point SimValue="100" Output="30"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:2" Units="Percent">
+				<Point SimValue="0" Output="0.25"/>
+				<Point SimValue="15.5" Output="0.25"/>
+				<Point SimValue="62" Output="1.0"/>
+				<Point SimValue="100" Output="1.61"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_09" FileName="pw118_takeoff_ext_2" SimVar="TURB ENG N1" Units="Percent" Index="2" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="72"/>
+			<VolumeCurve SimVar="TURB ENG N1:2" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="72" Output="0"/>
+				<Point SimValue="84" Output="58"/>
+				<Point SimValue="95" Output="96"/>
+				<Point SimValue="100" Output="100"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:2" Units="Percent">
+				<Point SimValue="72" Output="0.88"/>
+				<Point SimValue="100" Output="1.08"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_10" FileName="pw118_prop_int_2" SimVar="PROP RPM" Units="RPM" Index="2" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="120"/>
+			<VolumeCurve SimVar="PROP RPM:2" Units="RPM">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="120" Output="0"/>
+				<Point SimValue="260" Output="52"/>
+				<Point SimValue="850" Output="86"/>
+				<Point SimValue="1300" Output="98"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="PROP RPM:2" Units="RPM">
+				<Point SimValue="200" Output="0.55"/>
+				<Point SimValue="850" Output="0.85"/>
+				<Point SimValue="1300" Output="1.15"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_11" FileName="pw118_prop_ext_2" SimVar="PROP RPM" Units="RPM" Index="2" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="120"/>
+			<VolumeCurve SimVar="PROP RPM:2" Units="RPM">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="120" Output="0"/>
+				<Point SimValue="260" Output="60"/>
+				<Point SimValue="850" Output="92"/>
+				<Point SimValue="1300" Output="100"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="PROP RPM:2" Units="RPM">
+				<Point SimValue="200" Output="0.55"/>
+				<Point SimValue="850" Output="0.85"/>
+				<Point SimValue="1300" Output="1.15"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_rain_sound_12" FileName="pw118_start_int_2" SimVar="GENERAL ENG STARTER" Units="Bool" Index="2" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="0.5"/>
+			<VolumeCurve SimVar="GENERAL ENG STARTER:2" Units="Bool">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="1" Output="78"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="TURB ENG N1:2" Units="Percent">
+				<Point SimValue="0" Output="0.6"/>
+				<Point SimValue="20" Output="0.85"/>
+				<Point SimValue="50" Output="1.15"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_01" FileName="pw118_start_ext" SimVar="GENERAL ENG STARTER" Units="Bool" Index="2" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="0.5"/>
+			<VolumeCurve SimVar="GENERAL ENG STARTER:2" Units="Bool">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="1" Output="62"/>
+			</VolumeCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_02" FileName="ck_apu_run" SimVar="APU PCT RPM" Units="Percent" Index="0" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="15"/>
+			<VolumeCurve SimVar="APU PCT RPM" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="15" Output="0"/>
+				<Point SimValue="40" Output="30"/>
+				<Point SimValue="100" Output="62"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="APU PCT RPM" Units="Percent">
+				<Point SimValue="10" Output="0.45"/>
+				<Point SimValue="100" Output="1"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_03" FileName="ck_apu_start" SimVar="APU PCT RPM" Units="Percent" Index="0" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="1" UpperBound="55"/>
+			<VolumeCurve SimVar="APU PCT RPM" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="1" Output="40"/>
+				<Point SimValue="10" Output="62"/>
+				<Point SimValue="40" Output="50"/>
+				<Point SimValue="55" Output="0"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="APU PCT RPM" Units="Percent">
+				<Point SimValue="0" Output="0.75"/>
+				<Point SimValue="15" Output="1"/>
+				<Point SimValue="55" Output="1.5"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_04" FileName="apu_run" SimVar="APU PCT RPM" Units="Percent" Index="0" Continuous="true" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="10"/>
+			<VolumeCurve SimVar="APU PCT RPM" Units="Percent">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="10" Output="0"/>
+				<Point SimValue="25" Output="45"/>
+				<Point SimValue="100" Output="84"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="APU PCT RPM" Units="Percent">
+				<Point SimValue="10" Output="0.6"/>
+				<Point SimValue="100" Output="1.12"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_05" FileName="ck_fans" SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="Volts" Index="6" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="18"/>
+			<VolumeCurve SimVar="ELECTRICAL MAIN BUS VOLTAGE:6" Units="Volts">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="18" Output="0"/>
+				<Point SimValue="24" Output="45"/>
+				<Point SimValue="28" Output="50"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="ELECTRICAL MAIN BUS VOLTAGE:6" Units="Volts">
+				<Point SimValue="18" Output="0.85"/>
+				<Point SimValue="24" Output="0.97"/>
+				<Point SimValue="28" Output="1"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_06" FileName="ck_inverter" SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="Volts" Index="10" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="15"/>
+			<VolumeCurve SimVar="ELECTRICAL MAIN BUS VOLTAGE:10" Units="Volts">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="15" Output="0"/>
+				<Point SimValue="20" Output="12"/>
+				<Point SimValue="28" Output="14"/>
+			</VolumeCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_07" FileName="ck_battery" SimVar="ELECTRICAL MAIN BUS VOLTAGE" Units="Volts" Index="6" Continuous="false" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="18"/>
+			<VolumeCurve SimVar="ELECTRICAL MAIN BUS VOLTAGE:6" Units="Volts">
+				<Point SimValue="0" Output="80"/>
+				<Point SimValue="30" Output="80"/>
+			</VolumeCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_08" FileName="wind_loop" SimVar="AIRSPEED INDICATED" Units="Knots" Index="0" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="45"/>
+			<VolumeCurve SimVar="AIRSPEED INDICATED" Units="Knots">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="45" Output="0"/>
+				<Point SimValue="90" Output="20"/>
+				<Point SimValue="200" Output="52"/>
+				<Point SimValue="280" Output="78"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="AIRSPEED INDICATED" Units="Knots">
+				<Point SimValue="60" Output="0.75"/>
+				<Point SimValue="280" Output="1.25"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_09" FileName="ground_roll" SimVar="WHEEL RPM" Units="RPM" Index="1" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="20"/>
+			<VolumeCurve SimVar="WHEEL RPM:1" Units="RPM">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="20" Output="0"/>
+				<Point SimValue="60" Output="42"/>
+				<Point SimValue="450" Output="82"/>
+			</VolumeCurve>
+			<PitchCurve SimVar="WHEEL RPM:1" Units="RPM">
+				<Point SimValue="40" Output="0.75"/>
+				<Point SimValue="450" Output="1.25"/>
+			</PitchCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_10" FileName="warn_chime" SimVar="OVERSPEED WARNING" Units="Bool" Index="0" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="0.5"/>
+			<VolumeCurve SimVar="OVERSPEED WARNING" Units="Bool">
+				<Point SimValue="0" Output="0"/>
+				<Point SimValue="1" Output="90"/>
+			</VolumeCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_11" FileName="airstair_open" SimVar="INTERACTIVE POINT OPEN" Units="Percent" Index="0" Continuous="false" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="2" UpperBound="98"/>
+			<VolumeCurve SimVar="INTERACTIVE POINT OPEN" Units="Percent">
+				<Point SimValue="0" Output="78"/>
+				<Point SimValue="100" Output="78"/>
+			</VolumeCurve>
+		</Sound>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_12" FileName="airstair_open" SimVar="INTERACTIVE POINT OPEN" Units="Percent" Index="0" Continuous="false" ViewPoint="Outside" FullScaleDistance="40" FadeOutType="1" FadeOutTime="0.25">
+			<Range LowerBound="2" UpperBound="98"/>
+			<VolumeCurve SimVar="INTERACTIVE POINT OPEN" Units="Percent">
+				<Point SimValue="0" Output="78"/>
+				<Point SimValue="100" Output="78"/>
+			</VolumeCurve>
+		</Sound>
+	</SimVarSounds>
+</SoundInfo>

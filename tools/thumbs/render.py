@@ -1,0 +1,46 @@
+# Selection pictures of MSFS 2024 [SDK: Models and Textures, Aircraft, Thumbnails], from the finished model, at the root of the repository:
+# blender -b --factory-startup --addons cycles,io_scene_gltf2 -P tools/thumbs/render.py -- PackageSources/emb120-brasilia/SimObjects/Airplanes/EMB120ER/model th fsg ; then python tools/thumbs/cut.py assets/thumbnail
+import bpy,sys,math,mathutils,os
+from mathutils import Vector as V
+a=sys.argv[sys.argv.index('--')+1:];src,tag=a[0],a[1]
+for o in list(bpy.data.objects):bpy.data.objects.remove(o,do_unlink=True)
+sc=bpy.context.scene;C=lambda x,y,z:V((x,-z,y))
+for f in('EMB120ER','EMB120ER_INTERIOR'):bpy.ops.import_scene.gltf(filepath=f'{src}/{f}.gltf')
+for ob in list(bpy.data.objects):
+    if any(k in ob.name for k in('PROP_DISC','PROP_SLOW','CLICK','HITBOX','_HIT','COLLISION','BLUR','ICE_','WIN_SIGN','BEACON_FLASH')):bpy.data.objects.remove(ob,do_unlink=True)
+R=os.getcwd().replace('\\','/')+'/build/thumbs/';os.makedirs(R+'out',exist_ok=True)
+w=bpy.data.worlds.new('w');sc.world=w;w.node_tree.nodes['Background'].inputs[0].default_value=(.75,.85,1,1);w.node_tree.nodes['Background'].inputs[1].default_value=1.1
+l=bpy.data.lights.new('s','SUN');l.energy=3;s=bpy.data.objects.new('s',l);sc.collection.objects.link(s);s.rotation_euler=(math.radians(50),0,math.radians(120))
+for m in bpy.data.materials:
+    if m.node_tree:
+        for n in m.node_tree.nodes:
+            if n.type=='BSDF_PRINCIPLED':n.inputs['Emission Strength'].default_value=0
+sc.render.engine='CYCLES';sc.cycles.samples=24;sc.cycles.use_denoising=True
+p=bpy.context.preferences.addons['cycles'].preferences;p.compute_device_type='OPTIX';p.get_devices()
+for d in p.devices:d.use=d.type=='OPTIX'
+sc.cycles.device='GPU';sc.view_settings.view_transform='AgX'
+def shot(n,eye,to,mm,W=1200,H=800):
+    c=bpy.data.cameras.new('c');c.lens=mm;c.clip_start=.02;o=bpy.data.objects.new('c',c);sc.collection.objects.link(o);o.location=eye;o.rotation_euler=(to-eye).to_track_quat('-Z','Y').to_euler();sc.camera=o;sc.render.resolution_x=W;sc.render.resolution_y=H;sc.render.filepath=f'{R}out/jan-{tag}-{n}.png';bpy.ops.render.render(write_still=True)
+sc.cycles.samples=12
+sc.view_settings.exposure=.5
+K=a[2] if len(a)>2 else 'ab'
+bpy.context.scene.frame_set(1)
+for ob in list(bpy.data.objects):
+    if any(k in ob.name.upper() for k in('BEACON_BEAM','BEACON_HALO','FUEL_STICK','DEFUEL_JET')):print('HIDE',ob.name);ob.hide_render=True
+for m in bpy.data.materials:
+    if 'SCREENS' in m.name.upper() and m.node_tree:
+        for n in m.node_tree.nodes:
+            if n.type=='BSDF_PRINCIPLED':
+                for l in list(n.inputs['Base Color'].links):m.node_tree.links.remove(l)
+                n.inputs['Base Color'].default_value=(.004,.005,.006,1)
+sc.view_settings.exposure=.15;sc.cycles.samples=48;sc.render.film_transparent=True;sc.render.image_settings.color_mode='RGBA';w.node_tree.nodes['Background'].inputs[1].default_value=.8;s.rotation_euler=(V((0,0,0))-C(9,16,15)).to_track_quat('-Z','Y').to_euler();l.angle=.02;l.energy=4
+P=[o.matrix_world@V(q) for o in bpy.data.objects if o.type=='MESH' for q in o.bound_box];lo=[min(p[i] for p in P) for i in range(3)];hi=[max(p[i] for p in P) for i in range(3)];print('BOX',[round(x,2) for x in lo+hi])
+for o in bpy.data.objects:
+    if o.type=='MESH' and not o.hide_render:
+        z=[(o.matrix_world@V(q)) for q in o.bound_box]
+        if min(p[2] for p in z)<-1.3:print('LOW',o.name,[round(min(p[i] for p in z),2) for i in range(3)],[round(max(p[i] for p in z),2) for i in range(3)])
+if 'f' in K:shot('f',C(11.7,1.55,23.4),C(.75,.95,-.6),43,2160,1032)
+if 's' in K:
+    shot('s',C(-60,1.02,-1.75),C(0,1.02,-1.75),98,1860,680)
+if 'g' in K:   # the same view on a ground that only shows the shadow
+    bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,lo[2]+.01));bpy.context.object.is_shadow_catcher=True;shot('g',C(11.7,1.55,23.4),C(.75,.95,-.6),43,2160,1032)

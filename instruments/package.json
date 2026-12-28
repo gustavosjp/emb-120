@@ -1,0 +1,19 @@
+{
+  "name": "emb120-efis85",
+  "version": "0.1.0",
+  "private": true,
+  "license": "CC-BY-NC-SA-4.0",
+  "description": "Collins EFIS-85 (EADI, EHSI, MFD), analog instruments, engine gauges and Collins autopilot/DCP/CHP panels for the EMB-120 (MSFS 2024)",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && rollup -c rollup.config.mjs",
+    "check": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@microsoft/msfs-sdk": "2.3.3",
+    "@microsoft/msfs-types": "^1.14.6",
+    "@rollup/plugin-node-resolve": "^15.3.0",
+    "rollup": "^4.27.3",
+    "typescript": "5.8.3"
+  }
+}

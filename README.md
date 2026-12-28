@@ -1,0 +1,125 @@
+# Embraer EMB-120ER Brasilia for MSFS 2024
+
+**English** | [Português (BR)](README.pt-BR.md)
+
+Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and the Passaredo livery (`PT-SLE`).
+
+Current version: **0.8.42** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
+
+### New since 0.8.40
+
+- Digital vertical speed indicators that also show TCAS traffic, with the TCAS panel and its voice alerts.
+- Radios and audio panels that work, and keys and knobs that move.
+- Redrawn EHSI rose, with the keys below it and the autopilot mode panel as solid parts.
+- Aft pedestal in a new layout, with the STALL WARNING switches.
+- New lever for the side windows, grab strap, escape rope cover and open-grid rudder pedals, with a crank that adjusts them.
+- Windshear warning based on the wind, revised autopilot limits and go-around switches.
+- New thumbnails for the aircraft selection screen.
+
+Some functions are estimates, such as the MODE, A/B and RNG keys of the TCAS panel.
+
+![Cockpit of version 0.8.39, rendered outside the simulator](docs/cabine-0839.jpg)
+
+## How to use it
+
+There are three commands, run from the repository folder:
+
+| Command | What it does | When to run it |
+|---|---|---|
+| `gerar.ps1` (generate) | Rebuilds the whole aircraft from the scripts and writes it to `PackageSources` | After changing any script |
+| `compilar.ps1` (compile) | Compiles `PackageSources` with the SDK and writes the package to `out` | Always, before installing |
+| `instalar.ps1` (install) | Copies the package from `out` to the `Community` folder | With the simulator closed |
+
+The repository already includes the `PackageSources` of the current version. To compile and install only, skip `gerar.ps1`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\compilar.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\instalar.ps1
+```
+
+To rebuild everything first:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\gerar.ps1
+```
+
+### Requirements
+
+| To | You need |
+|---|---|
+| Compile and install | Windows with MSFS 2024, the **MSFS 2024 SDK** (tested with 1.8.1) in `C:\MSFS 2024 SDK` and **Node.js** 23.6 or newer |
+| Generate | All of the above, plus **Python 3** (`pip install -r requirements.txt`) and **Chrome or Edge**, used to draw the livery and the legends |
+| Rebuild the cockpit textures | All of the above, plus **Blender 5.2** |
+
+Keep about 6 GB of free disk space. Close the simulator before compiling: the SDK opens the simulator in build mode, which is normal. If the SDK is in another folder, use `compilar.ps1 -Sdk "D:\MSFS 2024 SDK"`. To remove the aircraft, use `instalar.ps1 -Remove`.
+
+## Folders
+
+| Folder | What it is |
+|---|---|
+| `tools/` | Aircraft generators: exterior model, cockpit, livery, sounds and `.cfg` files |
+| `tools/finish/` | Finishing steps, applied on top of the base: textures, lights, glass, windows, seats, ceiling and click areas |
+| `instruments/` | Instrument displays and logic, in TypeScript |
+| `assets/` | Source sounds, the cockpit with its finished textures and the thumbnail image |
+| `PackageSources/` | **Output of `gerar.ps1`**, and what the SDK compiles |
+
+The `build`, `out`, `_preview`, `_cockpit` and `_texcache` folders are created by the commands and are not tracked by git.
+
+## Where to make changes
+
+| To change | File |
+|---|---|
+| Aircraft dimensions | `tools/dims.mjs` |
+| Engine, weight, systems, cameras and lights | `tools/make-cfgs.mjs` |
+| Instrument displays and logic | `instruments/src/` |
+| Exterior model | `tools/apply-tripo-model.mjs` and `tools/lib/` |
+| Cockpit | `tools/make-cockpit.mjs`, `tools/cockpit-layout.mjs` and `tools/overhead.mjs` |
+| Livery | `tools/generate-livery.mjs` |
+| Sounds | `tools/make-sound.mjs` |
+| Finishing | the matching step in `tools/finish/` |
+
+Always change the script, not `PackageSources`: `gerar.ps1` overwrites it. After generating, `git diff --stat` shows what changed in the aircraft.
+
+### Finishing
+
+`tools/finish/run.py` runs the steps in the order of the `STEPS` list. Add new steps to that list. To resume the last generation from a given step, without rebuilding the base:
+
+```powershell
+python tools\finish\run.py --from win36
+```
+
+Some light and camera values are adjusted in the finishing steps. If a change in `make-cfgs.mjs` does not show up in the result, look for that value in `tools/finish/`.
+
+### Cockpit
+
+If you change the cockpit geometry or legends, rebuild the textures with Blender and then generate again. `gerar.ps1` warns you when this is needed; in a fresh clone the warning appears because of the file dates and can be ignored.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\cockpit\bake.ps1
+```
+
+### Sounds
+
+All engine sounds are synthetic. `tools/finish/engsnd40.py` builds the continuous ones from frequency and loudness measurements (`tools/finish/data/engine-spectra.npz`).
+
+### Things to watch
+
+- Keep each model under **500,000 vertices**. Above that, the simulator shows the distant version even up close.
+- If you get the low-quality texture warning, compile again: the SDK sometimes gets the quality of some textures wrong.
+- If compiling fails, check `out\build-log.txt`. If generating fails during the finishing steps, check `build\finish\log.txt`.
+
+## License and credits
+
+You may use, copy and change this project **free of charge**, under the [CC BY-NC-SA 4.0](LICENSE) license:
+
+- **Anyone may copy it and make a new version**, as long as it is free, credits Gustavo De Conti and links to this repository, says what was changed and keeps this same license.
+- **It may not be sold.** Work that uses any part of this project may not be sold or used commercially without Gustavo De Conti's written permission. To ask for permission, [open an issue](https://github.com/gustavosjp/emb-120/issues).
+
+The project is free, with its source code available. The license covers only what belongs to this project: Microsoft's [MSFS Avionics SDK](https://github.com/microsoft/msfs-avionics-mirror), included in the package, keeps its own license. The notices are in [NOTICE.md](NOTICE.md).
+
+The fuselage base and the engine sides start from models generated with Tripo; the fabric, carpet and dirt start from AI-generated images.
+
+Embraer, Collins, Pratt & Whitney and Passaredo are trademarks of their respective owners. This is a fan project, not affiliated with those companies. Not for real-world flight.

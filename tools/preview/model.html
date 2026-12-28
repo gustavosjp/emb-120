@@ -1,0 +1,272 @@
+<!doctype html>
+<!-- Interactive & headless PBR preview of the EMB-120ER model (no sim needed).
+     Query: ?view=front34|side|top|front|rear|nose|gear|cockpit&anim=NAME:frame,...&interior=1&ui=1 -->
+<html><head><meta charset="utf-8"><title>EMB-120ER 3D Preview</title>
+<style>
+  html, body { margin: 0; overflow: hidden; background: #8eb4d4; font-family: system-ui, -apple-system, sans-serif; }
+  canvas { display: block; }
+  #hud { position: fixed; top: 14px; left: 14px; display: none; gap: 6px; flex-wrap: wrap; max-width: 520px; z-index: 10; }
+  #hud.show { display: flex; }
+  #hud button {
+    background: rgba(15, 23, 36, 0.78); color: #eef3f8; border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 6px; padding: 6px 11px; font-size: 12px; cursor: pointer; backdrop-filter: blur(8px);
+  }
+  #hud button:hover { background: rgba(34, 82, 160, 0.9); }
+  #badge {
+    position: fixed; bottom: 14px; left: 14px; display: none; color: #eef3f8; font-size: 12px;
+    background: rgba(15, 23, 36, 0.72); padding: 6px 12px; border-radius: 6px; backdrop-filter: blur(8px);
+  }
+  #badge.show { display: block; }
+</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="hud"></div>
+<div id="badge">Embraer EMB-120ER Brasilia — Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const q = new URLSearchParams(location.search);
+const interactive = q.get('ui') === '1' || (!q.get('w') && !q.get('view'));
+const W = +(q.get('w') || window.innerWidth || 1280);
+const H = +(q.get('h') || window.innerHeight || 720);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(interactive ? Math.min(window.devicePixelRatio, 2) : 1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+
+// Sky gradient backdrop
+const skyGeo = new THREE.SphereGeometry(260, 32, 20);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    topColor: { value: new THREE.Color(0x4a7db8) },
+    horizonColor: { value: new THREE.Color(0xcce0f2) },
+    groundColor: { value: new THREE.Color(0x7c8678) },
+  },
+  vertexShader: `varying vec3 vPos; void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 topColor; uniform vec3 horizonColor; uniform vec3 groundColor; varying vec3 vPos;
+    void main() {
+      float h = normalize(vPos).y;
+      vec3 col = h >= 0.0 ? mix(horizonColor, topColor, pow(h, 0.55)) : mix(horizonColor, groundColor, min(1.0, -h * 6.0));
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+// Procedural PMREM environment so chrome, glass, and glossy paint reflect realistically
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+scene.environmentIntensity = 0.65;
+
+// Outdoor sun + sky fill + subtle rim light
+scene.add(new THREE.HemisphereLight(0xdceeff, 0x5d645a, 0.9));
+const sun = new THREE.DirectionalLight(0xfff6e8, 2.3);
+sun.position.set(16, 22, 18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 2;
+sun.shadow.camera.far = 80;
+sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
+sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0x9ec5f0, 0.65);
+fill.position.set(-18, 8, -14);
+scene.add(fill);
+
+const bounce = new THREE.DirectionalLight(0xd8e4f0, q.get('view') === 'bottom' ? 1.35 : 0.38);
+bounce.position.set(6, -22, 10);
+scene.add(bounce);
+
+// Apron / tarmac ground plane receiving soft aircraft shadow
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(140, 64),
+  new THREE.MeshStandardMaterial({ color: 0x6b7178, roughness: 0.92, metalness: 0.02 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -2.15;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Subtle yellow apron centerline stripe
+const stripe = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.18, 90),
+  new THREE.MeshStandardMaterial({ color: 0xd9a832, roughness: 0.85 })
+);
+stripe.rotation.x = -Math.PI / 2;
+stripe.position.set(0, -2.145, 0);
+stripe.receiveShadow = true;
+scene.add(stripe);
+
+const cam = new THREE.PerspectiveCamera(['cockpit', 'cockpitc', 'pedestal', 'overhead', 'sidewall', 'roof'].includes(q.get('view')) ? 68 : 30, W / H, 0.03, 600);
+if (q.get('interior')) {
+  const ckLight = new THREE.PointLight(0xfff4e0, 2.2, 4.0, 1.4);
+  ckLight.position.set(0, 0.72, 5.15);
+  scene.add(ckLight);
+}
+const views = {
+  front34: [[14.5, 4.2, 16.5], [0, 0.2, -0.8]],
+  front34r: [[-14.2, 2.8, 16.2], [0, 0.0, -0.4]],
+  side: [[32, 0.8, -1.2], [0, 0.3, -1.2]],
+  top: [[0, 38, -1.2], [0, 0, -1.2]],
+  bottom: [[8.5, -25, 4.5], [0, -0.4, -0.8]],
+  front: [[0, 0.8, 26], [0, 0.3, 0]],
+  rear: [[-11.5, 4.2, -20.5], [0, 0.8, -2.5]],
+  nose: [[6.8, 1.4, 11.2], [0, 0.0, 5.4]],
+  tail: [[8.5, 5.0, -15.5], [0.6, 1.9, -10.4]],
+  ground: [[21, -0.9, -1.0], [0, 0.6, -1.4]],
+  prop: [[9.5, 0.9, 10.5], [3.3, -0.1, 2.2]],
+  gear: [[8.0, -0.9, 6.2], [1.6, -1.1, 0.2]],
+  exhaust: [[8.2, 2.8, -4.6], [3.2, -0.2, 0.6]],
+  gearseq: [[8.8, -2.6, 12.2], [0.2, -0.7, 2.2]],
+  cockpit: [[0.41, 0.64, 5.05], [0.22, 0.16, 5.82]],
+  cockpitc: [[0.0, 0.54, 4.92], [0.0, 0.14, 5.80]],
+  pedestal: [[0.0, 0.48, 5.02], [0.0, -0.06, 5.56]],
+  overhead: [[0.0, 0.42, 4.72], [0.0, 1.05, 4.79]],
+  roof: [[0.0, 0.35, 4.60], [0.0, 0.85, 5.35]],
+  sidewall: [[-0.25, 0.70, 5.10], [0.9, 0.15, 5.25]],
+};
+const [initP, initT] = views[q.get('view') || 'front34'];
+cam.position.set(...initP);
+cam.lookAt(...initT);
+if (q.get('view') === 'bottom' || q.get('view') === 'gearseq') { ground.visible = false; stripe.visible = false; }
+
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.target.set(...initT);
+controls.enableDamping = true;
+controls.update();
+
+const loader = new GLTFLoader();
+const files = ['EMB120ER.gltf', ...(q.get('interior') ? ['EMB120ER_INTERIOR.gltf'] : [])];
+const anims = Object.fromEntries((q.get('anim') || '').split(',').filter(Boolean).map((s) => { const [n, f] = s.split(':'); return [n, +f]; }));
+const mixers = [], actions = new Map();
+let pending = files.length;
+
+const gearOverride = q.get('gear') !== null ? +q.get('gear') : null;
+function defaultFrame(n) { return /^GEAR/.test(n) ? (gearOverride ?? 100) : /^(FLAP)/.test(n) ? 0 : /^BLADE/.test(n) ? 34 : /^PROP_/.test(n) ? 0 : /^ELEVATOR/.test(n) ? 37.5 : /LEVER_/.test(n) ? 20 : 50; }
+const PROP_STAGE = { still: 'BLADES_', slow: 'PROP_SLOW_', disc: 'PROP_DISC_' }, propStage = q.get('prop') ?? (q.get('disc') ? 'disc' : 'still');
+
+for (const f of files) {
+  loader.load('/model/' + f, (g) => {
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    g.scene.traverse((o) => {
+      if (o.isMesh) {
+        if (o.material && o.material.map) {
+          o.material.map.anisotropy = maxAniso;
+          o.material.map.needsUpdate = true;
+        }
+        o.castShadow = o.material.name !== 'EMB120_PropDisc';
+        o.receiveShadow = true;
+        if (q.get('single')) o.material.side = THREE.FrontSide;
+        if (o.material.name && o.material.name.startsWith('$')) {
+          const id = o.material.name.replace('$EMB120_', '');
+          const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#07141f'; ctx.fillRect(0, 0, 256, 256);
+          if (id.startsWith('EADI')) {
+            ctx.fillStyle = '#1b6ca8'; ctx.fillRect(16, 16, 224, 112);
+            ctx.fillStyle = '#73421a'; ctx.fillRect(16, 128, 224, 112);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(16, 128); ctx.lineTo(240, 128); ctx.stroke();
+            ctx.strokeStyle = '#ffdd33'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(76, 128); ctx.lineTo(116, 128); ctx.moveTo(140, 128); ctx.lineTo(180, 128); ctx.stroke();
+          } else if (id.startsWith('EHSI') || id === 'MFD') {
+            ctx.strokeStyle = '#38d9a9'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(128, 136, 84, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ff44cc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(128, 60); ctx.lineTo(128, 212); ctx.stroke();
+          } else if (id === 'ENG') {
+            for (let r = 0; r < 4; r++) for (let c = 0; c < 2; c++) {
+              ctx.strokeStyle = '#d0dce8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(72 + c * 112, 40 + r * 58, 22, 0, Math.PI * 2); ctx.stroke();
+            }
+          } else {
+            ctx.strokeStyle = '#7cd4fd'; ctx.lineWidth = 3; ctx.strokeRect(14, 14, 228, 228);
+          }
+          ctx.fillStyle = '#8ef5c8'; ctx.font = 'bold 26px monospace'; ctx.textAlign = 'center'; ctx.fillText(id, 128, 38);
+          const fallbackTex = new THREE.CanvasTexture(cv); fallbackTex.flipY = false; fallbackTex.colorSpace = THREE.SRGBColorSpace;
+          const mat = new THREE.MeshBasicMaterial({ map: fallbackTex });
+          o.material = mat;
+          if (q.get('screens') === '1') {
+            pending++;
+            new THREE.TextureLoader().load('/model/screens/' + id + '.png', (t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; done(); }, undefined, () => done());
+          }
+        }
+      }
+      for (const k in PROP_STAGE) if (new RegExp(`^${PROP_STAGE[k]}[LR]$`).test(o.name)) o.visible = k === propStage;
+    });
+    const mixer = new THREE.AnimationMixer(g.scene);
+    mixers.push(mixer);
+    for (const clip of g.animations) {
+      const frame = anims[clip.name] ?? anims['*'] ?? defaultFrame(clip.name);
+      const a = mixer.clipAction(clip);
+      a.play(); a.paused = true; a.time = frame / 24;
+      actions.set(clip.name, a);
+    }
+    mixer.update(0);
+    scene.add(g.scene);
+    renderer.render(scene, cam);
+    done();
+  }, undefined, (err) => { console.error('GLTF load error', f, err); done(); });
+}
+
+function done() {
+  if (--pending === 0) {
+    renderer.render(scene, cam);
+    document.title = 'ready';
+    if (interactive) {
+      setupHud();
+      animate();
+    }
+  }
+}
+
+function setupHud() {
+  const hud = document.getElementById('hud');
+  hud.classList.add('show');
+  document.getElementById('badge').classList.add('show');
+  const addBtn = (label, fn) => {
+    const b = document.createElement('button'); b.textContent = label; b.onclick = fn; hud.appendChild(b);
+  };
+  for (const [k, label] of [['front34', '3/4 Front'], ['side', 'Side'], ['rear', 'Rear T-Tail'], ['nose', 'Nose/Cockpit'], ['gear', 'Nacelle/Gear'], ['bottom', 'Underside'], ['top', 'Top']]) {
+    addBtn(label, () => {
+      const [p, t] = views[k];
+      ground.visible = k !== 'bottom';
+      stripe.visible = k !== 'bottom';
+      cam.position.set(...p); controls.target.set(...t); controls.update();
+    });
+  }
+  let flapState = 0;
+  addBtn('Flaps 0/25/45', () => {
+    flapState = flapState === 0 ? 55 : flapState === 55 ? 100 : 0;
+    for (const n of ['FLAP_L', 'FLAP_R']) if (actions.has(n)) actions.get(n).time = flapState / 24;
+    mixers.forEach((m) => m.update(0));
+  });
+  let gearState = 100;
+  addBtn('Gear Down/Mid/Up', () => {
+    gearState = gearState === 100 ? 50 : gearState === 50 ? 0 : 100;
+    for (const [n, act] of actions) if (/^GEAR/.test(n)) act.time = gearState / 24;
+    mixers.forEach((m) => m.update(0));
+  });
+  window.addEventListener('resize', () => {
+    cam.aspect = window.innerWidth / window.innerHeight;
+    cam.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, cam);
+}
+</script></body></html>

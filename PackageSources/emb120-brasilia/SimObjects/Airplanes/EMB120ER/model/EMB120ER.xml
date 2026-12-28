@@ -1,0 +1,1716 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModelInfo guid="{A4E12001-7B2C-4E12-90B1-E12000000001}" version="1.1">
+	<LODS>
+		<LOD minSize="50" ModelFile="EMB120ER.gltf"/>
+		<LOD minSize="20" ModelFile="EMB120ER_LOD1.gltf"/>
+		<LOD minSize="6" ModelFile="EMB120ER_LOD2.gltf"/>
+		<LOD minSize="0" ModelFile="EMB120ER_LOD3.gltf"/>
+	</LODS>
+	<Behaviors>
+		<Include ModelBehaviorFile="Asobo\Generic.xml"/>
+		<Component ID="GearRoll_NOSE" Node="GEAR_NOSE_ROLL">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_NOSE_ROLL</ANIM_NAME>
+				<ANIM_CODE>(A:CENTER WHEEL ROTATION ANGLE, degrees) dnor</ANIM_CODE>
+				<ANIM_LENGTH>360</ANIM_LENGTH>
+				<ANIM_WRAP>1</ANIM_WRAP>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearRoll_MAIN_L" Node="GEAR_MAIN_L_ROLL">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_MAIN_L_ROLL</ANIM_NAME>
+				<ANIM_CODE>(A:LEFT WHEEL ROTATION ANGLE, degrees) dnor</ANIM_CODE>
+				<ANIM_LENGTH>360</ANIM_LENGTH>
+				<ANIM_WRAP>1</ANIM_WRAP>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearRoll_MAIN_R" Node="GEAR_MAIN_R_ROLL">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_MAIN_R_ROLL</ANIM_NAME>
+				<ANIM_CODE>(A:RIGHT WHEEL ROTATION ANGLE, degrees) dnor</ANIM_CODE>
+				<ANIM_LENGTH>360</ANIM_LENGTH>
+				<ANIM_WRAP>1</ANIM_WRAP>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearSteer" Node="GEAR_NOSE_STEER">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_NOSE_STEER</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR STEER ANGLE:0, degrees) (A:SIM ON GROUND, bool) * -75 max 75 min 75 +</ANIM_CODE>
+				<ANIM_LENGTH>150</ANIM_LENGTH>
+				<ANIM_LAG>200</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearNose" Node="GEAR_NOSE">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_NOSE</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR CENTER POSITION, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearMainL" Node="GEAR_MAIN_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_MAIN_L</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR LEFT POSITION, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearMainR" Node="GEAR_MAIN_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_MAIN_R</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR RIGHT POSITION, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLL" Node="COWL_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>COWL_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_COWL_L, bool) (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:1, bool) ! and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLLSKINClick" Node="COWL_L_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_L, bool) if{ 0 (&gt;L:EMB120_COWL_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLLLINERClick" Node="COWL_L_LINER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_L, bool) if{ 0 (&gt;L:EMB120_COWL_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLLRIMClick" Node="COWL_L_RIM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_L, bool) if{ 0 (&gt;L:EMB120_COWL_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLLLATCHClick" Node="COWL_L_LATCH">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_L, bool) if{ 0 (&gt;L:EMB120_COWL_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINL" Node="COWL_IN_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>COWL_IN_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_COWL_IN_L, bool) (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:1, bool) ! and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINLSKINClick" Node="COWL_IN_L_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_L, bool) if{ 0 (&gt;L:EMB120_COWL_IN_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINLLINERClick" Node="COWL_IN_L_LINER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_L, bool) if{ 0 (&gt;L:EMB120_COWL_IN_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINLRIMClick" Node="COWL_IN_L_RIM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_L, bool) if{ 0 (&gt;L:EMB120_COWL_IN_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINLLATCHClick" Node="COWL_IN_L_LATCH">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_L, bool) if{ 0 (&gt;L:EMB120_COWL_IN_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORL" Node="OIL_DOOR_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>OIL_DOOR_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_OIL_DOOR_L, bool) (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:1, bool) ! and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="OilHitL" Node="OIL_HIT_L">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_L, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORLSKINClick" Node="OIL_DOOR_L_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_L, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORLLINERClick" Node="OIL_DOOR_L_LINER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_L, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORLRIMClick" Node="OIL_DOOR_L_RIM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_L, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORLSEAMClick" Node="OIL_DOOR_L_SEAM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_L, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORLLATCHClick" Node="OIL_DOOR_L_LATCH">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_L, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORLHOLEClick" Node="OIL_DOOR_L_HOLE">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_L, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_L, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLR" Node="COWL_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>COWL_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_COWL_R, bool) (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:2, bool) ! and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLRSKINClick" Node="COWL_R_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_R, bool) if{ 0 (&gt;L:EMB120_COWL_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLRLINERClick" Node="COWL_R_LINER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_R, bool) if{ 0 (&gt;L:EMB120_COWL_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLRRIMClick" Node="COWL_R_RIM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_R, bool) if{ 0 (&gt;L:EMB120_COWL_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLRLATCHClick" Node="COWL_R_LATCH">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_R, bool) if{ 0 (&gt;L:EMB120_COWL_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINR" Node="COWL_IN_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>COWL_IN_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_COWL_IN_R, bool) (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:2, bool) ! and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINRSKINClick" Node="COWL_IN_R_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_R, bool) if{ 0 (&gt;L:EMB120_COWL_IN_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINRLINERClick" Node="COWL_IN_R_LINER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_R, bool) if{ 0 (&gt;L:EMB120_COWL_IN_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINRRIMClick" Node="COWL_IN_R_RIM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_R, bool) if{ 0 (&gt;L:EMB120_COWL_IN_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="COWLINRLATCHClick" Node="COWL_IN_R_LATCH">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_R, bool) if{ 0 (&gt;L:EMB120_COWL_IN_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORR" Node="OIL_DOOR_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>OIL_DOOR_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_OIL_DOOR_R, bool) (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:2, bool) ! and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="OilHitR" Node="OIL_HIT_R">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_R, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORRSKINClick" Node="OIL_DOOR_R_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_R, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORRLINERClick" Node="OIL_DOOR_R_LINER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_R, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORRRIMClick" Node="OIL_DOOR_R_RIM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_R, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORRSEAMClick" Node="OIL_DOOR_R_SEAM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_R, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORRLATCHClick" Node="OIL_DOOR_R_LATCH">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_R, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OILDOORRHOLEClick" Node="OIL_DOOR_R_HOLE">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OIL_DOOR_R, bool) if{ 0 (&gt;L:EMB120_OIL_DOOR_R, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_OIL_DOOR_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelStickL" Node="FUEL_STICK_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_STICK_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FUEL_STICK_L, bool) (A:SIM ON GROUND, bool) and if{ 100 (A:FUELSYSTEM TANK LEVEL:1, percent) 0.85 * - } els{ 0 }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelStickLCAP" Node="FUEL_STICK_L_CAP">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:SIM ON GROUND, bool) if{ (L:EMB120_FUEL_STICK_L, bool) ! (&gt;L:EMB120_FUEL_STICK_L, bool) (L:EMB120_FUEL_STICK_L, bool) if{ 4 } els{ 3 } (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelStickLKNOB" Node="FUEL_STICK_L_KNOB">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:SIM ON GROUND, bool) if{ (L:EMB120_FUEL_STICK_L, bool) ! (&gt;L:EMB120_FUEL_STICK_L, bool) (L:EMB120_FUEL_STICK_L, bool) if{ 4 } els{ 3 } (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelStickR" Node="FUEL_STICK_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_STICK_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FUEL_STICK_R, bool) (A:SIM ON GROUND, bool) and if{ 100 (A:FUELSYSTEM TANK LEVEL:2, percent) 0.85 * - } els{ 0 }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelStickRCAP" Node="FUEL_STICK_R_CAP">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:SIM ON GROUND, bool) if{ (L:EMB120_FUEL_STICK_R, bool) ! (&gt;L:EMB120_FUEL_STICK_R, bool) (L:EMB120_FUEL_STICK_R, bool) if{ 4 } els{ 3 } (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelStickRKNOB" Node="FUEL_STICK_R_KNOB">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:SIM ON GROUND, bool) if{ (L:EMB120_FUEL_STICK_R, bool) ! (&gt;L:EMB120_FUEL_STICK_R, bool) (L:EMB120_FUEL_STICK_R, bool) if{ 4 } els{ 3 } (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelValveL" Node="DEFUEL_VALVE_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>DEFUEL_VALVE_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_DEFUEL_VALVE_L, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>200</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelValveLRIM" Node="DEFUEL_VALVE_L_RIM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_DEFUEL_VALVE_L, bool) if{ 0 (&gt;L:EMB120_DEFUEL_VALVE_L, bool) 4 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_DEFUEL_VALVE_L, bool) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelValveLCUP" Node="DEFUEL_VALVE_L_CUP">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_DEFUEL_VALVE_L, bool) if{ 0 (&gt;L:EMB120_DEFUEL_VALVE_L, bool) 4 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_DEFUEL_VALVE_L, bool) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelValveLBAR" Node="DEFUEL_VALVE_L_BAR">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_DEFUEL_VALVE_L, bool) if{ 0 (&gt;L:EMB120_DEFUEL_VALVE_L, bool) 4 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_DEFUEL_VALVE_L, bool) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelJetL" Node="DEFUEL_JET_L">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:EMB120_DEFUEL_VALVE_L, bool) (A:FUELSYSTEM TANK QUANTITY:1, gallons) 0.1 &gt; and</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelFlowL">
+			<UseTemplate Name="ASOBO_GT_Update">
+				<FREQUENCY>4</FREQUENCY>
+				<UPDATE_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and ! if{ 0 (&gt;L:EMB120_DEFUEL_VALVE_L, bool) } (L:EMB120_DEFUEL_VALVE_L, bool) if{ (A:FUELSYSTEM TANK QUANTITY:1, gallons) 0.0417 - 0 max (&gt;A:FUELSYSTEM TANK QUANTITY:1, gallons) }</UPDATE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelValveR" Node="DEFUEL_VALVE_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>DEFUEL_VALVE_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_DEFUEL_VALVE_R, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>200</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelValveRRIM" Node="DEFUEL_VALVE_R_RIM">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_DEFUEL_VALVE_R, bool) if{ 0 (&gt;L:EMB120_DEFUEL_VALVE_R, bool) 4 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_DEFUEL_VALVE_R, bool) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelValveRCUP" Node="DEFUEL_VALVE_R_CUP">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_DEFUEL_VALVE_R, bool) if{ 0 (&gt;L:EMB120_DEFUEL_VALVE_R, bool) 4 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_DEFUEL_VALVE_R, bool) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelValveRBAR" Node="DEFUEL_VALVE_R_BAR">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_DEFUEL_VALVE_R, bool) if{ 0 (&gt;L:EMB120_DEFUEL_VALVE_R, bool) 4 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_DEFUEL_VALVE_R, bool) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelJetR" Node="DEFUEL_JET_R">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(L:EMB120_DEFUEL_VALVE_R, bool) (A:FUELSYSTEM TANK QUANTITY:2, gallons) 0.1 &gt; and</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="DefuelFlowR">
+			<UseTemplate Name="ASOBO_GT_Update">
+				<FREQUENCY>4</FREQUENCY>
+				<UPDATE_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and ! if{ 0 (&gt;L:EMB120_DEFUEL_VALVE_R, bool) } (L:EMB120_DEFUEL_VALVE_R, bool) if{ (A:FUELSYSTEM TANK QUANTITY:2, gallons) 0.0417 - 0 max (&gt;A:FUELSYSTEM TANK QUANTITY:2, gallons) }</UPDATE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_NOSE_L" Node="GEAR_DOOR_NOSE_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_NOSE_L</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR CENTER POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR CENTER POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_NOSE_AFT_L" Node="GEAR_DOOR_NOSE_AFT_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_NOSE_AFT_L</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR CENTER POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR CENTER POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_NOSE_R" Node="GEAR_DOOR_NOSE_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_NOSE_R</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR CENTER POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR CENTER POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_NOSE_AFT_R" Node="GEAR_DOOR_NOSE_AFT_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_NOSE_AFT_R</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR CENTER POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR CENTER POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_MAIN_L1" Node="GEAR_DOOR_MAIN_L1">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_MAIN_L1</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR LEFT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR LEFT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_MAIN_AFT_L1" Node="GEAR_DOOR_MAIN_AFT_L1">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_MAIN_AFT_L1</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR LEFT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR LEFT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_MAIN_L2" Node="GEAR_DOOR_MAIN_L2">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_MAIN_L2</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR LEFT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR LEFT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_MAIN_AFT_L2" Node="GEAR_DOOR_MAIN_AFT_L2">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_MAIN_AFT_L2</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR LEFT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR LEFT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_MAIN_R1" Node="GEAR_DOOR_MAIN_R1">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_MAIN_R1</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR RIGHT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR RIGHT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_MAIN_AFT_R1" Node="GEAR_DOOR_MAIN_AFT_R1">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_MAIN_AFT_R1</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR RIGHT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR RIGHT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_MAIN_R2" Node="GEAR_DOOR_MAIN_R2">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_MAIN_R2</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR RIGHT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR RIGHT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoor_MAIN_AFT_R2" Node="GEAR_DOOR_MAIN_AFT_R2">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>GEAR_DOOR_MAIN_AFT_R2</ANIM_NAME>
+				<ANIM_CODE>(A:GEAR RIGHT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR RIGHT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>40</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="PropL" Node="PROP_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>PROP_L</ANIM_NAME>
+				<ANIM_CODE>(A:PROP ROTATION ANGLE:1, degrees)</ANIM_CODE>
+				<ANIM_LENGTH>360</ANIM_LENGTH>
+				<ANIM_WRAP>True</ANIM_WRAP>
+			</UseTemplate>
+		</Component>
+		<Component ID="BladeL0" Node="BLADE_L_0">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BLADE_L_0</ANIM_NAME>
+				<ANIM_CODE>(A:PROP BETA:1, degrees) 15 + 95 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="BladeL1" Node="BLADE_L_1">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BLADE_L_1</ANIM_NAME>
+				<ANIM_CODE>(A:PROP BETA:1, degrees) 15 + 95 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="BladeL2" Node="BLADE_L_2">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BLADE_L_2</ANIM_NAME>
+				<ANIM_CODE>(A:PROP BETA:1, degrees) 15 + 95 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="BladeL3" Node="BLADE_L_3">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BLADE_L_3</ANIM_NAME>
+				<ANIM_CODE>(A:PROP BETA:1, degrees) 15 + 95 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="PropBladesL" Node="BLADES_L">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:PROP RPM:1, rpm) 220 &lt;</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="PropSlowL" Node="PROP_SLOW_L">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:PROP RPM:1, rpm) 220 &gt;= (A:PROP RPM:1, rpm) 600 &lt; and</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="PropDiscL" Node="PROP_DISC_L">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:PROP RPM:1, rpm) 600 &gt;=</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FlapLIN" Node="FLAP_L_IN">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FLAP_L_IN</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FLP_OVR_SHOW, bool) if{ (L:EMB120_FLP_I, number) } els{ (A:TRAILING EDGE FLAPS LEFT ANGLE, degrees) } 45 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FlapLOUT" Node="FLAP_L_OUT">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FLAP_L_OUT</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FLP_OVR_SHOW, bool) if{ (L:EMB120_FLP_O, number) } els{ (A:TRAILING EDGE FLAPS LEFT ANGLE, degrees) } 45 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="NacelleFlapL" Node="NACELLE_FLAP_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>NACELLE_FLAP_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FLP_OVR_SHOW, bool) if{ (L:EMB120_FLP_I, number) } els{ (A:TRAILING EDGE FLAPS LEFT ANGLE, degrees) } 45 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="AileronL" Node="AILERON_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>AILERON_L</ANIM_NAME>
+				<ANIM_CODE>(A:AILERON LEFT DEFLECTION, degrees) 20 + 40 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="ElevatorL" Node="ELEVATOR_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>ELEVATOR_L</ANIM_NAME>
+				<ANIM_CODE>(A:ELEVATOR DEFLECTION, degrees) 15 + 40 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="PropR" Node="PROP_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>PROP_R</ANIM_NAME>
+				<ANIM_CODE>(A:PROP ROTATION ANGLE:2, degrees)</ANIM_CODE>
+				<ANIM_LENGTH>360</ANIM_LENGTH>
+				<ANIM_WRAP>True</ANIM_WRAP>
+			</UseTemplate>
+		</Component>
+		<Component ID="BladeR0" Node="BLADE_R_0">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BLADE_R_0</ANIM_NAME>
+				<ANIM_CODE>(A:PROP BETA:2, degrees) 15 + 95 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="BladeR1" Node="BLADE_R_1">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BLADE_R_1</ANIM_NAME>
+				<ANIM_CODE>(A:PROP BETA:2, degrees) 15 + 95 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="BladeR2" Node="BLADE_R_2">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BLADE_R_2</ANIM_NAME>
+				<ANIM_CODE>(A:PROP BETA:2, degrees) 15 + 95 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="BladeR3" Node="BLADE_R_3">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BLADE_R_3</ANIM_NAME>
+				<ANIM_CODE>(A:PROP BETA:2, degrees) 15 + 95 / 100 * 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="PropBladesR" Node="BLADES_R">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:PROP RPM:2, rpm) 220 &lt;</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="PropSlowR" Node="PROP_SLOW_R">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:PROP RPM:2, rpm) 220 &gt;= (A:PROP RPM:2, rpm) 600 &lt; and</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="PropDiscR" Node="PROP_DISC_R">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:PROP RPM:2, rpm) 600 &gt;=</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FlapRIN" Node="FLAP_R_IN">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FLAP_R_IN</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FLP_OVR_SHOW, bool) if{ (L:EMB120_FLP_I, number) } els{ (A:TRAILING EDGE FLAPS RIGHT ANGLE, degrees) } 45 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FlapROUT" Node="FLAP_R_OUT">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FLAP_R_OUT</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FLP_OVR_SHOW, bool) if{ (L:EMB120_FLP_O, number) } els{ (A:TRAILING EDGE FLAPS RIGHT ANGLE, degrees) } 45 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="NacelleFlapR" Node="NACELLE_FLAP_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>NACELLE_FLAP_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FLP_OVR_SHOW, bool) if{ (L:EMB120_FLP_I, number) } els{ (A:TRAILING EDGE FLAPS RIGHT ANGLE, degrees) } 45 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="AileronR" Node="AILERON_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>AILERON_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_AIL_DISC, bool) if{ 50 } els{ (A:AILERON RIGHT DEFLECTION, degrees) 20 + 40 / 100 * }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="ElevatorR" Node="ELEVATOR_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>ELEVATOR_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_ELEV_DISC, bool) if{ 37.5 } els{ (A:ELEVATOR DEFLECTION, degrees) 15 + 40 / 100 * }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="Rudder" Node="RUDDER">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>RUDDER</ANIM_NAME>
+				<ANIM_CODE>(A:RUDDER DEFLECTION, degrees) 30 + 60 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsV27" Node="ELEC_BAY_EPS_V27">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EPS_V, number) 27 &gt;= 5 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsV25" Node="ELEC_BAY_EPS_V25">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EPS_V, number) 25 &gt;= 5 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsV24" Node="ELEC_BAY_EPS_V24">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EPS_V, number) 24 &gt;= (L:EMB120_EPS_V, number) 1 &lt; (L:EMB120_SW_EPST_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_SW_EPST_T, number) - 5 &lt; and and or 5 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsV20" Node="ELEC_BAY_EPS_V20">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EPS_V, number) 20 &gt;= (L:EMB120_EPS_V, number) 1 &lt; (L:EMB120_SW_EPST_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_SW_EPST_T, number) - 5 &lt; and and or 5 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsHOT" Node="ELEC_BAY_EPS_HOT">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EPS_HOT, bool) 5 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsHEAT" Node="ELEC_BAY_EPS_HEAT">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EPS_HEAT, bool) (L:EMB120_EPS_V, number) 1 &lt; (L:EMB120_SW_EPST_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_SW_EPST_T, number) - 5 &lt; and and or 5 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsCELLS" Node="ELEC_BAY_EPS_CELLS">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EPS_CELLS, bool) 5 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsLever" Node="EPS_LEVER">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>EPS_LEVER</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_SW_EPST_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_SW_EPST_T, number) - 5 &lt; and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>600</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsDips" Node="EPS_DIPS">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>EPS_DIPS</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_SW_EPSC, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>600</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsTESTClick" Node="ELEC_BAY_EPS_HIT_TEST">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>EMERGENCY POWER SUPPLY: TEST</TOOLTIPID>
+				<TOOLTIP_TITLE>EMERGENCY POWER SUPPLY: TEST</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>ELEC_BAY_EPS_LEVER</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_EPST_T, number) 3 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsLeverClick" Node="ELEC_BAY_EPS_LEVER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>EMERGENCY POWER SUPPLY: TEST</TOOLTIPID>
+				<TOOLTIP_TITLE>EMERGENCY POWER SUPPLY: TEST</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>ELEC_BAY_EPS_LEVER</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_EPST_T, number) 3 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EpsCELLSClick" Node="ELEC_BAY_EPS_HIT_CELLS">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>EMERGENCY POWER SUPPLY: CELL TEST</TOOLTIPID>
+				<TOOLTIP_TITLE>EMERGENCY POWER SUPPLY: CELL TEST</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>ELEC_BAY_EPS_DIPS</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ (L:EMB120_SW_EPSC, number) ! (&gt;L:EMB120_SW_EPSC, number) 3 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb1" Node="NOSE_CB_1">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>NOSE_CB_1</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_CB_NB1, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>900</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb1Click" Node="ELEC_BAY_CB_HIT_1">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>CIRCUIT BREAKER: DOOR EXT PWR</TOOLTIPID>
+				<TOOLTIP_TITLE>CIRCUIT BREAKER: DOOR EXT PWR</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>ELEC_BAY_CB_1</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ (L:EMB120_CB_NB1, bool) ! (&gt;L:EMB120_CB_NB1, bool) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb2" Node="NOSE_CB_2">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>NOSE_CB_2</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_CB_NB2, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>900</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb2Click" Node="ELEC_BAY_CB_HIT_2">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>CIRCUIT BREAKER: BATT</TOOLTIPID>
+				<TOOLTIP_TITLE>CIRCUIT BREAKER: BATT</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>ELEC_BAY_CB_2</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ (L:EMB120_CB_NB2, bool) ! (&gt;L:EMB120_CB_NB2, bool) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb3" Node="NOSE_CB_3">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>NOSE_CB_3</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_CB_NB3, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>900</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb3Click" Node="ELEC_BAY_CB_HIT_3">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>CIRCUIT BREAKER: BATT EMER CNTOR</TOOLTIPID>
+				<TOOLTIP_TITLE>CIRCUIT BREAKER: BATT EMER CNTOR</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>ELEC_BAY_CB_3</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ (L:EMB120_CB_NB3, bool) ! (&gt;L:EMB120_CB_NB3, bool) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb4" Node="NOSE_CB_4">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>NOSE_CB_4</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_CB_NB4, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>900</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb4Click" Node="ELEC_BAY_CB_HIT_4">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>CIRCUIT BREAKER: EXT PWR CONTROL</TOOLTIPID>
+				<TOOLTIP_TITLE>CIRCUIT BREAKER: EXT PWR CONTROL</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>ELEC_BAY_CB_4</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ (L:EMB120_CB_NB4, bool) ! (&gt;L:EMB120_CB_NB4, bool) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb5" Node="NOSE_CB_5">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>NOSE_CB_5</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_CB_NB5, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>900</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb5Click" Node="ELEC_BAY_CB_HIT_5">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>CIRCUIT BREAKER: HOT BATT BUS</TOOLTIPID>
+				<TOOLTIP_TITLE>CIRCUIT BREAKER: HOT BATT BUS</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>ELEC_BAY_CB_5</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ (L:EMB120_CB_NB5, bool) ! (&gt;L:EMB120_CB_NB5, bool) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb6" Node="NOSE_CB_6">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>NOSE_CB_6</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_CB_NB6, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>900</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="NoseCb6Click" Node="ELEC_BAY_CB_HIT_6">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>CIRCUIT BREAKER: DOOR CNTOR BATT</TOOLTIPID>
+				<TOOLTIP_TITLE>CIRCUIT BREAKER: DOOR CNTOR BATT</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>ELEC_BAY_CB_6</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ (L:EMB120_CB_NB6, bool) ! (&gt;L:EMB120_CB_NB6, bool) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Block_ELEC_BAY_WALL" Node="ELEC_BAY_WALL">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<CURSOR>Normal</CURSOR>
+				<HIGHLIGHT_NODE_ID>ELEC_HATCH_SKIN</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) ! (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Block_HYD_BAY_WALL" Node="HYD_BAY_WALL">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIPID>
+				<TOOLTIP_TITLE>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>HYD_LEVER_YELLOW</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_HYD_HATCH, bool) if{ (L:EMB120_GEAR_DOOR_VALVE, bool) ! (&gt;L:EMB120_GEAR_DOOR_VALVE, bool) 1 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_HYD_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Block_HYD_BAY_LIME" Node="HYD_BAY_LIME">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIPID>
+				<TOOLTIP_TITLE>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>HYD_LEVER_YELLOW</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_HYD_HATCH, bool) if{ (L:EMB120_GEAR_DOOR_VALVE, bool) ! (&gt;L:EMB120_GEAR_DOOR_VALVE, bool) 1 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_HYD_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Block_ENGINE_L_OUT" Node="ENGINE_L_OUT">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<CURSOR>Normal</CURSOR>
+				<HIGHLIGHT_NODE_ID>COWL_L_SKIN</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_L, bool) ! (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Block_ENGINE_L_IN" Node="ENGINE_L_IN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<CURSOR>Normal</CURSOR>
+				<HIGHLIGHT_NODE_ID>COWL_IN_L_SKIN</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_L, bool) ! (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Block_ENGINE_L_WALLS" Node="ENGINE_L_WALLS">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<CURSOR>Normal</CURSOR>
+				<HIGHLIGHT_NODE_ID>COWL_L_SKIN</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_L, bool) ! (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 1 (&gt;L:EMB120_COWL_L, bool) 1 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Block_ENGINE_R_OUT" Node="ENGINE_R_OUT">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<CURSOR>Normal</CURSOR>
+				<HIGHLIGHT_NODE_ID>COWL_R_SKIN</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_R, bool) ! (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Block_ENGINE_R_IN" Node="ENGINE_R_IN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<CURSOR>Normal</CURSOR>
+				<HIGHLIGHT_NODE_ID>COWL_IN_R_SKIN</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_IN_R, bool) ! (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_IN_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Block_ENGINE_R_WALLS" Node="ENGINE_R_WALLS">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<CURSOR>Normal</CURSOR>
+				<HIGHLIGHT_NODE_ID>COWL_R_SKIN</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_COWL_R, bool) ! (A:SIM ON GROUND, bool) and (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 1 (&gt;L:EMB120_COWL_R, bool) 1 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="ElecHatch" Node="ELEC_HATCH">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>ELEC_HATCH</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_ELEC_HATCH, bool) (A:SIM ON GROUND, bool) and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>70</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="ElecHatchClick" Node="ELEC_HATCH_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_ELEC_HATCH, bool) if{ 0 (&gt;L:EMB120_ELEC_HATCH, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ELEC_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="HydHatch" Node="HYD_HATCH">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>HYD_HATCH</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_HYD_HATCH, bool) (A:SIM ON GROUND, bool) and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>70</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="HydLever" Node="HYD_LEVER">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>HYD_LEVER</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_GEAR_DOOR_VALVE, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>200</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="HydHatchClick" Node="HYD_HATCH_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_HYD_HATCH, bool) if{ 0 (&gt;L:EMB120_HYD_HATCH, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_HYD_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="HydLeverYELLOWClick" Node="HYD_LEVER_YELLOW">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIPID>
+				<TOOLTIP_TITLE>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>HYD_LEVER_YELLOW</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_HYD_HATCH, bool) if{ (L:EMB120_GEAR_DOOR_VALVE, bool) ! (&gt;L:EMB120_GEAR_DOOR_VALVE, bool) 1 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_HYD_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="HydLeverBLACKClick" Node="HYD_LEVER_BLACK">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIPID>
+				<TOOLTIP_TITLE>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>HYD_LEVER_YELLOW</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_HYD_HATCH, bool) if{ (L:EMB120_GEAR_DOOR_VALVE, bool) ! (&gt;L:EMB120_GEAR_DOOR_VALVE, bool) 1 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_HYD_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="HydLeverPINClick" Node="HYD_LEVER_PIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIPID>
+				<TOOLTIP_TITLE>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>HYD_LEVER_YELLOW</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_HYD_HATCH, bool) if{ (L:EMB120_GEAR_DOOR_VALVE, bool) ! (&gt;L:EMB120_GEAR_DOOR_VALVE, bool) 1 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_HYD_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="HydLeverHit" Node="HYD_LEVER_HIT">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIPID>
+				<TOOLTIP_TITLE>GEAR DOORS GROUND VALVE: OPERATION / MAINTENANCE</TOOLTIP_TITLE>
+				<HIGHLIGHT_NODE_ID>HYD_LEVER_YELLOW</HIGHLIGHT_NODE_ID>
+				<LEFT_SINGLE_CODE>(L:EMB120_HYD_HATCH, bool) if{ (L:EMB120_GEAR_DOOR_VALVE, bool) ! (&gt;L:EMB120_GEAR_DOOR_VALVE, bool) 1 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_HYD_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagDoor" Node="BAG_DOOR">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BAG_DOOR</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:1, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagDoorRail" Node="BAG_DOOR_RAIL">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BAG_DOOR_RAIL</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:1, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagLever" Node="BAG_LEVER">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BAG_LEVER</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:1, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagLEVERREDClick" Node="BAG_LEVER_RED">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:INTERACTIVE POINT GOAL:1, percent) 50 &gt; if{ 0 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagLEVERPINClick" Node="BAG_LEVER_PIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:INTERACTIVE POINT GOAL:1, percent) 50 &gt; if{ 0 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagDOORSKINClick" Node="BAG_DOOR_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:INTERACTIVE POINT GOAL:1, percent) 50 &gt; if{ 0 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagDOORBANDClick" Node="BAG_DOOR_BAND">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:INTERACTIVE POINT GOAL:1, percent) 50 &gt; if{ 0 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagDOORSLOTClick" Node="BAG_DOOR_SLOT">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:INTERACTIVE POINT GOAL:1, percent) 50 &gt; if{ 0 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagDOORSLOTREDClick" Node="BAG_DOOR_SLOT_RED">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:INTERACTIVE POINT GOAL:1, percent) 50 &gt; if{ 0 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagDOORPRINTSClick" Node="BAG_DOOR_PRINTS">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:INTERACTIVE POINT GOAL:1, percent) 50 &gt; if{ 0 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagDOORINNERClick" Node="BAG_DOOR_INNER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:INTERACTIVE POINT GOAL:1, percent) 50 &gt; if{ 0 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BagNetClick" Node="BAG_BAY_STRAP">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:INTERACTIVE POINT GOAL:1, percent) 50 &gt; if{ 0 (&gt;A:INTERACTIVE POINT GOAL:1, percent) 2 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelHatch" Node="FUEL_HATCH">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_HATCH</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FUEL_HATCH, bool) (A:SIM ON GROUND, bool) and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>70</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelHatchSKINClick" Node="FUEL_HATCH_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FUEL_HATCH, bool) if{ 0 (&gt;L:EMB120_FUEL_HATCH, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_FUEL_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelHatchINNERClick" Node="FUEL_HATCH_INNER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FUEL_HATCH, bool) if{ 0 (&gt;L:EMB120_FUEL_HATCH, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_FUEL_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="AdapterHatch" Node="ADAPTER_HATCH">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>ADAPTER_HATCH</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_ADAPTER_HATCH, bool) (A:SIM ON GROUND, bool) and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>70</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="AdapterHatchSKINClick" Node="ADAPTER_HATCH_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_ADAPTER_HATCH, bool) if{ 0 (&gt;L:EMB120_ADAPTER_HATCH, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ADAPTER_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="AdapterHatchINNERClick" Node="ADAPTER_HATCH_INNER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_ADAPTER_HATCH, bool) if{ 0 (&gt;L:EMB120_ADAPTER_HATCH, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ADAPTER_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="AdapterHatchYELLOWClick" Node="ADAPTER_HATCH_YELLOW">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_ADAPTER_HATCH, bool) if{ 0 (&gt;L:EMB120_ADAPTER_HATCH, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_ADAPTER_HATCH, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OxyDoor" Node="OXY_DOOR">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>OXY_DOOR</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_OXY_DOOR, bool) (A:SIM ON GROUND, bool) and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>70</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="OxyDoorSKINClick" Node="OXY_DOOR_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OXY_DOOR, bool) if{ 0 (&gt;L:EMB120_OXY_DOOR, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_OXY_DOOR, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OxyDoorORANGEClick" Node="OXY_DOOR_ORANGE">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OXY_DOOR, bool) if{ 0 (&gt;L:EMB120_OXY_DOOR, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_OXY_DOOR, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OxyDoorCARDClick" Node="OXY_DOOR_CARD">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OXY_DOOR, bool) if{ 0 (&gt;L:EMB120_OXY_DOOR, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_OXY_DOOR, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OxyDoorSTEELClick" Node="OXY_DOOR_STEEL">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_OXY_DOOR, bool) if{ 0 (&gt;L:EMB120_OXY_DOOR, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_OXY_DOOR, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="OxyNeedle" Node="OXY_NEEDLE">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>OXY_NEEDLE</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_OXY_PSI, number) 20 / 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelPanelLamp" Node="FUEL_PANEL_BLUE">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_FUEL_HATCH, bool) (A:SIM ON GROUND, bool) and (L:EMB120_ELEC_V_2, number) 18 &gt; (L:EMB120_ELEC_V_3, number) 18 &gt; or and 6 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelPanelPlate" Node="FUEL_PANEL_PLATE">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_FUEL_HATCH, bool) (A:SIM ON GROUND, bool) and (L:EMB120_ELEC_V_2, number) 18 &gt; (L:EMB120_ELEC_V_3, number) 18 &gt; or and 1 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelPanelPrint" Node="FUEL_PANEL_FACE">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_FUEL_HATCH, bool) (A:SIM ON GROUND, bool) and (L:EMB120_ELEC_V_2, number) 18 &gt; (L:EMB120_ELEC_V_3, number) 18 &gt; or and 1 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="GearDoorValve">
+			<UseTemplate Name="ASOBO_GT_Update">
+				<FREQUENCY>10</FREQUENCY>
+				<UPDATE_CODE>
+					(A:SIM ON GROUND, bool) ! if{ 0 (&gt;L:EMB120_GEAR_DOOR_VALVE, bool) }
+					(L:EMB120_GEAR_DOOR_VALVE, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:GEAR CENTER POSITION, percent) 99 &gt; and (L:EMB120_GEAR_OVRD, number) 0 &gt; (A:GEAR HANDLE POSITION, bool) and or if{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 + 1 min (&gt;L:EMB120_GEAR_DOOR_POS, number) } els{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 - 0 max (&gt;L:EMB120_GEAR_DOOR_POS, number) }
+				</UPDATE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor" Node="FWD_DOOR">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_RAIL_A" Node="FWD_DOOR_RAIL_A">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_RAIL_A</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_RAIL_F" Node="FWD_DOOR_RAIL_F">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_RAIL_F</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_LINK1_A" Node="FWD_DOOR_LINK1_A">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_LINK1_A</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_LINK1_F" Node="FWD_DOOR_LINK1_F">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_LINK1_F</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_LINK2_A" Node="FWD_DOOR_LINK2_A">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_LINK2_A</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_LINK2_F" Node="FWD_DOOR_LINK2_F">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_LINK2_F</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_LINK3_A" Node="FWD_DOOR_LINK3_A">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_LINK3_A</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_LINK3_F" Node="FWD_DOOR_LINK3_F">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_LINK3_F</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_STEP_1" Node="FWD_DOOR_STEP_1">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_STEP_1</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_STEP_2" Node="FWD_DOOR_STEP_2">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_STEP_2</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_STEP_3" Node="FWD_DOOR_STEP_3">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_STEP_3</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoor_STEP_4" Node="FWD_DOOR_STEP_4">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_STEP_4</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT OPEN:0, percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorHandle" Node="FWD_DOOR_HANDLE">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_HANDLE</ANIM_NAME>
+				<ANIM_CODE>(A:INTERACTIVE POINT GOAL:0, percent) 50 &gt; (A:INTERACTIVE POINT OPEN:0, percent) 45 &lt; and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>200</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorLid" Node="FWD_DOOR_LID">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FWD_DOOR_LID</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FWD_DOOR_LID, bool) (A:SIM ON GROUND, bool) and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>150</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorHandleClick" Node="FWD_DOOR_HANDLE_MAROON">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:INTERACTIVE POINT OPEN:0, percent) 5 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:0, percent) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorGrabClick" Node="FWD_DOOR_REDOUT">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:INTERACTIVE POINT OPEN:0, percent) 5 &lt; and if{ 100 (&gt;A:INTERACTIVE POINT GOAL:0, percent) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorLidSKINClick" Node="FWD_DOOR_LID_SKIN">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FWD_DOOR_LID, bool) if{ 0 (&gt;L:EMB120_FWD_DOOR_LID, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_FWD_DOOR_LID, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorLidORANGEClick" Node="FWD_DOOR_LID_ORANGE">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FWD_DOOR_LID, bool) if{ 0 (&gt;L:EMB120_FWD_DOOR_LID, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_FWD_DOOR_LID, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorLidDARKClick" Node="FWD_DOOR_LID_DARK">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FWD_DOOR_LID, bool) if{ 0 (&gt;L:EMB120_FWD_DOOR_LID, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_FWD_DOOR_LID, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorLidMETALClick" Node="FWD_DOOR_LID_METAL">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FWD_DOOR_LID, bool) if{ 0 (&gt;L:EMB120_FWD_DOOR_LID, bool) 2 (&gt;L:EMB120_SND_EXT, number) } els{ (A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and if{ 1 (&gt;L:EMB120_FWD_DOOR_LID, bool) 1 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorClose" Node="FWD_DOOR_PANEL_BUTTON">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FWD_DOOR_LID, bool) (L:EMB120_DOOR_PWR, bool) and if{ 0 (&gt;A:INTERACTIVE POINT GOAL:0, percent) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FwdDoorTransit" Node="FWD_DOOR_PANEL_LAMP">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:INTERACTIVE POINT OPEN:0, percent) 2 &gt; (A:INTERACTIVE POINT OPEN:0, percent) 98 &lt; and (L:EMB120_DOOR_PWR, bool) and 8 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="CabinGlowCEIL" Node="CABIN_CEIL">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="CabinGlowWALL" Node="CABIN_WALL">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="CabinGlowBIN" Node="CABIN_BIN">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="CabinGlowTRIM" Node="CABIN_TRIM">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="WiperARML" Node="WIPER_ARM_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>WIPER_ARM_L</ANIM_NAME>
+				<ANIM_CODE>(E:SIMULATION TIME, second) (L:EMB120_WIPER_T_1, number) - 0 max 0.5 min sp0 (E:SIMULATION TIME, second) (&gt;L:EMB120_WIPER_T_1, number)
+					(L:EMB120_CB_B10, bool) ! (L:EMB120_ELEC_V_2, number) 18 &gt; and if{
+					(L:EMB120_WIPER_PH_1, number) 0 &gt; (L:EMB120_SW_WIP1, number) 0 &gt; or if{
+					(L:EMB120_WIPER_PH_1, number) (L:EMB120_SW_WIP1, number) 3 == if{ 2.083 } els{ 1.333 } l0 * + (&gt;L:EMB120_WIPER_PH_1, number)
+					(L:EMB120_WIPER_PH_1, number) 1 &gt;= if{ (L:EMB120_SW_WIP1, number) 0 &gt; if{ (L:EMB120_WIPER_PH_1, number) 1 % } els{ 0 } (&gt;L:EMB120_WIPER_PH_1, number) }
+					} }
+					1 (L:EMB120_WIPER_PH_1, number) 360 * dgrd cos - 50 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="WiperBLADEL" Node="WIPER_BLADE_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>WIPER_BLADE_L</ANIM_NAME>
+				<ANIM_CODE>1 (L:EMB120_WIPER_PH_1, number) 360 * dgrd cos - 50 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="WiperARMR" Node="WIPER_ARM_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>WIPER_ARM_R</ANIM_NAME>
+				<ANIM_CODE>(E:SIMULATION TIME, second) (L:EMB120_WIPER_T_2, number) - 0 max 0.5 min sp0 (E:SIMULATION TIME, second) (&gt;L:EMB120_WIPER_T_2, number)
+					(L:EMB120_CB_B11, bool) ! (L:EMB120_ELEC_V_3, number) 18 &gt; and if{
+					(L:EMB120_WIPER_PH_2, number) 0 &gt; (L:EMB120_SW_WIP2, number) 0 &gt; or if{
+					(L:EMB120_WIPER_PH_2, number) (L:EMB120_SW_WIP2, number) 3 == if{ 2.083 } els{ 1.333 } l0 * + (&gt;L:EMB120_WIPER_PH_2, number)
+					(L:EMB120_WIPER_PH_2, number) 1 &gt;= if{ (L:EMB120_SW_WIP2, number) 0 &gt; if{ (L:EMB120_WIPER_PH_2, number) 1 % } els{ 0 } (&gt;L:EMB120_WIPER_PH_2, number) }
+					} }
+					1 (L:EMB120_WIPER_PH_2, number) 360 * dgrd cos - 50 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="WiperBLADER" Node="WIPER_BLADE_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>WIPER_BLADE_R</ANIM_NAME>
+				<ANIM_CODE>1 (L:EMB120_WIPER_PH_2, number) 360 * dgrd cos - 50 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_NAV_L" Node="LENS_NAV_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT NAV ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_NAV_R" Node="LENS_NAV_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT NAV ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_NAV2_L" Node="LENS_NAV2_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT NAV ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_NAV2_R" Node="LENS_NAV2_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT NAV ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_NAV_T" Node="LENS_NAV_T">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT NAV ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_LDG_L" Node="LENS_LDG_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT LANDING ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_LDG_R" Node="LENS_LDG_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT LANDING ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="TaxiGearGate">
+			<UseTemplate Name="ASOBO_GT_Update">
+				<FREQUENCY>4</FREQUENCY>
+				<UPDATE_CODE>(A:GEAR CENTER POSITION, percent) 95 &gt; if{ 100 } els{ 0 } sp0 (A:LIGHT POTENTIOMETER:38, percent) l0 - abs 1 &gt; if{ l0 38 (&gt;K:2:LIGHT_POTENTIOMETER_SET) }</UPDATE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_TAXI_L" Node="LENS_TAXI_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT TAXI ON, bool) (A:GEAR CENTER POSITION, percent) 95 &gt; and</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_TAXI_R" Node="LENS_TAXI_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT TAXI ON, bool) (A:GEAR CENTER POSITION, percent) 95 &gt; and</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_INSP_L" Node="LENS_INSP_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT WING ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_INSP_R" Node="LENS_INSP_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT WING ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_LOGO_L" Node="LENS_LOGO_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT LOGO ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_LOGO_R" Node="LENS_LOGO_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT LOGO ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_MASTER" Node="FUEL_MASTER">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_MASTER</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FP_MASTER, number) 50 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>400</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_SOV_L" Node="FUEL_SOV_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_SOV_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FP_SOV_L, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>400</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_DEF_L" Node="FUEL_DEF_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_DEF_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FP_DEF_L, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>400</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_GRD_L" Node="FUEL_GRD_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_GRD_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FP_GRD_L, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>400</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_BUGN_L" Node="FUEL_BUGN_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_BUGN_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FP_BUG_L, number) 30 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>400</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_NEEDLE_L" Node="FUEL_NEEDLE_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_NEEDLE_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_ELEC_V_2, number) 18 &gt; if{ (L:EMB120_FP_TEST_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_FP_TEST_T, number) - 5 &lt; and if{ 100 } els{ (A:FUELSYSTEM TANK QUANTITY:1, gallons) (A:FUEL WEIGHT PER GALLON, pounds) * 30 / 100 min } } els{ 0 }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_SOV_R" Node="FUEL_SOV_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_SOV_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FP_SOV_R, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>400</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_DEF_R" Node="FUEL_DEF_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_DEF_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FP_DEF_R, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>400</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_GRD_R" Node="FUEL_GRD_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_GRD_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FP_GRD_R, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>400</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_BUGN_R" Node="FUEL_BUGN_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_BUGN_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_FP_BUG_R, number) 30 / 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>400</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fuel_NEEDLE_R" Node="FUEL_NEEDLE_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>FUEL_NEEDLE_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_ELEC_V_3, number) 18 &gt; if{ (L:EMB120_FP_TEST_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_FP_TEST_T, number) - 5 &lt; and if{ 100 } els{ (A:FUELSYSTEM TANK QUANTITY:2, gallons) (A:FUEL WEIGHT PER GALLON, pounds) * 30 / 100 min } } els{ 0 }</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>60</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelBase_MASTER" Node="FUEL_BASE_MASTER">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_MASTER, number) 1.5 &gt; if{ 0 (&gt;L:EMB120_FP_MASTER, number) } els{ (L:EMB120_FP_MASTER, number) 1 + (&gt;L:EMB120_FP_MASTER, number) } 3 (&gt;L:EMB120_SND_EXT, number)</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLever_MASTER" Node="FUEL_MASTER_METAL">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_MASTER, number) 1.5 &gt; if{ 0 (&gt;L:EMB120_FP_MASTER, number) } els{ (L:EMB120_FP_MASTER, number) 1 + (&gt;L:EMB120_FP_MASTER, number) } 3 (&gt;L:EMB120_SND_EXT, number)</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelBase_SOV_L" Node="FUEL_BASE_SOV_L">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_SOV_L, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_SOV_L, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_SOV_L, number) 3 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLever_SOV_L" Node="FUEL_SOV_L_METAL">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_SOV_L, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_SOV_L, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_SOV_L, number) 3 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelBase_SOV_R" Node="FUEL_BASE_SOV_R">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_SOV_R, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_SOV_R, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_SOV_R, number) 3 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLever_SOV_R" Node="FUEL_SOV_R_METAL">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_SOV_R, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_SOV_R, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_SOV_R, number) 3 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelBase_DEF_L" Node="FUEL_BASE_DEF_L">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_GRD_L, number) 0 &gt; if{ (L:EMB120_FP_DEF_L, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_DEF_L, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_DEF_L, number) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLever_DEF_L" Node="FUEL_DEF_L_METAL">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_GRD_L, number) 0 &gt; if{ (L:EMB120_FP_DEF_L, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_DEF_L, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_DEF_L, number) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelBase_DEF_R" Node="FUEL_BASE_DEF_R">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_GRD_R, number) 0 &gt; if{ (L:EMB120_FP_DEF_R, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_DEF_R, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_DEF_R, number) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLever_DEF_R" Node="FUEL_DEF_R_METAL">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_GRD_R, number) 0 &gt; if{ (L:EMB120_FP_DEF_R, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_DEF_R, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_DEF_R, number) 3 (&gt;L:EMB120_SND_EXT, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelGuard_L" Node="FUEL_GRD_L_RED">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_GRD_L, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_GRD_L, number) 0 (&gt;L:EMB120_FP_DEF_L, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_GRD_L, number) 3 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelDial_L" Node="FUEL_DIAL_L">
+			<UseTemplate Name="ASOBO_GT_Interaction_WheelLeftDrag_Axis">
+				<AXIS>Y</AXIS>
+				<DOWN_CODE>(L:EMB120_FP_BUG_L, number) 28 &gt; if{ 5 } els{ (L:EMB120_FP_BUG_L, number) 5 + 29 min } (&gt;L:EMB120_FP_BUG_L, number) 3 (&gt;L:EMB120_SND_EXT, number)</DOWN_CODE>
+				<DRAG_CODE></DRAG_CODE>
+				<POSITIVE_AXIS_CODE>(L:EMB120_FP_BUG_L, number) 1 + 29 min (&gt;L:EMB120_FP_BUG_L, number)</POSITIVE_AXIS_CODE>
+				<NEGATIVE_AXIS_CODE>(L:EMB120_FP_BUG_L, number) 1 - 1 max (&gt;L:EMB120_FP_BUG_L, number)</NEGATIVE_AXIS_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelGuard_R" Node="FUEL_GRD_R_RED">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(L:EMB120_FP_GRD_R, number) 0 &gt; if{ 0 (&gt;L:EMB120_FP_GRD_R, number) 0 (&gt;L:EMB120_FP_DEF_R, number) 4 (&gt;L:EMB120_SND_EXT, number) } els{ 1 (&gt;L:EMB120_FP_GRD_R, number) 3 (&gt;L:EMB120_SND_EXT, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelDial_R" Node="FUEL_DIAL_R">
+			<UseTemplate Name="ASOBO_GT_Interaction_WheelLeftDrag_Axis">
+				<AXIS>Y</AXIS>
+				<DOWN_CODE>(L:EMB120_FP_BUG_R, number) 28 &gt; if{ 5 } els{ (L:EMB120_FP_BUG_R, number) 5 + 29 min } (&gt;L:EMB120_FP_BUG_R, number) 3 (&gt;L:EMB120_SND_EXT, number)</DOWN_CODE>
+				<DRAG_CODE></DRAG_CODE>
+				<POSITIVE_AXIS_CODE>(L:EMB120_FP_BUG_R, number) 1 + 29 min (&gt;L:EMB120_FP_BUG_R, number)</POSITIVE_AXIS_CODE>
+				<NEGATIVE_AXIS_CODE>(L:EMB120_FP_BUG_R, number) 1 - 1 max (&gt;L:EMB120_FP_BUG_R, number)</NEGATIVE_AXIS_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelTest" Node="FUEL_TEST">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<LEFT_SINGLE_CODE>(E:SIMULATION TIME, second) (&gt;L:EMB120_FP_TEST_T, number) 3 (&gt;L:EMB120_SND_EXT, number)</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLight_REF_L" Node="FUEL_LAMP_REF_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_ELEC_V_2, number) 18 &gt; (L:EMB120_ELEC_V_2, number) 18 &gt; (L:EMB120_FP_MASTER, number) 0.5 &gt; (L:EMB120_FP_MASTER, number) 1.5 &lt; and (L:EMB120_FP_SOV_L, number) 0 &gt; and (L:EMB120_FP_MASTER, number) 1.5 &gt; (A:FUELSYSTEM TANK QUANTITY:1, gallons) (A:FUEL WEIGHT PER GALLON, pounds) * (L:EMB120_FP_BUG_L, number) 100 * &lt; and or and ! and 4 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLight_DEF_L" Node="FUEL_LAMP_DEF_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_ELEC_V_2, number) 18 &gt; (L:EMB120_FP_DEF_L, number) 0 &gt; ! and 4 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLight_VENT_L" Node="FUEL_LAMP_VENT_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_ELEC_V_2, number) 18 &gt; (L:EMB120_FP_MASTER, number) 0.5 &lt; and 4 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLight_REF_R" Node="FUEL_LAMP_REF_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_ELEC_V_3, number) 18 &gt; (L:EMB120_ELEC_V_3, number) 18 &gt; (L:EMB120_FP_MASTER, number) 0.5 &gt; (L:EMB120_FP_MASTER, number) 1.5 &lt; and (L:EMB120_FP_SOV_R, number) 0 &gt; and (L:EMB120_FP_MASTER, number) 1.5 &gt; (A:FUELSYSTEM TANK QUANTITY:2, gallons) (A:FUEL WEIGHT PER GALLON, pounds) * (L:EMB120_FP_BUG_R, number) 100 * &lt; and or and ! and 4 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLight_DEF_R" Node="FUEL_LAMP_DEF_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_ELEC_V_3, number) 18 &gt; (L:EMB120_FP_DEF_R, number) 0 &gt; ! and 4 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelLight_VENT_R" Node="FUEL_LAMP_VENT_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_ELEC_V_3, number) 18 &gt; (L:EMB120_FP_MASTER, number) 0.5 &lt; and 4 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="FuelingLogic">
+			<UseTemplate Name="ASOBO_GT_Update">
+				<FREQUENCY>4</FREQUENCY>
+				<UPDATE_CODE>
+(L:EMB120_FP_BUG_L, number) 1 &lt; if{ 22 (&gt;L:EMB120_FP_BUG_L, number) }
+(L:EMB120_FP_BUG_R, number) 1 &lt; if{ 22 (&gt;L:EMB120_FP_BUG_R, number) }
+(L:EMB120_FUEL_HATCH, bool) (A:SIM ON GROUND, bool) and (A:GROUND VELOCITY, knots) 1 &lt; and if{
+(L:EMB120_ELEC_V_2, number) 18 &gt; (L:EMB120_FP_MASTER, number) 0.5 &gt; (L:EMB120_FP_MASTER, number) 1.5 &lt; and (L:EMB120_FP_SOV_L, number) 0 &gt; and (L:EMB120_FP_MASTER, number) 1.5 &gt; (A:FUELSYSTEM TANK QUANTITY:1, gallons) (A:FUEL WEIGHT PER GALLON, pounds) * (L:EMB120_FP_BUG_L, number) 100 * &lt; and or and if{ (A:FUELSYSTEM TANK QUANTITY:1, gallons) 437.5 &lt; if{ (A:FUELSYSTEM TANK QUANTITY:1, gallons) 0.2083 + 437.5 min (&gt;A:FUELSYSTEM TANK QUANTITY:1, gallons) } }
+(L:EMB120_ELEC_V_2, number) 18 &gt; (L:EMB120_FP_DEF_L, number) 0 &gt; and (A:FUELSYSTEM PUMP SWITCH:1, bool) (A:FUELSYSTEM PUMP SWITCH:2, bool) or and if{ (A:FUELSYSTEM TANK QUANTITY:1, gallons) 0.1042 - 0 max (&gt;A:FUELSYSTEM TANK QUANTITY:1, gallons) }
+(L:EMB120_ELEC_V_3, number) 18 &gt; (L:EMB120_FP_MASTER, number) 0.5 &gt; (L:EMB120_FP_MASTER, number) 1.5 &lt; and (L:EMB120_FP_SOV_R, number) 0 &gt; and (L:EMB120_FP_MASTER, number) 1.5 &gt; (A:FUELSYSTEM TANK QUANTITY:2, gallons) (A:FUEL WEIGHT PER GALLON, pounds) * (L:EMB120_FP_BUG_R, number) 100 * &lt; and or and if{ (A:FUELSYSTEM TANK QUANTITY:2, gallons) 437.5 &lt; if{ (A:FUELSYSTEM TANK QUANTITY:2, gallons) 0.2083 + 437.5 min (&gt;A:FUELSYSTEM TANK QUANTITY:2, gallons) } }
+(L:EMB120_ELEC_V_3, number) 18 &gt; (L:EMB120_FP_DEF_R, number) 0 &gt; and (A:FUELSYSTEM PUMP SWITCH:3, bool) (A:FUELSYSTEM PUMP SWITCH:4, bool) or and if{ (A:FUELSYSTEM TANK QUANTITY:2, gallons) 0.1042 - 0 max (&gt;A:FUELSYSTEM TANK QUANTITY:2, gallons) }
+} els{ 0 (&gt;L:EMB120_FP_MASTER, number) 0 (&gt;L:EMB120_FP_SOV_L, number) 0 (&gt;L:EMB120_FP_DEF_L, number) 0 (&gt;L:EMB120_FP_GRD_L, number) 0 (&gt;L:EMB120_FP_SOV_R, number) 0 (&gt;L:EMB120_FP_DEF_R, number) 0 (&gt;L:EMB120_FP_GRD_R, number) }
+				</UPDATE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="CockpitProxy" Node="CKPROXY">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:CAMERA STATE, enum) 2 !=</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="LANDING_FX">
+			<UseTemplate Name="ASOBO_LANDING_MD_FX">
+			</UseTemplate>
+		</Component>
+		<Component ID="CONTRAIL_L">
+			<UseTemplate Name="ASOBO_CONTRAIL_QUAD_FX">
+				<FX_NODE>EXHAUST_L</FX_NODE>
+				<FX_ENGINE_ID>1</FX_ENGINE_ID>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_CONTRAIL_RIBBON_FX">
+				<FX_NODE>EXHAUST_L</FX_NODE>
+				<FX_ENGINE_ID>1</FX_ENGINE_ID>
+			</UseTemplate>
+		</Component>
+		<Component ID="CONTRAIL_R">
+			<UseTemplate Name="ASOBO_CONTRAIL_QUAD_FX">
+				<FX_NODE>EXHAUST_R</FX_NODE>
+				<FX_ENGINE_ID>2</FX_ENGINE_ID>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_CONTRAIL_RIBBON_FX">
+				<FX_NODE>EXHAUST_R</FX_NODE>
+				<FX_ENGINE_ID>2</FX_ENGINE_ID>
+			</UseTemplate>
+		</Component>
+		<Component ID="SDK_WEAR" Node="SDK_STATE">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>SDK_WEAR</ANIM_NAME>
+				<ANIM_CODE>(A:REGULAR DIRT PCT, Percent)</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+			</UseTemplate>
+		</Component>
+		<Component ID="ICE_EDGES" Node="ICE_EDGES">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:STRUCTURAL ICE PCT, Percent) 8 &gt;</VISIBILITY_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BEACON_ROT_T" Node="BEACON_ROT_T">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BEACON_ROT_T</ANIM_NAME>
+				<ANIM_CODE>(E:SIMULATION TIME, second) 1.66 / .32 + sp0 l0 l0 flr - 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>0</ANIM_LAG>
+				<ANIM_WRAP>1</ANIM_WRAP>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_BEACON_T" Node="LENS_BEACON_T">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT BEACON ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BEACON_ROT_B" Node="BEACON_ROT_B">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>BEACON_ROT_B</ANIM_NAME>
+				<ANIM_CODE>(E:SIMULATION TIME, second) 1.66 / sp0 l0 l0 flr - 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>0</ANIM_LAG>
+				<ANIM_WRAP>1</ANIM_WRAP>
+			</UseTemplate>
+		</Component>
+		<Component ID="Lens_BEACON_B" Node="LENS_BEACON_B">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT BEACON ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BEACON_FLASH_T" Node="BEACON_FLASH_T">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:LIGHT BEACON ON, bool)</VISIBILITY_CODE>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT BEACON ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BEACON_FLASH_B" Node="BEACON_FLASH_B">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:LIGHT BEACON ON, bool)</VISIBILITY_CODE>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT BEACON ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BEACON_HALO_T" Node="BEACON_HALO_T">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:LIGHT BEACON ON, bool)</VISIBILITY_CODE>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT BEACON ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="BEACON_HALO_B" Node="BEACON_HALO_B">
+			<UseTemplate Name="ASOBO_GT_Visibility_Code">
+				<VISIBILITY_CODE>(A:LIGHT BEACON ON, bool)</VISIBILITY_CODE>
+			</UseTemplate>
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(A:LIGHT BEACON ON, bool)</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+	</Behaviors>
+</ModelInfo>
