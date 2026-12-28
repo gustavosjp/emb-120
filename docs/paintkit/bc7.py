@@ -60,7 +60,7 @@ def ktx2(path, im, see_through=None):
     with open(path, 'wb') as f:
         f.write(b'\xabKTX 20\xbb\r\n\x1a\n' + struct.pack('<9I', 145, 1, W, H, 0, 0, 1, len(L), 0) + struct.pack('<4I2Q', d, len(DFD), k, len(K), 0, 0)); [f.write(struct.pack('<3Q', o, len(x), len(x))) for o, x in zip(off, L)]; f.write(DFD + K); f.write(b'\0' * (start - f.tell()))
         for x in reversed(L): f.write(x)
-    with open(path + '.json', 'w', newline='\n') as f: json.dump({'Version': 2, 'SourceFileDate': int((time.time() + 11644473600) * 1e7), 'Flags': ['FL_BITMAP_COMPRESSION', 'FL_BITMAP_MIPMAP', 'FL_BITMAP_QUALITY_HIGH'], 'HasTransp': see_through}, f, separators=(',', ':'))
+    with open(path + '.json', 'w', newline='\n') as f: json.dump({'Version': 2, 'SourceFileDate': int((time.time() + 11644473600) * 1e7), 'Flags': ['FL_BITMAP_COMPRESSION', 'FL_BITMAP_MIPMAP', 'FL_BITMAP_QUALITY_HIGH'], **({'HasTransp': True} if see_through else {})}, f, separators=(',', ':'))
 def dds(path_ktx2):   # for checking: the first level as a DDS that Pillow opens
     b = open(path_ktx2, 'rb').read(); W, H = struct.unpack('<2I', b[20:28]); o, n = struct.unpack('<2Q', b[80:96])
     h = struct.pack('<4s7I44x', b'DDS ', 124, 0x81007, H, W, n, 0, 1) + struct.pack('<2I4s5I', 32, 4, b'DX10', 0, 0, 0, 0, 0) + struct.pack('<5I', 0x1000, 0, 0, 0, 0) + struct.pack('<5I', 98, 3, 0, 1, 0); return h + b[o:o + n]
