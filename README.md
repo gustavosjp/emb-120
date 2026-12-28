@@ -132,6 +132,8 @@ You may use, copy and change this project **free of charge**, under the [CC BY-N
 
 The project is free, with its source code available. The license covers only what belongs to this project: Microsoft's [MSFS Avionics SDK](https://github.com/microsoft/msfs-avionics-mirror), included in the package, keeps its own license. The notices are in [NOTICE.md](NOTICE.md).
 
+**Special thanks** to the channel `@flymanbr`, which is collaborating with the project.
+
 The fuselage base and the engine sides start from models generated with Tripo; the fabric, carpet and dirt start from AI-generated images.
 
 Embraer, Collins, Pratt & Whitney and Passaredo are trademarks of their respective owners. This is a fan project, not affiliated with those companies. Not for real-world flight.

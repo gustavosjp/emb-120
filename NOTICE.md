@@ -9,6 +9,12 @@ Licenciado sob a Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.
 
 The license covers only what belongs to this project. / A licença cobre só o que é deste projeto.
 
+## Thanks / Agradecimentos
+
+Special thanks to the channel `@flymanbr`, which is collaborating with the project.
+
+Agradecimentos ao canal `@flymanbr`, que está colaborando com o projeto.
+
 ## MSFS Avionics SDK
 
 The package and `PackageSources` contain code from Microsoft's MSFS Avionics SDK (https://github.com/microsoft/msfs-avionics-mirror), which keeps its own license: / O pacote e a pasta `PackageSources` contêm código do MSFS Avionics SDK da Microsoft, que mantém a licença dele:
