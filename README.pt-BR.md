@@ -10,6 +10,7 @@ Versão atual: **0.9.8** (protótipo). Ela passou nas verificações feitas fora
 
 - Bancos dos pilotos refeitos como os reais: almofada de tecido com recorte na frente para o manche, laterais de vinil escuro e costuras. Painéis com aparência de metal pintado, e brilho próprio para plásticos, metais e cobertura do painel.
 - Pedestal das manetes refeito como o real: manetes, GUST LOCK, manopla do flap com o setor e os batentes, e os botões do painel POWER PLANT. As manetes de condição descem até a trava vermelha, em FEATHER. Para cortar o combustível, aperte a manete ali e puxe em até quatro segundos.
+- Pouso mais macio: amortecedores mais longos, e pernas do trem que afundam e se estendem junto com eles.
 - Texturas limpas na cabine de passageiros e na cabine dos pilotos, sem manchas nem listras, e desgaste leve e nítido na fuselagem de todas as pinturas e do paintkit.
 - Porta da cabine e janelas laterais inteiras: a parte vista por fora se mexe junto com a de dentro.
 - Caixa LOW SPEED ALARM à frente da coluna do para-brisa, com a face toda à vista, e vidros sem reflexo do lado dos pilotos.
