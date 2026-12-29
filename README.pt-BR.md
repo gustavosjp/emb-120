@@ -4,10 +4,14 @@
 
 Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e 12 pinturas: Passaredo (`PT-SLE`) e mais 11.
 
-Versão atual: **0.9.4** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
+Versão atual: **0.9.5** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
 
 ### Novidades desde a 0.9.0
 
+- Texturas limpas na cabine de passageiros e na cabine dos pilotos, sem manchas nem listras, e desgaste leve e nítido na fuselagem de todas as pinturas e do paintkit.
+- Porta da cabine e janelas laterais inteiras: a parte vista por fora se mexe junto com a de dentro.
+- Caixa LOW SPEED ALARM à frente da coluna do para-brisa, com a face toda à vista, e vidros sem reflexo do lado dos pilotos.
+- Piloto automático que segura a altitude e o nivelamento, e trem de emergência em que cada perna desce quando se puxa a dela.
 - Mais 11 pinturas, cada uma como opção separada na escolha de aeronaves, com a matrícula dela no painel.
 - Um [paintkit](docs/paintkit/README.pt-BR.md) para fazer a sua: modelo em camadas, exemplo branco e um conversor que não precisa do SDK.
 - Tablet em inglês, português, francês, alemão, italiano e espanhol, com os sistemas em abas, METAR e pesos do SimBrief em botões, e cliques que não chegam mais aos comandos atrás dele.

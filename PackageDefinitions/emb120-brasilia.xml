@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<AssetPackage Version="0.9.4">
+<AssetPackage Version="0.9.5">
     <PackageOrderHint>CUSTOM_SIMOBJECTS</PackageOrderHint>
     <ItemSettings>
         <ContentType>AIRCRAFT</ContentType>
