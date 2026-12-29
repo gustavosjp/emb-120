@@ -55,6 +55,7 @@ def run(a,b):
         pb,n=m.get('pbrMetallicRoughness',{}),m['name']
         if n.startswith('EMB120_Wshield'):pb['baseColorFactor']=[.55,.60,.58,.03 if n.endswith('OUT') else .012];c['clear glass']+=1;e=m['extensions'];e.pop('ASOBO_material_detail_map',None);e['ASOBO_material_windshield_v3'].update(detail1Opacity=0.0,detail2Opacity=0.0,detail1Rough=0.0,detail2Rough=0.0)   # smudge and frost sheet made a brown haze seen from the seat
         elif n.startswith('EMB120_WinPane') and 'baseColorFactor' in pb:pb['baseColorFactor']=[.10,.12,.12,.05] if n.endswith('In') else [.03,.04,.045,.28];c['clear glass']+=1
+    from glass46 import nomirror;c['panes without a mirror']+=nomirror(d)
     sk=[p for n in d['nodes'] if n['name'] in('TRIPO_FUSELAGE','WINDOW_FRAMES') and 'mesh' in n for p in d['meshes'][n['mesh']]['primitives'] if d['materials'][p['material']]['name'].startswith('EMB120_Livery')]
     if sk:   # 0.8.33: no stepped shading where the cockpit window skin joins the hull
         from smooth import smooth
