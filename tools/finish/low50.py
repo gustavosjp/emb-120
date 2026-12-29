@@ -1,6 +1,6 @@
 """Cockpit, 0.9.9: the foot wells and the glareshield after the real ones. The control stand goes on to the front bulkhead, the wells get their walls, the sloping tunnel between the pedals, ribs, rivets, ducts and cables,
-and the panel gets the strip under the instruments. The strip of the glareshield folds a little aft at the autopilot panels, its middle plates stand higher and proud, a padded roll rests on the coaming on each side
-and the gap over the instruments is deep and dark. The gust lock moves a little and springs back when it cannot be set. python low50.py <in> <out> <texture folder>; the chain keeps what it starts from in src/pre50"""
+and the panel gets the strip under the instruments. The strip of the glareshield folds aft at the autopilot panels, its middle plates stand higher and proud, the coaming stands out over it with a thin edge, a long thin plate lies on the coaming on each side
+and its underside slopes down to the top of the instruments, seen from the seat over the warning lights. The coaming is hard plastic. The gust lock moves a little and springs back when it cannot be set. python low50.py <in> <out> <texture folder>; the chain keeps what it starts from in src/pre50"""
 import re, sys, numpy as np
 from gl import Gltf
 F, O, TX = sys.argv[1:4] if len(sys.argv) > 3 else ['pkg/EMB120ER_INTERIOR'] * 2 + ['texture']
@@ -10,14 +10,22 @@ FINE = {'plast': (MT.index('EMB120_CkPlasticFine'), .10), 'steel': (MT.index('EM
 GREY, SHADE, PRIMER, BLACK = (86, 97, 106), (66, 75, 83), (44, 56, 47), (13, 13, 14)
 
 # ================================================================ glareshield
-TAN = np.tan(np.radians(7)); XB, XE = .430, .585   # the fold, and where the ends that go down begin
+TAN = np.tan(np.radians(13)); XB, XE = .430, .585   # the fold, and where the ends that go down begin
 def lift(x): s = np.where(x > 0, x, -x * .285 / .280); return .0045 * st(-s, -.297, -.288) + .0080 * st(-s, -.240, -.207)   # the plates in the middle are taller
 def proud(x): s = np.where(x > 0, x, -x * .285 / .280); return .0010 * (s < .2925) + .0018 * (s < .2445)
+RISE, HOOD = .015, .055   # the strip stands this much higher, under a thinner coaming; how far the coaming goes on aft over the strip
+low_ = lambda a: np.interp(a, [.585, .70, .78, .82], [.520, .468, .435, .419]); nose_ = lambda a: np.interp(a, [.585, .70, .78, .82], [5.398, 5.362, 5.340, 5.343])   # underside and nose of the coaming
 def D(P, hood=False):   # how far a point of the glareshield moves
     P = np.atleast_2d(P); a = np.abs(P[:, 0]); o = np.zeros_like(P); w = 1 - st(P[:, 2], 5.50, 5.80) if hood else 1.
     o[:, 2] -= TAN * np.clip(a - XB, 0, XE - XB) * w
+    o[:, 1] += RISE * ((1 - np.clip((P[:, 1] - low_(a)) / .034, 0, 1)) * (P[:, 2] < nose_(a) + .036) if hood else 1)
     if hood: o[:, 1] += lift(P[:, 0]) * st(P[:, 1], .512, .521) * (1 - st(P[:, 2], 5.46, 5.80))
     return o
+
+
+def eaves(P):   # the thick roll on the strip becomes a thin edge that stands out over it, dark underneath
+    a = np.abs(P[:, 0]); lo, nz = low_(a), nose_(a); on = (P[:, 1] > lo - .006) & (P[:, 2] < nz + .036); k = (1 - st(P[:, 2] - nz, .002, .035)) * on; u = np.clip((P[:, 1] - lo) / .034, 0, 1); o = np.zeros_like(P)
+    o[:, 2] = -HOOD * k * (1 - .5 * st(a, .78, .84)); o[:, 1] = .034 * (1 - u) * .10 * k; return o, on
 
 
 def bent(P, no, hood):   # normals of the moved surface
@@ -62,7 +70,9 @@ for nm in ('CK_GLARESHIELD', 'CK_GLARESHIELD_EMIS'):
             fr = Q[~(Q[:, None] == bk[None]).all(2).any(1)]; TRAY = [q[np.argsort(q[:, 0])] for q in (fr, bk)]; print('tray', [q.shape for q in TRAY], [q[0].round(3) for q in TRAY])
         at, I = split(at, I, CUT); P = at['POSITION'][:, :3]; no = at['NORMAL'][:, :3]; hood = True; plate = P[:, 2] < 5.452
         c = P[I].mean(1); wall = (np.abs(P[I][:, :, 2] - c[:, 2:]).max(1) < 1) & (c[:, 1] < .5225) & (m != 'EMB120_CkGlare'); out = proud(c[:, 0]) * wall   # plates that stand proud: their points are their own
-        at = {k: v[I].reshape(-1, v.shape[1]) for k, v in at.items()}; I = np.arange(len(I) * 3).reshape(-1, 3); P = at['POSITION'][:, :3]; no = bent(P, at['NORMAL'][:, :3], hood); P = P + D(P, hood); P[:, 2] -= np.repeat(out, 3)
+        at = {k: v[I].reshape(-1, v.shape[1]) for k, v in at.items()}; I = np.arange(len(I) * 3).reshape(-1, 3); P = at['POSITION'][:, :3]; no = bent(P, at['NORMAL'][:, :3], hood); Q, on = eaves(P) if m == 'EMB120_CkGlare' else (0 * P, np.zeros(len(P), bool)); P = P + D(P, hood) + Q; P[:, 2] -= np.repeat(out, 3)
+        if on.any(): T = P.reshape(-1, 3, 3); fn = np.repeat(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), 3, 0); w = np.unique(P.round(5), axis=0, return_inverse=True)[1].ravel(); sm = np.zeros((w.max() + 1, 3)); np.add.at(sm, w, fn); q = unit(sm)[w]; no = np.where((on & (np.linalg.norm(sm, axis=1)[w] > 1e-12))[:, None], q, no); print('coaming edge', on.sum())
+        if m == 'EMB120_CkGlare': p['material'] = FINE['plast'][0]; at['TEXCOORD_0'] = at['TEXCOORD_0'] * FINE['glare'][1] / FINE['plast'][1]; at['COLOR_0'] = np.tile(lin((27, 28, 30)), (len(P), 1))   # hard plastic, not leather
         key = np.concatenate([P, no] + [v for k, v in at.items() if k not in ('POSITION', 'NORMAL')], 1).round(6); _, i0, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); at['POSITION'], at['NORMAL'] = P, no
         p['attributes'] = {k: g.add(f32(v[i0]), {2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[v.shape[1]]) for k, v in at.items()}; p['indices'] = g.add(inv.ravel()[I].astype(np.uint32).reshape(-1, 1), 'SCALAR', 34963)
 # what is mounted on it: every node goes with the place it stands on
@@ -93,6 +103,10 @@ for i in todo:
                 p['attributes'] = dict(p['attributes'], POSITION=g.add(f32(P + e), 'VEC3'))
                 if 'NORMAL' in p['attributes']: p['attributes']['NORMAL'] = g.add(f32(bent(P + o, g.acc(p['attributes']['NORMAL'])[:, :3].astype(float), False)), 'VEC3')
 for i in todo: N[i].pop('_own')
+k_ = 0   # the altitude preselector's window is part of the sheet with the small screens
+for p in d['meshes'][N[ix['SCREEN_AUX']]['mesh']]['primitives']:
+    o = world(ix['SCREEN_AUX']); P = g.acc(p['attributes']['POSITION'])[:, :3].astype(float); W = P + o; k = (W[:, 2] < 5.45) & (W[:, 1] > .45) & (W[:, 1] < .53); k_ += k.sum(); P[k] += go(W[k]) if k.any() else 0; p['attributes'] = dict(p['attributes'], POSITION=g.add(f32(P), 'VEC3'))
+assert k_ == 6, k_
 print('on the glareshield', len(roots), 'nodes, moved', moved)
 
 # ================================================================ solids
@@ -172,20 +186,25 @@ for a, b in ((.184, .772), (-.772, -.184)):
     T = V[I]; no = np.repeat(unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])), 3, 0); P = T.reshape(-1, 3); r_ = np.arange(len(P)); ax = np.abs(no).argmax(1); OUT.setdefault(('CK_FOOTWELL', 'paint'), []).append((P, no, np.c_[P[r_, np.where(ax == 0, 2, 0)], -P[r_, np.where(ax == 1, 2, 1)]] / .25, np.tile(lin(GREY), (len(P), 1)), np.arange(len(P)).reshape(-1, 3)))
     rivets([(x, .054, zf(.054)) for x in np.linspace(a + .02, b - .02, 9)], (0, .208, -.978), (120, 128, 134), .0030)
 
-# ================================================================ gap over the instruments, and the padded rolls on the coaming
-f0, b0 = TRAY; n = min(len(f0), len(b0)); assert len(f0) == len(b0), (len(f0), len(b0)); f1 = f0 + D(f0, True); up = np.tile([0, 1., 0], (n, 1)); a = np.abs(f0[:, 0]); h = np.interp(a, [0, .585, .80], [.052, .050, .034])
-R = [f1, f1 + np.c_[0 * h, h * .55, 0 * h + .012], f1 * .82 + b0 * .18 + np.c_[0 * h, h, 0 * h], b0 * .9 + f1 * .1 + np.c_[0 * h, h, 0 * h], b0 + np.c_[0 * h, h * .4, 0 * h + .001], b0]; V = np.concatenate(R); I = A([t for j in range(len(R) - 1) for i in range(n - 1) for t in ((j * n + i, j * n + i + 1, (j + 1) * n + i + 1), (j * n + i, (j + 1) * n + i + 1, (j + 1) * n + i))]); T = V[I]; no = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); I = I[:, ::-1] if no[:, 1].sum() > 0 else I
-OUT.setdefault(('CK_FOOTWELL', 'plast'), []).append(smoothed(V, I, 'plast', (9, 9, 10)))
-gp = d['meshes'][N[ix['CK_GLARESHIELD']]['mesh']]['primitives']; gp = next(p for p in gp if MT[p['material']] == 'EMB120_CkGlare'); GP = g.acc(gp['attributes']['POSITION'])[:, :3].astype(float); GI = g.acc(gp['indices']).reshape(-1, 3).astype(int); GT = GP[GI]
+# ================================================================ underside of the strip, and the plates on the coaming
+f0, b0 = TRAY; n = min(len(f0), len(b0)); assert len(f0) == len(b0), (len(f0), len(b0)); f1 = f0 + D(f0, True); up = np.tile([0, 1., 0], (n, 1)); zz = 0 * f0[:, 0]
+def sheet(R, rgb):
+    V = np.concatenate(R); I = A([t for j in range(len(R) - 1) for i in range(n - 1) for t in ((j * n + i, j * n + i + 1, (j + 1) * n + i + 1), (j * n + i, (j + 1) * n + i + 1, (j + 1) * n + i))]); T = V[I]; no = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); I = I[:, ::-1] if no[:, 1].sum() > 0 else I
+    OUT.setdefault(('CK_FOOTWELL', 'plast'), []).append(smoothed(V, I, 'plast', rgb))
+off = lambda y, z: f1 + np.c_[zz, zz + y, zz + z]
+yb = np.minimum(.4085, b0[:, 1] - .002); yc = np.maximum(f1[:, 1] - .034, yb + .010); zc = f1[:, 2] + .062; sheet([off(0, 0), off(.0050, .003), off(.0050, .011)], (12, 12, 13))   # reveal behind the lip
+flat_ = lambda y0, z0, y1, z1, k: [np.c_[f1[:, 0], y0 + (y1 - y0) * t, z0 + (z1 - z0) * t] for t in np.linspace(0, 1, k)]
+sheet(flat_(f1[:, 1] + .001, f1[:, 2] + .011, yc, zc, 4), (38, 41, 46)); sheet(flat_(yc, zc, yb, 5.526 + (yb - .246) * .2125 + .012, 4), (32, 35, 39))   # slopes enough to be seen from the seat, over the warning lights
+gp = d['meshes'][N[ix['CK_GLARESHIELD']]['mesh']]['primitives']; gp = max((p for p in gp if len(g.acc(p['indices']))), key=lambda p: g.acc(p['attributes']['POSITION'])[:, 2].max()); GP = g.acc(gp['attributes']['POSITION'])[:, :3].astype(float); GI = g.acc(gp['indices']).reshape(-1, 3).astype(int); GT = GP[GI]
 def top(x, z):   # height of the coaming under a point
     p = A([x, z]); a_, b_, c_ = (GT[:, k][:, [0, 2]] for k in range(3)); v0, v1, v2 = b_ - a_, c_ - a_, p - a_; de = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]; ok = np.abs(de) > 1e-12; u = np.where(ok, (v2[:, 0] * v1[:, 1] - v1[:, 0] * v2[:, 1]) / np.where(ok, de, 1), -1); w = np.where(ok, (v0[:, 0] * v2[:, 1] - v2[:, 0] * v0[:, 1]) / np.where(ok, de, 1), -1); k = ok & (u > -1e-6) & (w > -1e-6) & (u + w < 1 + 1e-6); y = GT[k, 0, 1] + u[k] * (GT[k, 1, 1] - GT[k, 0, 1]) + w[k] * (GT[k, 2, 1] - GT[k, 0, 1]); return y.max() if len(y) else np.nan
 lipz = lambda x: GP[np.abs(GP[:, 0] - x) < .03][:, 2].min()
 for s in (1, -1):
     X = np.r_[.232, .236, .244, np.linspace(.26, .485, 12), .501, .509, .513]; rows = []
     for x in X:
-        e = min(1, min(x - .232, .513 - x) / .012); e = np.sin(e * np.pi / 2) if e < 1 else 1; z0 = 5.3965 + D(A([[s * x, .55, 5.40]]))[0, 2]; Z = z0 + A([.0105, .0080, .0070, .0085, .0130, .0220, .050, .080, .092, .097]); H = A([-.004, .0010, .0050, .0085, .0110, .0120, .0120, .0110, .0070, -.004]); base = A([top(s * x, z) for z in Z]); base = np.where(np.isnan(base), np.nanmax(base[:6]) - .003, base); base[:4] = base[4]; rows.append([(s * x, b_ + (h_ if h_ < 0 else h_ * e), z) for b_, h_, z in zip(base, H, Z)])
+        e = min(1, min(x - .232, .513 - x) / .012); e = np.sin(e * np.pi / 2) if e < 1 else 1; z0 = 5.3965 - HOOD + D(A([[s * x, .55, 5.40]]))[0, 2]; Z = z0 + A([.0105, .0080, .0070, .0085, .0130, .0220, .050, .080, .092, .097]); H = A([-.004, .0010, .0040, .0062, .0076, .0080, .0080, .0074, .0050, -.004]); base = A([top(s * x, z) for z in Z]); base = np.where(np.isnan(base), np.nanmax(base[:6]) - .003, base); base[:4] = base[4]; rows.append([(s * x, b_ + (h_ if h_ < 0 else h_ * e), z) for b_, h_, z in zip(base, H, Z)])
     V = A(rows).reshape(-1, 3); m = len(rows[0]); I = A([t for j in range(len(X) - 1) for i in range(m - 1) for t in ((j * m + i, j * m + i + 1, (j + 1) * m + i + 1), (j * m + i, (j + 1) * m + i + 1, (j + 1) * m + i))]); T = V[I]; no = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); I = I[:, ::-1] if no[:, 1].sum() < 0 else I
-    q = smoothed(V, I, 'glare', (52, 62, 76)); ends = (np.abs(V[:, 0]) < .245) | (np.abs(V[:, 0]) > .500); q[3][ends] = lin((16, 16, 17)); OUT.setdefault(('CK_FOOTWELL', 'glare'), []).append(q)
+    q = smoothed(V, I, 'plast', (31, 32, 35)); ends = (np.abs(V[:, 0]) < .245) | (np.abs(V[:, 0]) > .500); q[3][ends] = lin((16, 16, 17)); OUT.setdefault(('CK_FOOTWELL', 'plast'), []).append(q)
 
 # rubber floor with round studs, a small sheet of its own that repeats
 T_ = 512; PIT = 64; yy, xx = np.mgrid[0:T_, 0:T_]; cx, cy = ((xx + PIT // 2 * ((yy // PIT) % 2)) % PIT) - PIT / 2 + .5, yy % PIT - PIT / 2 + .5; h = st(np.hypot(cx, cy), 22, 17); rng = np.random.default_rng(50); f = np.hypot(np.fft.fftfreq(T_)[:, None], np.fft.fftfreq(T_)[None]) * T_
@@ -197,6 +216,9 @@ k = len(d['textures']) - 3; d['materials'].append({'name': 'EMB120_CkMat', 'pbrM
 for s in (1, -1):
     slab([(s * .1845, 5.02), (s * .1845, 5.665), (s * .748, 5.665), (s * .748, 5.02)], FL - .001, FL + .0032, 'y', 'mat', (255, 255, 255), b=.0008)
     slab([(s * .122, 5.47), (s * .122, 5.665), (s * .186, 5.665), (s * .186, 5.47)], FL - .001, FL + .0032, 'y', 'mat', (255, 255, 255))
+    for x in (.213 - .0705, .213 + .0705, .585 - .0705, .585 + .0705):   # guides in the floor that the pedals slide on
+        slab([(s * (x - .011), 5.478), (s * (x - .011), 5.655), (s * (x + .011), 5.655), (s * (x + .011), 5.478)], FL, FL + .0040, 'y', rgb=(120, 122, 122), b=.0008); slab([(s * (x - .0042), 5.484), (s * (x - .0042), 5.649), (s * (x + .0042), 5.649), (s * (x + .0042), 5.484)], FL, FL + .0043, 'y', rgb=(10, 10, 11))
+        rivets([(s * (x + e), FL + .0040, z) for e in (-.0076, .0076) for z in (5.49, 5.565, 5.643)], (0, 1, 0), (150, 150, 146), .0022)
 # leather boot round the foot of each control column, on the column
 for S_ in 'LR':
     n = N[ix[f'YOKE_COLUMN_{S_}_MESH']]; P = np.concatenate([g.acc(p['attributes']['POSITION'])[:, :3].astype(float) for p in d['meshes'][n['mesh']]['primitives'] if MT[p['material']] == 'EMB120_CkParts']); Q = P[(P[:, 1] > .10) & (P[:, 1] < .36)]; cx, cz = (Q.min(0) + Q.max(0))[[0, 2]] / 2; rad = np.median(np.hypot(Q[:, 0] - cx, Q[:, 2] - cz)) + .0004; print('column', S_, cx.round(4), cz.round(4), rad.round(4))

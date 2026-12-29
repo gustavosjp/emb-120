@@ -636,7 +636,7 @@ def pedal_grid():
         for i in range(n + 1): t.P.append((z, rr[i] * np.sin(al[i]), rr[i] * np.cos(al[i]))); t.N.append((0, np.sin(al[i]), np.cos(al[i]))); t.U.append(sd if rr[i] > 13 or np.cos(al[i] - np.radians(35)) < -.2 else swatch('castd'))
     for i in range(n): a, b = m0 + i, m0 + n + 1 + i; t.J += [a, b, a + 1, b, b + 1, a + 1] if np.cross(A(t.P[b]) - t.P[a], A(t.P[a + 1]) - t.P[a]) @ t.N[a] > 0 else [a, a + 1, b, b, a + 1, b + 1]
     into(q, t, np.zeros(3), np.eye(3)); q.box(-PW, 8, PW, 24, -4, 4, 'cast', b=1.2); return q
-def pedal_arms():   # side plates with turned edges, up behind the panel
+def pedal_arms():   # side plates with turned edges, standing on the floor
     q = Solid(); c, s_ = np.cos(TILT), np.sin(TILT); line = lambda v: (-v * s_ / c if v < 120 else -120 * s_ / c - (v - 120) * .05)
     for sd_ in (-1, 1):
         F_ = A([[0., 1, 0], [0, 0, 1], [1, 0, 0]]); t = Solid(); u0 = sd_ * (PW + 5.5); out_ = [(v, line(v) + w_(v)) for v, w_ in [(v, lambda v: 13 + 5 * np.exp(-(v / 40) ** 2)) for v in (24, 60, 120, 200, 292)]]; inn = [(v, line(v) - 13 - 5 * np.exp(-(v / 40) ** 2)) for v in (292, 200, 120, 60, 24)]
@@ -654,10 +654,10 @@ for p in d['meshes'][N[ix['CK_STATION_L']]['mesh']]['primitives'] + (d['meshes']
 print('floor trays', k_); RT = A([[1., 0, 0], [0, np.cos(TILT), -np.sin(TILT)], [0, np.sin(TILT), np.cos(TILT)]])
 for S_, sx in (('L', 1), ('R', -1)):
     for side_, x in (('L', .585 if sx > 0 else -.213), ('R', .213 if sx > 0 else -.585)):
-        nm = f'PEDAL_{S_}_{side_}'; n = N[ix[nm]]; dx = x - n['translation'][0]; n['translation'][0] = x; n['translation'][1:] = [-.205, 5.560]
+        nm = f'PEDAL_{S_}_{side_}'; n = N[ix[nm]]; dx = x - n['translation'][0]; n['translation'][0] = x; n['translation'][1:] = [-.5755, 5.560]
         for an in d['animations']:
             if an['name'] != nm: continue
-            for ch in an['channels']: v_ = g.acc(an['samplers'][ch['sampler']]['output']).astype(float); v_[:, 0] = x; v_[:, 1] = -.205; v_[:, 2] = 5.560 + (v_[:, 2] - 5.526) * .57; an['samplers'][ch['sampler']]['output'] = g.add(f32(v_), 'VEC3', None)
+            for ch in an['channels']: v_ = g.acc(an['samplers'][ch['sampler']]['output']).astype(float); v_[:, 0] = x; v_[:, 1] = -.5755; v_[:, 2] = 5.560 + (v_[:, 2] - 5.526) * .57; an['samplers'][ch['sampler']]['output'] = g.add(f32(v_), 'VEC3', None)
         a_, b_ = ix[nm + '_ARM'], ix[nm + '_PAD']; [N[i].pop('mesh', None) for i in (a_, b_)]
         i = node(f'KIT_{nm}_ARM', pedal_arms(), (0, 0, 0), root=False, face=(0, VIEW)); n['children'] = [i if j == a_ else j for j in n['children']]
         i = node(f'KIT_{nm}_GRID', pedal_grid(), (0, 0, 0), root=False, face=(0, RT @ VIEW)); m_ = N[ix[nm + '_TOE']]; m_['children'] = [i if j == b_ else j for j in m_['children']]
