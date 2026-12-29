@@ -24,10 +24,10 @@ for (const [m, want, o] of [['ground, latch holds', 0, { 'SIM ON GROUND': 1, 'E:
 { const w = world(); w.click('FF_LID'); w.click('FF_GUARD'); w.click('FF_SW'); w.click('FF_SW'); w.run(); ok(w.down() === '000', 'override needs green pressure'); }
 // breaker B25 with a sim that moves the legs by its own handle and green pressure, as a hydraulic gear does: 7 s of travel, 20 steps a second
 function flight(o = {}) {
-  const w = world({ 'GEAR HANDLE POSITION': 0, 'HYDRAULIC PRESSURE:1': 3000, 'E:SIMULATION TIME': 100, ...o }), P = ['CENTER', 'LEFT', 'RIGHT'], V = w.V; let most = 0;
+  const w = world({ 'GEAR HANDLE POSITION': 0, 'HYDRAULIC PRESSURE:1': 3000, 'E:SIMULATION TIME': 100, ...o }), P = ['CENTER', 'LEFT', 'RIGHT'], V = w.V; let most = 0; const step = 5 / (o.secs ?? 7);
   for (const p of P) V[`GEAR ${p} POSITION`] ??= V['GEAR HANDLE POSITION'] * 100;
   const fly = (secs) => { most = 0; for (let k = 0; k < secs * 20; k++) { V['E:SIMULATION TIME'] += 0.05;
-    P.forEach((p, i) => { const n = `GEAR ${p} POSITION`; if (V['HYDRAULIC PRESSURE:1'] > 1000) V[n] = Math.max(0, Math.min(100, V[n] + (V['GEAR HANDLE POSITION'] ? 5 / 7 : -5 / 7))); if (V[n] < 100) most = Math.max(most, V[n]); });
+    P.forEach((p, i) => { const n = `GEAR ${p} POSITION`; if (V['HYDRAULIC PRESSURE:1'] > 1000) V[n] = Math.max(0, Math.min(100, V[n] + (V['GEAR HANDLE POSITION'] ? step : -step))); if (V[n] < 100) most = Math.max(most, V[n]); });
     w.run(0); } };
   fly(1); return { ...w, fly, legs: () => P.map((p) => Math.round(V[`GEAR ${p} POSITION`])).join(' '), most: () => most, pull: (b, v = 1) => { V[`L:EMB120_CB_${b}`] = v; }, handle: () => V['GEAR HANDLE POSITION'], stick: () => V['L:EMB120_GEAR_LEVER'] };
 }
@@ -39,7 +39,7 @@ for (const [m, b26, psi, want] of [['override extends with B25 out', 0, 3000, '1
 { const f = flight(); f.pull('B25'); f.fly(1); f.click('FF_LID'); f.click('FF_GUARD'); f.click('FF_SW'); f.click('FF_SW'); f.fly(5); ok(f.legs() === '0 0 0', 'override needs the lever DOWN'); }
 for (const psi of [3000, 0]) { const f = flight({ 'HYDRAULIC PRESSURE:1': psi }), sock = (s) => { f.click(`FF_SOCK_${s}`); f.click(`FF_SOCK_${s}`); f.fly(8); }; f.pull('B25'); f.fly(1); f.lever(); f.click('FF_LID'); sock('SEL'); ok(f.legs() === '0 0 0', `free fall, ${psi} psi: selector alone`); sock('NOSE'); ok(f.legs() === '100 0 0', `free fall, ${psi} psi: nose alone`); sock('L'); ok(f.legs() === '100 100 0', `free fall, ${psi} psi: then the left`); sock('R'); f.click('FF_SOCK_SEL'); f.click('FF_SOCK_SEL'); f.fly(8); ok(f.legs() === '100 100 100', `free fall, ${psi} psi: all down and they stay`); }
 // one at a time, each in about 7 s, the others not leaving their uplocks; also with the breaker in and the selector pulled first, and with the selector put back while a leg falls
-for (const psi of [3000, 0]) for (const b25 of [1, 0]) { const m = `${psi} psi, B25 ${b25 ? 'out' : 'in'}`, f = flight({ 'HYDRAULIC PRESSURE:1': psi }), sock = (s) => { f.click(`FF_SOCK_${s}`); f.click(`FF_SOCK_${s}`); }, legs = () => ['CENTER', 'LEFT', 'RIGHT'].map((p) => f.V[`GEAR ${p} POSITION`]);
+for (const secs of [7, 1]) for (const psi of [3000, 0]) for (const b25 of [1, 0]) { const m = `${psi} psi, B25 ${b25 ? 'out' : 'in'}, sim's gear in ${secs} s`, f = flight({ 'HYDRAULIC PRESSURE:1': psi, secs }), sock = (s) => { f.click(`FF_SOCK_${s}`); f.click(`FF_SOCK_${s}`); }, legs = () => ['CENTER', 'LEFT', 'RIGHT'].map((p) => f.V[`GEAR ${p} POSITION`]);
   f.pull('B25', b25); f.fly(1); f.click('FF_LID'); sock('SEL'); f.fly(1); f.lever(); f.fly(10); ok(Math.max(...legs()) < 1, `${m}: lever DOWN, selector in EMERG, all up (${legs()})`);
   sock('R'); f.fly(3.5); let q = legs(); ok(q[2] > 40 && q[2] < 60 && q[0] < 1 && q[1] < 1, `${m}: the right one half way, alone (${q})`); f.fly(4.5); q = legs(); ok(q[2] === 100 && q[0] < 1 && q[1] < 1, `${m}: right down, the others up (${q})`); f.fly(60); q = legs(); ok(q[2] === 100 && q[0] < 1 && q[1] < 1, `${m}: a minute later the same (${q})`);
   sock('L'); f.fly(2); sock('NOSE'); f.fly(2); q = legs(); ok(q[1] > q[0] + 20, `${m}: left ahead of the nose (${q})`); if (b25) { f.click('FF_SOCK_SEL'); f.click('FF_SOCK_SEL'); } f.fly(8); ok(f.legs() === '100 100 100', `${m}: all down (${legs()})`); }

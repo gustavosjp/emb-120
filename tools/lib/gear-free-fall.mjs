@@ -44,8 +44,8 @@ export const UPDATE = [
   ...legs.map((s) => `${L(lock(s))} ${VALVE} and ${pos(s)} 0 > and if{ 0 ${put(s)} }`),
   // selector back to NORM: the sockets go back with it
   `${L('FF_SEL')} ! if{ ${legs.map((s) => to(0, s[2])).join(' ')} }`,
-  // on its way down, with or without pressure; once let go it falls to the end. Where the sim itself moves the leg as fast, it is left alone
-  ...legs.map((s) => `${moves(s)} ${F(s)} 0 > ${VALVE} and or ${F(s)} 100 < and if{ ${F(s)} 0 == if{ ${pos(s)} (>L:EMB120_${fall(s)}, number) } ${F(s)} ${L('GEAR_DT', 'number')} ${(100 / TRAVEL).toFixed(3)} * + 100 min (>L:EMB120_${fall(s)}, number) ${pos(s)} ${F(s)} 0.2 - > if{ ${pos(s)} (>L:EMB120_${fall(s)}, number) } els{ ${F(s)} ${put(s)} } }`),
+  // on its way down, with or without pressure; once let go it falls to the end. The pace is ours: the sim has been seen to take 1 s for it
+  ...legs.map((s) => `${moves(s)} ${F(s)} 0 > ${VALVE} and or ${F(s)} 100 < and if{ ${F(s)} 0 == if{ ${pos(s)} (>L:EMB120_${fall(s)}, number) } ${F(s)} ${L('GEAR_DT', 'number')} ${(100 / TRAVEL).toFixed(3)} * + 100 min (>L:EMB120_${fall(s)}, number) ${pos(s)} ${F(s)} - abs 0.2 > if{ ${F(s)} ${put(s)} } }`),
 ].map((l) => `\t\t\t\t\t${l}`).join('\n');
 /** Click on the normal lever: on the ground its latch keeps it DOWN unless DOWN LOCK REL was pushed within 5 s. */
 export const LEVER_CLICK = `${DOWN} (A:SIM ON GROUND, bool) and (L:EMB120_DNLOCK_T, number) 0 > (E:SIMULATION TIME, second) (L:EMB120_DNLOCK_T, number) - 5 < and ! and if{ } els{ 0 (>L:EMB120_DNLOCK_T, number) ${CUT} if{ ${not('GEAR_LEVER')} } els{ (>K:GEAR_TOGGLE) } }`;
