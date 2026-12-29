@@ -172,7 +172,7 @@ export class OverheadSys {
     });
     for (const id of breakerIds()) if (cb(s, id)) s.setL(`EMB120_CB_${id}`, 0);   // every breaker in
     s.setL('EMB120_PANEL_BRT', 1); s.setL('EMB120_RUDTRIM_KEPT', 0);
-    for (const k of ['AIL_DISC', 'ELEV_DISC', 'AF_FTHR_1', 'AF_FTHR_2']) s.setL(`EMB120_${k}`, 0);
+    for (const k of ['AIL_DISC', 'ELEV_DISC', 'AF_FTHR_1', 'AF_FTHR_2', 'FF_LEVER', 'FF_SEL', 'FF_NOSE', 'FF_L', 'FF_R', 'FF_LID', 'FF_GUARD', 'GEAR_OVRD']) s.setL(`EMB120_${k}`, 0);
     const floodInit = run && s.get('E:TIME OF DAY', 'enum') === 3 ? 0.22 : 0;   // subtle warm glareshield wash at night when spawning ready to fly
     for (const k of ['L', 'R']) { s.setL(`EMB120_LT_PANEL_${k}`, 1); s.setL(`EMB120_LT_FLOOD_${k}`, floodInit); for (const n of ['CHART', 'MAP']) s.setL(`EMB120_LT_${n}_${k}`, 0); }   // dimmers at the ends of the glareshield
     s.setL('EMB120_OXY_PSI', 1800); s.setL('EMB120_O2_FLOW', 0.5); s.setL('EMB120_MIC_VOL', 0.5); s.setL('EMB120_SW_SPKR', 1);

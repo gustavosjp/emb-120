@@ -1,8 +1,8 @@
 // Alternate extension of the landing gear, from the compartment in the cockpit floor, in the sim's RPN:
 //  - electrical override: guarded switch NORMAL / DOORS / GEAR/DOORS. With the gear lever DOWN, DOORS opens the doors and GEAR/DOORS lets the green system extend the gear without the control unit;
 //  - free fall: the red lever goes in the selector and is pulled to EMERG, then in each gear's socket. A leg only falls with the selector in EMERG and the gear lever DOWN.
-// L:EMB120_FF_LEVER is where the lever is: 0 on the clips of the copilot's console, 1 selector, 2 nose, 3 left, 4 right. The sim's handle moves the three legs at once and GEAR POSITION does not hold one back
-// (seen in flight), so each leg is moved, or kept on its uplock, by writing GEAR CENTER, LEFT and RIGHT POSITION.
+// L:EMB120_FF_LEVER is where the lever is: 0 on the clips of the copilot's console, 1 selector, 2 nose, 3 left, 4 right. The sim's handle moves the three legs at once and so did writing GEAR POSITION of one leg,
+// in an instant (seen in flight), so each leg is moved, or kept on its uplock, by writing GEAR CENTER, LEFT and RIGHT POSITION.
 const L = (n, u = 'bool') => `(L:EMB120_${n}, ${u})`, to = (v, n, u = 'bool') => `${v} (>L:EMB120_${n}, ${u})`, not = (n) => `${L(n)} ! (>L:EMB120_${n}, bool)`;
 export const SOCK = [['SEL', 1, 'FF_SEL'], ['NOSE', 2, 'FF_NOSE', 0], ['L', 3, 'FF_L', 1], ['R', 4, 'FF_R', 2]], LEVER = L('FF_LEVER', 'number');
 // Breaker B25, LANDING GEAR UP/DOWN CONTROL: the sim's gear is hydraulic (gear_system_type = 1), so cutting its gear motor circuit stops nothing. With B25 out the sim's own handle
@@ -15,7 +15,8 @@ export const SHOW = { FF_LEVER: `${LEVER} 0 ==`, ...Object.fromEntries(SOCK.map(
 // first click puts the lever in the socket, the next ones move it
 const pull = ([, n, v]) => `${L('FF_LID')} if{ ${LEVER} ${n} == if{ ${not(v)} } els{ ${to(n, 'FF_LEVER', 'number')} } }`;
 export const CLICK = {
-  FF_LID: `${L('FF_LID')} if{ ${to(0, 'FF_LEVER', 'number')} ${to(0, 'FF_GUARD')} ${to(0, 'GEAR_OVRD', 'number')} ${to(0, 'FF_LID')} } els{ ${to(1, 'FF_LID')} }`,
+  // shutting the lid puts all of it back, or a selector left in EMERG under it would take part in the next extension
+  FF_LID: `${L('FF_LID')} if{ ${to(0, 'FF_LEVER', 'number')} ${SOCK.map(([, , v]) => to(0, v)).join(' ')} ${to(0, 'FF_GUARD')} ${to(0, 'GEAR_OVRD', 'number')} ${to(0, 'FF_LID')} } els{ ${to(1, 'FF_LID')} }`,
   FF_LEVER: `${to(1, 'FF_LID')} ${to(1, 'FF_LEVER', 'number')}`,
   FF_GUARD: `${L('FF_GUARD')} if{ ${to(0, 'GEAR_OVRD', 'number')} } ${not('FF_GUARD')}`,
   FF_SW: `${L('FF_GUARD')} if{ ${L('GEAR_OVRD', 'number')} 1 + 3 % (>L:EMB120_GEAR_OVRD, number) }`,
@@ -31,7 +32,7 @@ const moves = (s) => `${falls(s)} ${OVERRIDE} or`, APART = `${CUT} ${L('FF_SEL')
 export const UPDATE = [
   `${NOW} ${L('GEAR_T', 'number')} - 0 max 0.2 min (>L:EMB120_GEAR_DT, number)`,
   // L: variables outlive a flight: after a gap in the time, what was held belongs to the flight before
-  `${NOW} ${L('GEAR_T', 'number')} - abs 3 > if{ ${to(0, 'GEAR_CUT')} ${VALVE} (>L:EMB120_GEAR_LEVER, bool) ${to(0, 'GEAR_DT', 'number')} ${legs.map((s) => `${to(0, lock(s))} ${to(0, fall(s), 'number')}`).join(' ')} } ${NOW} (>L:EMB120_GEAR_T, number)`,
+  `${NOW} ${L('GEAR_T', 'number')} - abs 3 > if{ ${to(0, 'GEAR_CUT')} ${VALVE} (>L:EMB120_GEAR_LEVER, bool) ${to(0, 'GEAR_DT', 'number')} ${legs.map((s) => to(0, fall(s), 'number')).join(' ')} } ${NOW} (>L:EMB120_GEAR_T, number)`,
   // B25 in: the lever is the sim's handle; just pushed in, the gear goes where the lever is
   `${CUT} ! if{ ${L('GEAR_CUT')} if{ ${to(0, 'GEAR_CUT')} ${LEV} ${VALVE} != if{ ${LEV} (>K:GEAR_SET) } } els{ ${VALVE} (>L:EMB120_GEAR_LEVER, bool) } }`,
   // B25 out: the valve stays as it was, until the override or the free fall sends the gear down
@@ -40,7 +41,7 @@ export const UPDATE = [
   `${CUT} ${VALVE} ${L('GEAR_HOLD')} != and if{ ${L('GEAR_HOLD')} (>K:GEAR_SET) }`,
   // up and home: on the uplock, until its own socket, the override or the normal extension opens it
   ...legs.map((s) => `${VALVE} ! ${moves(s)} ! and if{ ${to(0, fall(s), 'number')} ${pos(s)} 1 < if{ ${to(1, lock(s))} } }`),
-  ...legs.map((s) => `${moves(s)} ${VALVE} ${APART} ! and or if{ ${to(0, lock(s))} }`),
+  ...legs.map((s) => `${moves(s)} ${VALVE} ${APART} ! and or ${pos(s)} 50 > or if{ ${to(0, lock(s))} }`),
   ...legs.map((s) => `${L(lock(s))} ${VALVE} and ${pos(s)} 0 > and if{ 0 ${put(s)} }`),
   // selector back to NORM: the sockets go back with it
   `${L('FF_SEL')} ! if{ ${legs.map((s) => to(0, s[2])).join(' ')} }`,
