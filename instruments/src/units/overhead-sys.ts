@@ -2,7 +2,7 @@ import { Autoflight, computer as fgc, fgcOk } from '../autoflight';
 import { Cat2 } from '../cat2';
 import { radarStep } from '../radar';
 import { ahrsOk } from '../nav';
-import { DARK, GATE, REST, breakerIds, cb, gearLever } from '../breakers';
+import { DARK, GATE, REST, breakerIds, cb, gearLever, gearLoose } from '../breakers';
 import { Sim } from '../sim';
 import { readTorquePct } from './eng';
 import { Light } from './ovhmap';
@@ -433,10 +433,10 @@ export class OverheadSys {
   }
   private trimAt = 0;
 
-  /** The pilot's own gear keys with B25 out: only the lever moves (the lever of the cockpit does the same by its click code). On the ground its latch keeps it DOWN. */
+  /** The pilot's own gear keys with B25 out or the free fall selector in EMERG: only the lever moves (the lever of the cockpit does the same by its click code). On the ground its latch keeps it DOWN. */
   private gearKeys(s: Sim): void {
     s.onKey?.(['GEAR_TOGGLE', 'GEAR_UP', 'GEAR_DOWN'], (k) => {
-      if (!cb(s, 'B25')) return;
+      if (!gearLoose(s)) return;
       const down = k === 'GEAR_TOGGLE' ? !gearLever(s) : k === 'GEAR_DOWN'; if (down || !is(s, 'SIM ON GROUND')) s.setL('EMB120_GEAR_LEVER', down ? 1 : 0);
     });
   }
