@@ -48,6 +48,14 @@ for s_ in'LR':
     geo(b,np.concatenate(AP),np.concatenate(AN),np.concatenate(AU),np.concatenate(AI))
 for x in g.d['nodes']:
     if x.get('name') in('LENS_LDG_L','LDG_BOWL_L','LENS_NAV_L','COVER_NAV_L'):print(x['name'],{k:v for k,v in x.items() if k in('translation','rotation','scale')})
+# 1c. thin triangles of the skin wound the wrong way: the simulator does not draw them, and each one was a dark scratch
+flip=0
+for n in d['nodes']:
+    if 'mesh' not in n or not n['name'].startswith('TRIPO_'):continue
+    for p in d['meshes'][n['mesh']]['primitives']:
+        V=g.acc(p['attributes']['POSITION']).astype(float);I=g.acc(p['indices']).reshape(-1,3).astype(int);T=V[I];b=(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])[:,None]*g.acc(p['attributes']['NORMAL'])[I]).sum(-1).max(1)<0
+        if b.any():I[b]=I[b][:,::-1];p['indices']=g.add(idx(I,len(V)),'SCALAR',34963);flip+=int(b.sum())
+print('turned triangles',flip)
 # 2. everything that only had a flat colour: box-projected wear sheet, colour kept in the material, contact dirt in the vertices
 KIND={'EMB120_PaintGloss':('TPAINT',.75),'EMB120_Rubber':('TRUBBER',.7),'EMB120_Metal':('TMETAL',.75),'EMB120_Probe':('TMETAL',.5),'EMB120_CabinWall':('TPLAST',.45),'EMB120_CabinCeiling':('TPLAST',.45),'EMB120_CabinShell':('TPLAST',.45),'EMB120_CabinBin':('TPLAST',.45),'EMB120_CabinTrim':('TPLAST',.45),'EMB120_CabinBlack':('TPLAST',.45),'EMB120_CabinRed':('TPLAST',.45),'EMB120_CabinSeam':('TRUBBER',.45),'EMB120_CabinSeat':('TLEATHER',.5),'EMB120_CabinFloor':('TCARPET',.32),'EMB120_CabinCarpet':('TCARPET',.32),'EMB120_CabinAlu':('TMETAL',.6)}
 cache={}

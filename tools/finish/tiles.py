@@ -19,6 +19,7 @@ def out(n,alb,rough,metal,h,occ=None):
     srgb=np.where(alb<=.0031308,alb*12.92,1.055*np.clip(alb,0,1)**(1/2.4)-.055);Image.fromarray((np.clip(srgb,0,1)*255+.5).astype(np.uint8)).save(f'texture/EMB120_T{n}_ALBD.PNG')
     o=np.ones((S,S)) if occ is None else occ;Image.fromarray((np.clip(np.stack([o,rough,np.broadcast_to(metal,(S,S))],-1),0,1)*255+.5).astype(np.uint8)).save(f'texture/EMB120_T{n}_COMP.PNG')
     dx=(np.roll(h,-1,1)-np.roll(h,1,1))/2;dy=(np.roll(h,-1,0)-np.roll(h,1,0))/2;v=np.stack([-dx,dy,np.ones_like(h)],-1);v/=np.linalg.norm(v,axis=-1,keepdims=True);Image.fromarray(((v*.5+.5)*255+.5).astype(np.uint8)).save(f'texture/EMB120_T{n}_NORM.PNG')
+tint=lambda m,c:1-m[...,None]*(1-np.array(c))   # for bays.py, which takes everything above the first sheet from here
 fine=spec(.35,90,470);micro=spec(.1,200,505)
 def grain(lo,hi):   # rounded pebbles of one size, 0..1
     c=np.abs(spec(.5,lo,hi));return np.clip(c/1.6,0,1)

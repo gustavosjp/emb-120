@@ -362,7 +362,7 @@ function drawFuselageAndTailProfile(isPort) {
   {
     let seed = isPort ? 7 : 13; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const FR = [5.85, 4.38, 3.28, 1.92, 0.58, -0.76, -2.10, -3.44, -4.78, -6.15, -7.55, -8.85], LJ = [0.92, 0.08, -0.52];
-    const zs = [7.80, ...FR], ys = [1.25, ...LJ, -1.15];
+    const zs = FR.slice(1), ys = [1.25, ...LJ, -1.36];   // no joint is drawn ahead of 4.38
     for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
       const [x0, y0] = pt(zs[i], ys[j]), [x1, y1] = pt(zs[i + 1], ys[j + 1]), v = rnd();
       ctx.fillStyle = v < 0.5 ? 'rgba(70, 78, 90, ' + (0.010 + 0.03 * v).toFixed(3) + ')' : 'rgba(255, 255, 255, ' + (0.02 * (v - 0.5)).toFixed(3) + ')';
@@ -373,7 +373,7 @@ function drawFuselageAndTailProfile(isPort) {
     ctx.fillStyle = RV('none', 'rgba(58, 64, 74, 0.09)');   // flush heads: a hint of colour, no relief
     for (const yf of LJ) for (let z = -9.2; z <= 4.38; z += 0.025) for (const o of [-0.012, 0.012]) dot(z, yf + o);
     // grime: a soft darker band along the belly and a lighter wash on the crown
-    const [, yb0] = pt(0, -0.55), [, yb1] = pt(0, -1.15), gB = ctx.createLinearGradient(0, yb0, 0, yb1); gB.addColorStop(0, 'rgba(80, 74, 66, 0)'); gB.addColorStop(1, 'rgba(80, 74, 66, 0.07)');
+    const [, yb0] = pt(0, -0.55), [, yb1] = pt(0, -1.36), gB = ctx.createLinearGradient(0, yb0, 0, yb1); gB.addColorStop(0, 'rgba(80, 74, 66, 0)'); gB.addColorStop(1, 'rgba(80, 74, 66, 0.07)');
     const [xa] = pt(7.8, 0), [xb] = pt(-9.2, 0); ctx.fillStyle = gB; ctx.fillRect(Math.min(xa, xb), yb0, Math.abs(xb - xa), yb1 - yb0);
   }
   // Rudder hinge seam line on vertical fin
@@ -1087,8 +1087,8 @@ if (!capturedRgba || capturedRgba.length !== BIG * BIG * 4) {
 /** Skin of the fuselage charts (metres): what keeps a smooth white hull from looking like a plain block:
  * dust drawn aft from every frame joint and down from every lap joint, faint rain marks, gloss that differs from sheet to sheet, and sheets that are not quite flat. */
 const FRAMES_Z = [5.85, 4.38, 3.28, 1.92, 0.58, -0.76, -2.10, -3.44, -4.78, -6.15, -7.55, -8.85], LAPS_Y = [0.92, 0.08, -0.52];
-const skinAtPx = (x, y) => { if (y < 36 || y > 2356 || (y > 1176 && y < 1216) || x < 80 || x > 4016) return null; const port = y < 1200, z = port ? 8.65 - (x - 80) / 192 : -11.85 + (x - 80) / 192, v = 4.32 - (y - (port ? 36 : 1216)) / 192; return v < -1.2 || v > 1.45 || z < -9.2 || z > 8.45 ? null : { port, z, v }; };
-const soilZ = (z) => { let m = 0; for (const f of FRAMES_Z) if (z <= f) m = Math.max(m, Math.exp(-(f - z) / 0.07)); return m; }, soilY = (v) => { let m = 0; for (const f of LAPS_Y) if (v <= f) m = Math.max(m, Math.exp(-(f - v) / 0.05)); return m; };
+const skinAtPx = (x, y) => { if (y < 36 || y > 2356 || (y > 1176 && y < 1216) || x < 80 || x > 4016) return null; const port = y < 1200, z = port ? 8.65 - (x - 80) / 192 : -11.85 + (x - 80) / 192, v = 4.32 - (y - (port ? 36 : 1216)) / 192; return v < -1.36 || v > 1.45 || z < -9.2 || z > 8.45 ? null : { port, z, v }; };
+const soilZ = (z) => { let m = 0; for (const f of FRAMES_Z) if (f < 5 && z <= f) m = Math.max(m, Math.exp(-(f - z) / 0.07)); return m; }, soilY = (v) => { let m = 0; for (const f of LAPS_Y) if (v <= f) m = Math.max(m, Math.exp(-(f - v) / 0.05)); return m; };
 const sheetOf = (z, v) => { let i = 0, j = 0; while (i < FRAMES_Z.length && z < FRAMES_Z[i]) i++; while (j < LAPS_Y.length && v < LAPS_Y[j]) j++; const q = Math.sin((i * 7 + j * 13 + 1) * 12.9898) * 43758.5453; return q - Math.floor(q); };
 const SOIL = new Float32Array(4096 * 4096);
 {
