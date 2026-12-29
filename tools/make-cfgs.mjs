@@ -1177,7 +1177,6 @@ const mouse = ({ up, down, press = '', drag = '', release = '' }) => `\t\t\t<Use
   ext.push(`\t\t<Component ID="FuelingLogic">\n\t\t\t<UseTemplate Name="ASOBO_GT_Update">\n\t\t\t\t<FREQUENCY>${FP.HZ}</FREQUENCY>\n\t\t\t\t<UPDATE_CODE>\n${X(FP.update(+(fuelGal - unusableGal).toFixed(1)))}\n\t\t\t\t</UPDATE_CODE>\n\t\t\t</UseTemplate>\n\t\t</Component>`);
 }
 ext.push(vis('CockpitProxy', 'CKPROXY', '(A:CAMERA STATE, enum) 2 !='));   // frozen cockpit of the farther levels: never together with the real one
-out('model/EMB120ER.xml', xml('{A4E12001-7B2C-4E12-90B1-E12000000001}', [[50, 'EMB120ER.gltf'], [20, 'EMB120ER_LOD1.gltf'], [6, 'EMB120ER_LOD2.gltf'], [0, 'EMB120ER_LOD3.gltf']], ext));
 const int = [];
 int.push('\t\t<!-- EFIS-85 tubes, analog instruments and touch panels: the F27-proven form, an emissive component on every screen node -->');
 for (const id of [...UNITS.map((u) => u.id), 'AUX_CHR_L', 'AUX_CHR_R', 'AUX_CMP', 'AUX_GSL', 'AUX_BKB', 'AUX_FLP', 'OVH_FLAP']) {   // windows of the page AUX: yoke clocks, standby compass; of OVH: the flap computer's bars
@@ -1564,6 +1563,9 @@ withClicks.push(`\t\t<Component ID="ClickSound">
 \t\t\t\t<UPDATE_CODE>(L:EMB120_SND_CLK, number) 0 &gt; if{ (L:EMB120_SND_CLK_N, number) 1 + (&gt;L:EMB120_SND_CLK_N, number) (L:EMB120_SND_CLK_N, number) 2 &gt; if{ 0 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_SND_CLK_N, number) } }</UPDATE_CODE>
 \t\t\t</UseTemplate>
 \t\t</Component>`);
+// written here, after the parts that both models share (cockpit door, side windows): what is pushed later would be lost, so the list is closed
+out('model/EMB120ER.xml', xml('{A4E12001-7B2C-4E12-90B1-E12000000001}', [[50, 'EMB120ER.gltf'], [20, 'EMB120ER_LOD1.gltf'], [6, 'EMB120ER_LOD2.gltf'], [0, 'EMB120ER_LOD3.gltf']], ext));
+Object.freeze(ext);
 // One level only: the last level is always shown, so the sim cannot swap the cockpit for a plain one (430 000 vertices are over its allowance). INTERIOR_LOD1 only feeds the frozen cockpit of the far exterior levels.
 out('model/EMB120ER_INTERIOR.xml', xml('{A4E12002-7B2C-4E12-90B1-E12000000002}', [[0, 'EMB120ER_INTERIOR.gltf']], withClicks));
 // The cockpit has no windshield/frames of its own (they belong to the exterior), so each model must be drawn with the other.

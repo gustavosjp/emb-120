@@ -1616,6 +1616,30 @@
 				<VISIBILITY_CODE>(A:CAMERA STATE, enum) 2 !=</VISIBILITY_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="CkptDoorAft" Node="CKPT_DOOR_AFT">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>CKPT_DOOR_AFT</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_CKPT_DOOR, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>90</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="SidePaneL" Node="SIDE_PANE_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>SIDE_PANE_L</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_SIDE_WIN_L, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>70</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="SidePaneR" Node="SIDE_PANE_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>SIDE_PANE_R</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_SIDE_WIN_R, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>70</ANIM_LAG>
+			</UseTemplate>
+		</Component>
 		<Component ID="LANDING_FX">
 			<UseTemplate Name="ASOBO_LANDING_MD_FX">
 			</UseTemplate>
