@@ -10826,10 +10826,10 @@
 				<TOOLTIPID>AUTOPILOT TURN</TOOLTIPID>
 				<TOOLTIP_TITLE>AUTOPILOT TURN</TOOLTIP_TITLE>
 				<AXIS>Y</AXIS>
-				<DOWN_CODE>0 (&gt;L:EMB120_AP_TURN, number)</DOWN_CODE>
+				<DOWN_CODE>0 (&gt;L:EMB120_AP_TURN, number) 0 (&gt;L:EMB120_AP_TURN_T, number)</DOWN_CODE>
 				<DRAG_CODE></DRAG_CODE>
-				<POSITIVE_AXIS_CODE>3 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_AP_TURN, number) 5 + -30 max 30 min (&gt;L:EMB120_AP_TURN, number)</POSITIVE_AXIS_CODE>
-				<NEGATIVE_AXIS_CODE>3 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_AP_TURN, number) -5 + -30 max 30 min (&gt;L:EMB120_AP_TURN, number)</NEGATIVE_AXIS_CODE>
+				<POSITIVE_AXIS_CODE>3 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_AP_TURN, number) 0 == (E:SIMULATION TIME, second) (L:EMB120_AP_TURN_T, number) - 1 &gt; and if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_AP_TURN_T, number) } els{ (L:EMB120_AP_TURN, number) 5 + -30 max 30 min (&gt;L:EMB120_AP_TURN, number) }</POSITIVE_AXIS_CODE>
+				<NEGATIVE_AXIS_CODE>3 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_AP_TURN, number) 0 == (E:SIMULATION TIME, second) (L:EMB120_AP_TURN_T, number) - 1 &gt; and if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_AP_TURN_T, number) } els{ (L:EMB120_AP_TURN, number) -5 + -30 max 30 min (&gt;L:EMB120_AP_TURN, number) }</NEGATIVE_AXIS_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="AP_XFRL_HIT" Node="AP_XFRL_HIT">

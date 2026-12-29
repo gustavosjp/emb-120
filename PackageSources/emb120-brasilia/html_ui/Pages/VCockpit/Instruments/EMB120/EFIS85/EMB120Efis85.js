@@ -483,8 +483,6 @@
             vert = 'GA';
         else if (gsHold)
             vert = 'GS';
-        else if (b('L:EMB120_AP_NUDGE'))
-            vert = 'ALT';
         else if (b('AUTOPILOT ALTITUDE LOCK'))
             vert = sel === 2 ? 'ALTS' : 'ALT'; // ALTS = capturing the preselected altitude
         else if (b('AUTOPILOT FLIGHT LEVEL CHANGE'))
@@ -740,8 +738,7 @@
      * What the sim's autopilot does not have of the Collins one: two computers with a transfer switch, ALT SEL as a mode of its own, CLIMB and DSC, the turn knob, the vertical trim switch in every
      * mode, SYNC on the control wheel, and the electric trim switch that lets the autopilot go. The sim flies the modes; this only sends it references.
      * Local variables: EMB120_AP_CLM / _DSC (mode in use), EMB120_AP_ALTSEL (0 off, 1 armed, 2 capturing), EMB120_ALT_PRE (altitude preselector), EMB120_AP_TURN (turn knob, degrees, right +), EMB120_AP_WHL
-     * (a counter: every notch of the pedestal switch adds or takes one), EMB120_AP_HOLD (+1 / -1 while that switch is held), EMB120_AP_SYNC (1 = the servos are let go), EMB120_AP_NUDGE (altitude hold is moving to
-     * its new 25 ft reference), EMB120_AP_XFR (computer in use), EMB120_AP_PUP (the lights flash after power-up), EMB120_AP_COLD (no vertical modes yet).
+     * (a counter: every notch of the pedestal switch adds or takes one), EMB120_AP_HOLD (+1 / -1 while that switch is held), EMB120_AP_SYNC (1 = the servos are let go), EMB120_AP_XFR (computer in use), EMB120_AP_PUP (the lights flash after power-up), EMB120_AP_COLD (no vertical modes yet).
      */
     const on = (s, n) => s.get(n, 'bool') > 0;
     const lv = (s, n) => s.get(`L:EMB120_${n}`, 'number');
@@ -760,13 +757,23 @@
     const clear = (s) => { s.setL('EMB120_AP_CLM', 0); s.setL('EMB120_AP_DSC', 0); };
     /** Vertical modes wait for a flight director lateral mode or the autopilot, for the glideslope to be let go and for the 3 minutes after power-up. */
     const locked = (s) => on(s, GS$1) || lv(s, 'AP_COLD') > 0 || (!on(s, AP) && !lateral(s) && !on(s, GA));
-    function dropVertical(s) { clear(s); if (on(s, FLC))
+    const HIGH = 99900, LOW = 0; // selected altitudes the aircraft never reaches
+    /**
+     * ALT of the sim flies to its selected altitude whatever that is, also when it changes later (seen in flight, 29 Dec 2026). So while ALT is on that altitude is the one held, not the preselector's, and it is
+     * moved before a mode is changed: on to the altitude of now, off to the preselected one or out of reach, or the sim would capture again at once. `told` is what was sent here, for Autoflight to know.
+     */
+    let told = null, altAsked = false;
+    function setSlot(s, v) { told = v; s.key('AP_ALT_VAR_SET_ENGLISH', v); }
+    function leaveAlt(s) { if (on(s, ALT))
+        setSlot(s, lv(s, 'AP_ALTSEL') > 0 ? preselected(s) : vs(s) < 0 ? LOW : HIGH); }
+    function dropVertical(s) { leaveAlt(s); clear(s); if (on(s, FLC))
         s.key('FLIGHT_LEVEL_CHANGE'); if (on(s, VSH))
         s.key('AP_PANEL_VS_HOLD'); if (on(s, ALT))
         s.key('AP_ALT_HOLD'); }
     function pressIas(s) {
         if (locked(s))
             return;
+        leaveAlt(s);
         const was = lv(s, 'AP_CLM') > 0;
         clear(s);
         s.key('AP_SPD_VAR_SET', Math.round(ias$1(s)));
@@ -776,6 +783,7 @@
     function pressVs(s) {
         if (locked(s))
             return;
+        leaveAlt(s);
         const was = lv(s, 'AP_DSC') > 0;
         clear(s);
         s.key('AP_VS_VAR_SET_ENGLISH', Math.round(vs(s) / 100) * 100);
@@ -784,7 +792,12 @@
     }
     function pressAlt(s) { if (locked(s))
         return; clear(s); if (lv(s, 'AP_ALTSEL') > 1)
-        s.setL('EMB120_AP_ALTSEL', 0); s.key('AP_ALT_HOLD'); }
+        s.setL('EMB120_AP_ALTSEL', 0); if (on(s, ALT))
+        leaveAlt(s);
+    else {
+        setSlot(s, Math.round(alt(s)));
+        altAsked = true;
+    } s.key('AP_ALT_HOLD'); }
     function pressAltSel(s) { if (on(s, GS$1) || lv(s, 'AP_COLD') > 0)
         return; s.setL('EMB120_AP_ALTSEL', lv(s, 'AP_ALTSEL') > 0 ? 0 : 1); }
     function pressClimb(s) {
@@ -799,6 +812,8 @@
         }
         s.setL('EMB120_AP_CLM', 1);
         s.setL('EMB120_AP_ALTSEL', 1);
+        if (on(s, ALT))
+            setSlot(s, preselected(s));
         s.key('AP_SPD_VAR_SET', Math.round(climbSpeed(alt(s))));
         if (!on(s, FLC))
             s.key('FLIGHT_LEVEL_CHANGE'); // CLIMB and DSC arm ALT SEL by themselves
@@ -815,6 +830,8 @@
         }
         s.setL('EMB120_AP_DSC', 1);
         s.setL('EMB120_AP_ALTSEL', 1);
+        if (on(s, ALT))
+            setSlot(s, preselected(s));
         s.key('AP_VS_VAR_SET_ENGLISH', Math.min(0, Math.round(vs(s) / 100) * 100));
         if (!on(s, VSH))
             s.key('AP_PANEL_VS_HOLD');
@@ -826,7 +843,6 @@
         s.key(event);
     }
     const wheel = (s, dir) => s.setL('EMB120_AP_WHL', lv(s, 'AP_WHL') + dir);
-    const HIGH = 99900, LOW = 0; // selected altitudes the aircraft never reaches
     class Autoflight {
         constructor() {
             this.seen = null;
@@ -838,9 +854,8 @@
             this.stepAt = 0;
             this.sent = 0;
             this.held = null;
-            this.target = 0;
-            this.nudging = false;
-            this.nudgeAt = 0;
+            this.lockAt = -1e9;
+            this.altKeyAt = -1e9; // altitude held, since when, and when ALT was last asked for by a key
             this.slotSent = null;
             this.slotAt = 0;
             this.slotOld = NaN;
@@ -880,10 +895,11 @@
             this.limitAt = 0;
         }
         step(s, now, ground) {
-            var _a;
+            var _a, _b;
             if (!this.heard) {
                 this.heard = true;
                 (_a = s.onKey) === null || _a === void 0 ? void 0 : _a.call(s, ['ELEV_TRIM_UP', 'ELEV_TRIM_DN'], () => { this.trimmed = true; });
+                (_b = s.onKey) === null || _b === void 0 ? void 0 : _b.call(s, ['AP_ALT_HOLD', 'AP_ALT_HOLD_ON', 'AP_PANEL_ALTITUDE_HOLD', 'AP_PANEL_ALTITUDE_ON'], () => { altAsked = true; });
             }
             if (this.trimmed) {
                 this.trimmed = false;
@@ -961,7 +977,7 @@
          * without it, nothing would command the elevator, so it is asked for here, three times at most.
          */
         basicPitch(s, now) {
-            if (!on(s, AP) || this.syncing || this.nudging || [VSH, FLC, ALT, GS$1, GA, PIT].some((v) => on(s, v))) {
+            if (!on(s, AP) || this.syncing || [VSH, FLC, ALT, GS$1, GA, PIT].some((v) => on(s, v))) {
                 this.noPitchAt = 0;
                 if (!on(s, AP) || on(s, PIT))
                     this.pitchAsked = 0;
@@ -1067,23 +1083,17 @@
                 s.key('AP_VS_VAR_SET_ENGLISH', this.rate);
             } // a gradual descent: 100 ft/min more each second [EST]
         }
-        /**
-         * Altitude hold moved by 25 ft. The sim holds the altitude of the moment ALT came on, whatever is selected later, so the new one is flown as a short, slow vertical speed to a selected altitude.
-         */
+        /** The altitude held: the preselected one after a capture, else the one at which ALT was pressed; the trim switch moves it by 25 ft. */
         altitude(s, now) {
             const lock = on(s, ALT);
-            if (this.nudging) {
-                if (on(s, FLC) || lv(s, 'AP_DSC') > 0 || (now - this.nudgeAt > 1500 && lock) || now - this.nudgeAt > 60000) {
-                    this.nudging = false;
-                    s.setL('EMB120_AP_NUDGE', 0);
-                    this.held = lock ? this.target : null;
-                }
-                this.lockWas = lock;
-                return;
+            if (altAsked) {
+                altAsked = false;
+                this.altKeyAt = now;
             }
+            const rise = lock && !this.lockWas, asked = now - this.altKeyAt < 1500;
             // ALT SEL: capture when the sim levels off for the preselected altitude; ALT ARM stays lit until it is held
-            const sel = lv(s, 'AP_ALTSEL');
-            if (sel === 1 && lock && !this.lockWas && Math.abs(preselected(s) - alt(s)) < 1500) {
+            const sel = lv(s, 'AP_ALTSEL'), capture = sel === 1 && rise && !asked && Math.abs(preselected(s) - alt(s)) < 1500;
+            if (capture) {
                 s.setL('EMB120_AP_ALTSEL', 2);
                 this.capAt = now;
             }
@@ -1094,10 +1104,12 @@
             this.lockWas = lock;
             if (!lock)
                 this.held = null;
-            else if (this.held === null)
-                this.held = Math.abs(preselected(s) - alt(s)) < 150 ? preselected(s) : Math.round(alt(s));
+            else if (rise || this.held === null) {
+                this.held = capture || (sel === 2 && !rise) ? preselected(s) : Math.round(alt(s));
+                this.lockAt = now;
+            }
         }
-        /** Keeps the sim's selected altitude: the preselected one, or out of reach while a vertical mode flies with ALT SEL off, since the sim would arm it by itself. A change from outside (a key, a hardware panel) moves the preselector. */
+        /** Keeps the sim's selected altitude: the one held while ALT is on, else the preselected one, or out of reach while a vertical mode flies with ALT SEL off, since the sim would arm it by itself. A change from outside (a key, a hardware panel) moves the preselector. */
         preselector(s, now) {
             const cur = slot(s);
             if (this.slotSent === null) {
@@ -1106,6 +1118,13 @@
                     s.setL('EMB120_ALT_PRE', Math.round(cur / 100) * 100);
                 this.pre = preselected(s);
                 return;
+            }
+            if (told !== null) {
+                this.slotSent = this.slotIs = told;
+                told = null;
+                this.slotOk = false;
+                this.slotAt = now;
+                this.slotOld = cur;
             }
             if (Math.abs(cur - this.slotIs) <= 1)
                 this.slotOk = true;
@@ -1118,25 +1137,28 @@
                     this.slotSent = this.slotIs = cur;
             } // the sim made another value of it, or did not take it: then once more
             else if (this.slotOk) {
-                const d = cur - this.slotIs, fake = this.slotSent === HIGH || this.slotSent === LOW;
-                this.slotSent = this.slotIs = cur;
-                if (!this.nudging && ((fake && Math.abs(d) <= 5000) || cur <= 45000))
-                    s.setL('EMB120_ALT_PRE', Math.max(0, fake && Math.abs(d) <= 5000 ? preselected(s) + d : cur));
+                const d = cur - this.slotIs, fake = this.slotSent === HIGH || this.slotSent === LOW, step = fake ? Math.abs(d) <= 5000 : this.held !== null && Math.abs(d) <= 1000 && d % 100 === 0;
+                this.slotSent = this.slotIs = cur; // a step counts from the preselector
+                if (now - this.lockAt > 2000 && (step || cur <= 45000))
+                    s.setL('EMB120_ALT_PRE', Math.max(0, step ? preselected(s) + d : cur)); // as ALT comes on the sim may write the altitude of the moment itself
             }
             const pre = preselected(s);
             if (pre !== this.pre) {
                 this.pre = pre;
                 if (lv(s, 'AP_ALTSEL') === 2) {
                     s.setL('EMB120_AP_ALTSEL', 1);
-                    if (on(s, ALT))
+                    if (on(s, ALT)) {
+                        this.held = null;
+                        leaveAlt(s);
                         s.key('AP_ALT_HOLD');
+                    }
                 }
             } // the knob turned while capturing: back to armed, without a vertical mode
             const v = vs(s), ref = s.get('AUTOPILOT AIRSPEED HOLD VAR', 'knots'), flc = on(s, FLC);
             if (this.far === HIGH ? v < -300 || (flc && v < 100 && ias$1(s) < ref - 5) : v > 300 || (flc && v > -100 && ias$1(s) > ref + 5))
                 this.far = this.far === HIGH ? LOW : HIGH;
-            const free = (on(s, AP) || on(s, 'AUTOPILOT FLIGHT DIRECTOR ACTIVE')) && !on(s, ALT) && lv(s, 'AP_ALTSEL') <= 0 && !this.syncing, want = this.nudging ? this.target : free ? this.far : pre;
-            if (want !== this.slotSent && now - this.slotAt > 300)
+            const free = (on(s, AP) || on(s, 'AUTOPILOT FLIGHT DIRECTOR ACTIVE')) && !on(s, ALT) && lv(s, 'AP_ALTSEL') <= 0 && !this.syncing, want = this.held !== null ? this.held : free ? this.far : pre;
+            if (told === null && want !== this.slotSent && now - this.slotAt > 300)
                 this.select(s, now, want);
         }
         select(s, now, v) { this.slotOld = slot(s); this.slotSent = this.slotIs = v; this.slotOk = false; this.slotAt = now; s.key('AP_ALT_VAR_SET_ENGLISH', v); }
@@ -1174,19 +1196,8 @@
             }
             if (!d)
                 return;
-            if (this.nudging || (on(s, ALT) && this.held !== null)) {
-                if (!this.nudging) {
-                    this.nudging = true;
-                    this.target = this.held;
-                }
-                this.target += 25 * d;
-                this.nudgeAt = now;
-                s.setL('EMB120_AP_NUDGE', 1);
-                this.select(s, now, this.target);
-                s.key('AP_VS_VAR_SET_ENGLISH', this.target > alt(s) ? 200 : -200);
-                if (!on(s, VSH))
-                    s.key('AP_PANEL_VS_HOLD');
-            }
+            if (on(s, ALT) && this.held !== null)
+                this.held += 25 * d;
             else if (this.mode === 'CLM')
                 this.offset -= d; // nose up = slower
             else if (this.mode === 'DSC') {

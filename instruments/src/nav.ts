@@ -173,7 +173,6 @@ export function apModes(sim: Sim): { lat: string; latArm: string; vert: string; 
   const sel = sim.get('L:EMB120_AP_ALTSEL', 'number'); let vert = '', vertArm = '';
   if (ga) vert = 'GA';
   else if (gsHold) vert = 'GS';
-  else if (b('L:EMB120_AP_NUDGE')) vert = 'ALT';
   else if (b('AUTOPILOT ALTITUDE LOCK')) vert = sel === 2 ? 'ALTS' : 'ALT';   // ALTS = capturing the preselected altitude
   else if (b('AUTOPILOT FLIGHT LEVEL CHANGE')) vert = b('L:EMB120_AP_CLM') ? 'CLM' : 'IAS';
   else if (b('AUTOPILOT VERTICAL HOLD')) vert = b('L:EMB120_AP_DSC') ? 'DSC' : 'VS';
