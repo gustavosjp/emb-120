@@ -11,7 +11,7 @@ GREY, SHADE, PRIMER, BLACK = (86, 97, 106), (66, 75, 83), (44, 56, 47), (13, 13,
 
 # ================================================================ glareshield
 TAN = np.tan(np.radians(9)); TAP = np.tan(np.radians(7)); XB, XE = .430, .585   # the fold, and where the ends that go down begin
-def lift(x): s = np.where(x > 0, x, -x * .285 / .280); return .0045 * st(-s, -.297, -.288) + .0080 * st(-s, -.240, -.207)   # the plates in the middle are taller
+def lift(x): s = np.where(x > 0, x, -x * .285 / .280); return .0025 * st(-s, -.297, -.288) + .0145 * st(-s, -.238, -.212)   # the plates in the middle are taller
 def proud(x): s = np.where(x > 0, x, -x * .285 / .280); return .0010 * (s < .2925) + .0018 * (s < .2445)
 RISE, HOOD = .015, .055   # the strip stands this much higher, under a thinner coaming; how far the coaming goes on aft over the strip
 low_ = lambda a: np.interp(a, [.585, .70, .78, .82], [.520, .468, .435, .419]); nose_ = lambda a: np.interp(a, [.585, .70, .78, .82], [5.398, 5.362, 5.340, 5.343])   # underside and nose of the coaming
@@ -20,26 +20,26 @@ def D(P, hood=False, no=None):   # how far a point of the glareshield moves
     o[:, 2] -= TAN * np.clip(a - XB, 0, XE - XB) * w
     o[:, 1] += RISE * ((1 - np.clip((P[:, 1] - low_(a)) / .034, 0, 1)) * (P[:, 2] < nose_(a) + .036) if hood else 1)
     if no is not None: o[:, 1] *= 1 - st(no[:, 1], 0, .7) * st(a, .560, .590)   # the ends fall away on top: only what faces down goes up
-    if hood: o[:, 1] += lift(P[:, 0]) * st(P[:, 1], .512, .521) * (1 - st(P[:, 2], 5.46, 5.80))
+    if hood: o[:, 1] += lift(P[:, 0]) * st(P[:, 1], .5139, .5146) * (1 - st(P[:, 2], 5.46, 5.80))
     return o
 
 
 def bent(P, no, hood):   # normals of the moved surface
     a = np.abs(P[:, 0]); w = (1 - st(P[:, 2], 5.50, 5.80)) if hood else 1.; n = no.copy(); n[:, 0] += TAN * np.sign(P[:, 0]) * ((a > XB) & (a < XE)) * w * no[:, 2]
-    if hood: e = 1e-4; n[:, 0] -= (lift(P[:, 0] + e) - lift(P[:, 0] - e)) / (2 * e) * st(P[:, 1], .512, .521) * no[:, 1]
+    if hood: e = 1e-4; n[:, 0] -= (lift(P[:, 0] + e) - lift(P[:, 0] - e)) / (2 * e) * st(P[:, 1], .5139, .5146) * no[:, 1]
     return unit(n)
 
 
-def split(at, I, cuts):   # cuts the triangles where the strip folds or steps; at = attributes by name
+def split(at, I, cuts, x=0):   # cuts the triangles where the strip folds or steps; at = attributes by name
     at = {k: list(v) for k, v in at.items()}; T = [tuple(t) for t in I]
     for c in cuts:
         new, memo = [], {}
         def mid(i, j):
             k = (min(i, j), max(i, j))
-            if k not in memo: p, q = at['POSITION'][k[0]], at['POSITION'][k[1]]; f = (c - p[0]) / (q[0] - p[0]); [v.append(v[k[0]] + (v[k[1]] - v[k[0]]) * f) for v in at.values()]; memo[k] = len(at['POSITION']) - 1
+            if k not in memo: p, q = at['POSITION'][k[0]], at['POSITION'][k[1]]; f = (c - p[x]) / (q[x] - p[x]); [v.append(v[k[0]] + (v[k[1]] - v[k[0]]) * f) for v in at.values()]; memo[k] = len(at['POSITION']) - 1
             return memo[k]
         for t in T:
-            s = [0 if abs(at['POSITION'][i][0] - c) < 1e-6 else np.sign(at['POSITION'][i][0] - c) for i in t]
+            s = [0 if abs(at['POSITION'][i][x] - c) < 1e-6 else np.sign(at['POSITION'][i][x] - c) for i in t]
             if min(s) >= 0 or max(s) <= 0: new.append(t); continue
             if 0 in s: k = s.index(0); i, a, b = t[k], t[(k + 1) % 3], t[(k + 2) % 3]; m = mid(a, b); new += [(i, a, m), (i, m, b)]; continue
             k = next(k for k in range(3) if s[k] != s[(k + 1) % 3] and s[k] != s[(k + 2) % 3]); i, a, b = t[k], t[(k + 1) % 3], t[(k + 2) % 3]; m, n = mid(i, a), mid(i, b); new += [(i, m, n), (m, a, b), (m, b, n)]
@@ -64,7 +64,7 @@ for nm in ('CK_GLARESHIELD', 'CK_GLARESHIELD_EMIS'):
             P = at['POSITION'][:, :3]; c = comps(P, I); u = [r for r in np.unique(c[I[:, 0]]) if (lambda lo, hi: hi[2] > 5.56 and hi[1] < .447 and lo[1] < .34)(P[c == r].min(0), P[c == r].max(0))]; assert len(u) == 1, u
             Q = P[c == u[0]]; Q = Q[np.unique(Q.round(6), axis=0, return_index=True)[1]]; I = I[c[I[:, 0]] != u[0]]; bk, fr = Q[Q[:, 2] > np.interp(np.abs(Q[:, 0]), [0, .585, .80], [5.50, 5.50, 5.46])], None
             fr = Q[~(Q[:, None] == bk[None]).all(2).any(1)]; TRAY = [q[np.argsort(q[:, 0])] for q in (fr, bk)]; print('tray', [q.shape for q in TRAY], [q[0].round(3) for q in TRAY])
-        at, I = split(at, I, CUT); P = at['POSITION'][:, :3]; no = at['NORMAL'][:, :3]; hood = True; plate = P[:, 2] < 5.452
+        at, I = split(at, I, CUT); at, I = split({k: A(v) for k, v in at.items()}, I, [.5139, .5146], 1); P = at['POSITION'][:, :3]; no = at['NORMAL'][:, :3]; hood = True; plate = P[:, 2] < 5.452
         c = P[I].mean(1); wall = (np.abs(P[I][:, :, 2] - c[:, 2:]).max(1) < 1) & (c[:, 1] < .5225) & (m != 'EMB120_CkGlare'); out = proud(c[:, 0]) * wall   # plates that stand proud: their points are their own
         at = {k: v[I].reshape(-1, v.shape[1]) for k, v in at.items()}; I = np.arange(len(I) * 3).reshape(-1, 3); P = at['POSITION'][:, :3]; no = bent(P, at['NORMAL'][:, :3], hood); P = P + D(P, hood, at['NORMAL'][:, :3] if m == 'EMB120_CkGlare' else None); P[:, 2] -= np.repeat(out, 3)
         if m == 'EMB120_CkGlare': p['material'] = FINE['plast'][0]; at['TEXCOORD_0'] = at['TEXCOORD_0'] * FINE['glare'][1] / FINE['plast'][1]; at['COLOR_0'] = np.tile(lin((27, 28, 30)), (len(P), 1))   # hard plastic, not leather
@@ -194,9 +194,9 @@ gp = d['meshes'][N[ix['CK_GLARESHIELD']]['mesh']]['primitives']; gp = max((p for
 def top(x, z):   # height of the coaming under a point
     p = A([x, z]); a_, b_, c_ = (GT[:, k][:, [0, 2]] for k in range(3)); v0, v1, v2 = b_ - a_, c_ - a_, p - a_; de = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]; ok = np.abs(de) > 1e-12; u = np.where(ok, (v2[:, 0] * v1[:, 1] - v1[:, 0] * v2[:, 1]) / np.where(ok, de, 1), -1); w = np.where(ok, (v0[:, 0] * v2[:, 1] - v2[:, 0] * v0[:, 1]) / np.where(ok, de, 1), -1); k = ok & (u > -1e-6) & (w > -1e-6) & (u + w < 1 + 1e-6); y = GT[k, 0, 1] + u[k] * (GT[k, 1, 1] - GT[k, 0, 1]) + w[k] * (GT[k, 2, 1] - GT[k, 0, 1]); return y.max() if len(y) else np.nan
 # the coaming goes on aft over the strip as a plate with a thin round edge, dark underneath
-X = np.linspace(-.838, .838, 337); a = np.abs(X); fold = D(np.c_[X, 0 * X + .3, 0 * X + 5.42])[:, 2]; Z0 = nose_(a) + fold; reach = HOOD * (1 - .5 * st(a, .78, .84)); blur = lambda v: np.convolve(np.pad(v, 3, 'edge'), [.05, .12, .20, .26, .20, .12, .05], 'valid')
-low = low_(a) + RISE + lift(X); H0 = A([np.nanmax([top(x, z) for z in z0 + A([.012, .02, .027, .034, .04])] + [-9.]) for x, z0 in zip(X, Z0)]); H0 = blur(np.maximum(H0, low + .0165) + .0012); low = blur(low); root = A([np.nanmax([top(x, z0 + .11), 0]) for x, z0 in zip(X, Z0)]); root = blur(np.where((root > .3) & (root < H0), root, H0 - .040)); assert (H0 > .4).all()   # past the coaming's own end it just goes down
-SEC = [(.110, root - .002), (.085, root + (H0 - root) * .42), (.060, root + (H0 - root) * .84), (.040, H0), (.0, H0)] + [(-reach + .012, H0 - .0002), (-reach + .005, H0 - .0014), (-reach + .0012, H0 - .0044), (-reach, H0 - .0082), (-reach + .0012, H0 - .0118), (-reach + .005, H0 - .0146), (-reach + .012, H0 - .0156), (0 * X - .002, (H0 - .0156 + low) / 2), (0 * X + .034, low + .0004)]
+X = np.linspace(-.838, .838, 337); a = np.abs(X); fold = D(np.c_[X, 0 * X + .3, 0 * X + 5.42])[:, 2]; Z0 = nose_(a) + fold; deep = .70 + .52 * st(a, .212, .238) - .22 * st(a, .32, .42); reach = HOOD * (1 - .5 * st(a, .78, .84)); blur = lambda v: np.convolve(np.pad(v, 3, 'edge'), [.05, .12, .20, .26, .20, .12, .05], 'valid')
+low = low_(a) + RISE + lift(X); H0 = A([np.nanmax([top(x, z) for z in z0 + A([.012, .02, .027, .034, .04])] + [-9.]) for x, z0 in zip(X, Z0)]); H0 = blur(np.maximum(H0, low + .0009 + .0156 * deep) + .0012); low = blur(low); root = A([np.nanmax([top(x, z0 + .11), 0]) for x, z0 in zip(X, Z0)]); root = blur(np.where((root > .3) & (root < H0), root, H0 - .040)); assert (H0 > .4).all()   # past the coaming's own end it just goes down
+SEC = [(.110, root - .002), (.085, root + (H0 - root) * .42), (.060, root + (H0 - root) * .84), (.040, H0), (.0, H0)] + [(-reach + .012, H0 - .0002), (-reach + .005, H0 - .0014), (-reach + .0012, H0 - .0044 * deep), (-reach, H0 - .0082 * deep), (-reach + .0012, H0 - .0118 * deep), (-reach + .005, H0 - .0146 * deep), (-reach + .012, H0 - .0156 * deep), (0 * X - .002, (H0 - .0156 * deep + low) / 2), (0 * X + .034, low + .0004)]
 V = np.stack([np.c_[X, y, Z0 + z] for z, y in SEC], 1); m = len(SEC); V = V.reshape(-1, 3); I = A([t for j in range(len(X) - 1) for i in range(m - 1) for t in ((j * m + i, j * m + i + 1, (j + 1) * m + i + 1), (j * m + i, (j + 1) * m + i + 1, (j + 1) * m + i))]); T = V[I]; no = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); I = I[:, ::-1] if no[(I < m * 200).all(1) & (I % m < 4).all(1)][:, 1].sum() < 0 else I
 OUT.setdefault(('CK_FOOTWELL', 'plast'), []).append(smoothed(V, I, 'plast', (27, 28, 30))); GT = np.concatenate([GT, V[I]])
 for e in (0, len(X) - 1): q = V[e * m:e * m + m]; put(np.r_[q, q.mean(0)[None]], [(i, (i + 1) % m, m) for i in range(m)], 'plast', (27, 28, 30), ref=(np.sign(X[e]), 0, 0))
