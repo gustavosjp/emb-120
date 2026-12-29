@@ -28,6 +28,7 @@ function world(init = {}) {
     else if ((m = /^TOGGLE_STARTER(\d)$/.exec(k))) flip(`GENERAL ENG STARTER:${m[1]}`); else if ((m = /^TURBINE_IGNITION_SWITCH_SET(\d)$/.exec(k))) V[`TURB ENG IGNITION SWITCH EX1:${m[1]}`] = a;
     else if ((m = /^TOGGLE_ELECT_FUEL_PUMP(\d)$/.exec(k))) flip(`GENERAL ENG FUEL PUMP SWITCH:${m[1]}`); else if ((m = /^ANTI_ICE_TOGGLE_ENG(\d)$/.exec(k))) flip(`ENG ANTI ICE:${m[1]}`); else if ((m = /^TOGGLE_FEATHER_SWITCH_(\d)$/.exec(k))) flip(`PROP FEATHER SWITCH:${m[1]}`);
     else if (k === 'AP_ALT_VAR_SET_ENGLISH') V['AUTOPILOT ALTITUDE LOCK VAR'] = a; else if (k === 'YAW_DAMPER_ON') V['AUTOPILOT YAW DAMPER'] = 1; else if (k === 'YAW_DAMPER_OFF') V['AUTOPILOT YAW DAMPER'] = 0; else if (k === 'YAW_DAMPER_TOGGLE') V['AUTOPILOT YAW DAMPER'] = V['AUTOPILOT YAW DAMPER'] ? 0 : 1; else if (k === 'AP_BANK_HOLD_ON') V['AUTOPILOT BANK HOLD'] = 1;
+    else if (k === 'AP_PITCH_LEVELER_ON') V['AUTOPILOT PITCH HOLD'] = 1; else if (k === 'SYNC_FLIGHT_DIRECTOR_PITCH') { /* takes the attitude of now */ }
     else ok(false, `unknown event ${k}`);
   };
   const sim = { get, getString: () => '', setL: (n, v) => { V[`L:${n}`] = v; }, key, now: () => ms }, sys = new OverheadSys();
