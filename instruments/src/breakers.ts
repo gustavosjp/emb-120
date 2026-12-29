@@ -11,8 +11,9 @@ export const breakerIds = (): string[] => {
 /** Is one of these pulled? 'F26+F27' counts only with both out: two supplies, either is enough. */
 export const cb = (s: Sim, ...ids: string[]): boolean => ids.some((e) => e.split('+').every((k) => s.get(`L:EMB120_CB_${k}`, 'bool') > 0));
 
-/** Landing gear lever DOWN. With B25 (LANDING GEAR UP/DOWN CONTROL) out it moves on its own and the sim's handle stays where it was (tools/lib/gear-free-fall.mjs). */
-export const gearLever = (s: Sim): boolean => s.get(cb(s, 'B25') ? 'L:EMB120_GEAR_LEVER' : 'GEAR HANDLE POSITION', 'bool') > 0;
+/** Landing gear lever DOWN. With B25 (LANDING GEAR UP/DOWN CONTROL) out, or the free fall selector in EMERG, it moves on its own and the sim's handle stays where it was (tools/lib/gear-free-fall.mjs). */
+export const gearLoose = (s: Sim): boolean => cb(s, 'B25') || s.get('L:EMB120_FF_SEL', 'bool') > 0;
+export const gearLever = (s: Sim): boolean => s.get(gearLoose(s) ? 'L:EMB120_GEAR_LEVER' : 'GEAR HANDLE POSITION', 'bool') > 0;
 
 /** Breakers behind the overhead switches: with one of them out the lever still moves, but the system is as with the switch OFF. What a system does without its
  * power (valve shut, heater cold) is read from the breaker's name; the manual at hand does not list it [EST]. */
