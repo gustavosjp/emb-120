@@ -239,6 +239,35 @@ def flush(where):
         if kind != 'mat': at['COLOR_0'] = g.add(f32(c), 'VEC3')
         prims.append({'attributes': at, 'indices': g.add(I.astype(np.uint32).reshape(-1, 1), 'SCALAR', 34963), 'material': FINE[kind][0], 'mode': 4}); print(where, kind, len(P), 'points')
     return prims
+# LOW SPEED ALARM box: 150 x 48 mm, close behind the edge of the coaming, on the centre line. Black face; horn, light and the TEST button in its big light ring; grey body that goes down forward
+LX, LF, LW, LH = 0., 5.505, .150, .048; LB = max(top(LX + x, LF + z) for x in (-.07, 0, .07) for z in (0, .01)) + .004; print('alarm box: bottom', round(LB, 4))   # u: metres to the right of its middle, v: over its bottom
+def lathe(u, v, prof, rgb, seg=36):   # turned part standing on the face: (radius, height over the face), from the outer foot to the middle
+    th = np.arange(seg) * 2 * np.pi / seg
+    for (r0, h0), (r1, h1) in zip(prof, prof[1:]):   # each band with an edge of its own
+        V = np.concatenate([np.c_[LX - u - r * np.cos(th), LB + v + r * np.sin(th), np.full(seg, LF - h)] for r, h in ((r0, h0), (r1, h1))]); I = A([t for i in range(seg) for k in [(i + 1) % seg] for t in ((i, k, seg + k), (i, seg + k, seg + i))]); T = V[I]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); k = np.linalg.norm(n, axis=1) > 1e-12; I, T, n = I[k], T[k], n[k]
+        c = T.mean(1) - [LX - u, LB + v, 0]; want = c[:, :2] * (h1 - h0) * 1. if h1 != h0 and r0 == r1 else None; flip = (n[:, :2] * want).sum(1) < 0 if want is not None else n[:, 2] > 0
+        I[flip] = I[flip][:, ::-1]; OUT.setdefault(('CK_FOOTWELL', 'plast'), []).append(smoothed(V, I, 'plast', rgb))
+def box_(u0, u1, v0, v1, h0, h1, rgb, kind='plast', b=0.): slab([(LX - u0, LB + v0), (LX - u1, LB + v0), (LX - u1, LB + v1), (LX - u0, LB + v1)], LF - h0, LF - h1, 'z', kind, rgb, b)
+w = LW / 2; box_(-w, w, 0, LH, -.003, 0, (17, 18, 20), b=.0006); box_(-w + .004, w - .004, -.012, .0005, -.012, -.004, (14, 14, 15))   # face; the foot, set back in the dark
+slab([(LF + .003, LB), (LF + .003, LB + LH), (LF + .055, LB + LH - .001), (LF + .150, LB + LH - .019), (LF + .150, LB - .035)], LX - w, LX + w, 'x', 'paint', (104, 116, 125))
+lathe(-.049, .0245, [(.0205, 0), (.0205, .0125), (.0193, .0137), (.0150, .0137), (.0134, .0120), (.0134, .0008), (0, .0008)], (40, 42, 45)); lathe(-.049, .0245, [(.0130, .0009), (.0130, .0010), (0, .0010)], (5, 5, 6))
+for q in ((.0005, .0024, .0204, .0400), (.0196, .0265, .0204, .0400), (.0024, .0196, .0204, .0214), (.0024, .0196, .0386, .0400)): box_(*q, 0, .0082, (30, 31, 33))
+box_(.0024, .0196, .0214, .0386, 0, .0070, (12, 12, 13)); lathe(.048, .0195, [(.0155, 0), (.0155, .0022), (.0143, .0036), (.0088, .0036), (.0078, .0026), (.0078, 0)], (196, 192, 178)); box_(.0335, .0650, .0368, .0446, 0, .0010, (150, 148, 138))
+OLD = A([0, .551, 5.715]); at_ = lambda u, v, z=0.: A([LX - u, LB + v, LF + z]); shut = []
+for p in d['meshes'][N[ix['CK_WINDOWS']]['mesh']]['primitives']:
+    P = g.acc(p['attributes']['POSITION'])[:, :3].astype(float).copy(); I = g.acc(p['indices']).reshape(-1, 3).astype(int)
+    if not len(I): continue
+    c = comps(P, I); ok = (np.abs(P[:, 0]) < .108) & (P[:, 1] > .495) & (P[:, 1] < .60) & (P[:, 2] > 5.69) & (P[:, 2] < 5.80); bad = np.unique(c[~ok]); k = ok & ~np.isin(c, bad)
+    if not k.any(): continue
+    if MT[p['material']] == 'EMB120_CkAtlas':   # the two legends go with it
+        for q, u, v, sc in ((k & (P[:, 1] < .54), .003, .0046, .62), (k & (P[:, 1] > .54), .0493, .0407, .85)): assert q.sum() > 40; m_ = (P[q].min(0) + P[q].max(0)) / 2; P[q] = (P[q] - m_) * sc + at_(u, v, -.0003 if sc < .7 else -.0013)
+        p['attributes'] = dict(p['attributes'], POSITION=g.add(f32(P), 'VEC3')); shut.append('legends')
+    else: J = I[~k[I].any(1)]; J = J if len(J) else I[:1] * 0; p['indices'] = g.add(J.astype(np.uint32).reshape(-1, 1), 'SCALAR', 34963); shut.append(int(k.sum()))
+print('alarm box: old one out', shut)
+for nm, c, u, v, z in (('SCREEN_AUX_L2', (-.0280, .5500, 5.7072), .0110, .0300, -.0074), ('LS_TEST_HIT', (-.0680, .5500, 5.6990), .0480, .0195, -.0160), ('PR_LS_TEST', (-.0682, .5500, 5.7150), .0480, .0195, -.0002)):
+    mv = at_(u, v, z) - c; N[ix[nm]]['translation'] = [float(x) for x in A(N[ix[nm]].get('translation', [0, 0, 0]), float) + mv]
+    for q in [a['samplers'][c_['sampler']] for a in d['animations'] for c_ in a['channels'] if c_['target'] == {'node': ix[nm], 'path': 'translation'}]: q['output'] = g.add(f32(g.acc(q['output']) + mv), 'VEC3', None)
+
 for S_ in 'LR': m = d['meshes'][N[ix[f'YOKE_COLUMN_{S_}_MESH']]['mesh']]; m['primitives'] = m['primitives'] + flush(f'YOKE_COLUMN_{S_}_MESH')
 prims = flush('CK_FOOTWELL')
 d['meshes'].append({'name': 'CK_FOOTWELL', 'primitives': prims}); N.append({'name': 'CK_FOOTWELL', 'mesh': len(d['meshes']) - 1, 'extensions': {'ASOBO_unique_id': {'id': 'CK_FOOTWELL'}}}); d['scenes'][0]['nodes'].append(len(N) - 1)
