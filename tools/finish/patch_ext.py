@@ -63,7 +63,7 @@ for n in d['nodes']:
     else:base=np.array(m['pbrMetallicRoughness']['baseColorFactor'][:3]);vc=np.ones((len(ps),3))
     if k=='TCARPET':base=base*1.7
     if 'COLOR_0' in A:vc=vc*g.acc(A['COLOR_0'])[:,:3]
-    a=ao[n['name']][:len(ps)] if n['name'] in ao.files and len(ao[n['name']])==len(ps) else np.ones(len(ps));a=np.clip(a,0,1)**.55;lo=np.array([.62,.60,.56]) if 'Cabin' in m['name'] else np.array([.46,.42,.36]);vc=vc*(lo+(1-lo)*a[:,None])
+    a=ao[n['name']][:len(ps)] if n['name'] in ao.files and len(ao[n['name']])==len(ps) else np.ones(len(ps));a=np.clip(a,0,1)**.55;lo=np.array([.86,.85,.84]) if 'Cabin' in m['name'] else np.array([.74,.72,.69]);vc=vc*(lo+(1-lo)*a[:,None])
     if 'RIVET' in n['name']:   # thousands of tiny heads: weld the seams between their faces, the dome shades smooth
         _,f,iv=np.unique(np.round(ps*2e4).astype(int),axis=0,return_index=True,return_inverse=True);iv=iv.reshape(-1);nn=np.zeros((len(f),3));np.add.at(nn,iv,no);l=np.linalg.norm(nn,axis=1,keepdims=True)
         if (l>1e-3).all():cnt-=len(ps)-len(f);ps,no,vc=ps[f],nn/l,vc[f];I=iv[I];I=I[(I[:,0]!=I[:,1])&(I[:,1]!=I[:,2])&(I[:,0]!=I[:,2])]
@@ -73,9 +73,9 @@ for n in d['nodes']:
     if len(ps)>40:
         va=np.abs(no).argmax(1)
         for ax in range(3):
-            ok=(np.abs(no[I].mean(1))[:,ax]>.42)&((va[I]==ax).sum(1)>=2);fa=np.where(ok&(np.abs(no[I].mean(1))[:,ax]>=np.abs(no[I].mean(1)).max(1)*.75),ax,fa)
+            ok=(np.abs(no[I].mean(1))[:,ax]>(.6 if k=='TLEATHER' else .42))&((va[I]==ax).sum(1)>=2);fa=np.where(ok&(np.abs(no[I].mean(1))[:,ax]>=np.abs(no[I].mean(1)).max(1)*.75),ax,fa)
     key=I*3+fa[:,None];uq,inv=np.unique(key,return_inverse=True);inv=inv.reshape(-1,3);vi,ax=uq//3,uq%3
-    if len(uq)>len(ps)*1.12 and len(ps)>60:   # too many splits: one axis per vertex instead (a slight stretch at the turn, no extra vertices)
+    if len(uq)>len(ps)*1.12 and len(ps)>60 and k!='TLEATHER':   # too many splits: one axis per vertex instead (a slight stretch at the turn, no extra vertices); not on the seats, where the leather came out in stripes round every edge)
         va=np.abs(no).argmax(1);vi=np.arange(len(ps));ax=va;inv=I
     ps2,no2,vc2=ps[vi],no[vi],vc[vi];cnt+=len(vi)-len(ps)
     ua=np.where(ax==0,2,0);va_=np.where(ax==1,2,1);r=np.arange(len(vi));off=(sum(map(ord,n['name']))%97)/97

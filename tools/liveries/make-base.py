@@ -10,7 +10,6 @@ for d in (B + '/texture', W + '/finish/src/pre33', W + '/finish/pkg', W + '/fini
 subprocess.run(['node', ROOT + '/tools/generate-livery.mjs', W + '/sim', W + '/prev', '--blank'], check=True)
 os.replace(W + '/prev/livery.png', B + '/texture/EMB120_LIVERY.PNG')
 F = W + '/finish'; T = ROOT + '/tools/finish/'
-for f in ('LIVERY_DUST.png', 'LIVERY_MUL.png'): shutil.copy(T + 'data/' + f, F + '/src')
 shutil.copy(T + 'gl.py', F)
 for e in ('gltf', 'bin'): shutil.copy(f'{FIN}/src/e1.{e}', F + '/src'); shutil.copy(f'{FIN}/pkg/EMB120ER.{e}', F + '/pkg')
 shutil.copy(FIN + '/src/pre33/EMB120_LIVERY_COMP.PNG', F + '/src/pre33')

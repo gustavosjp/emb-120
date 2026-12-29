@@ -365,7 +365,7 @@ function drawFuselageAndTailProfile(isPort) {
     const zs = [7.80, ...FR], ys = [1.25, ...LJ, -1.15];
     for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
       const [x0, y0] = pt(zs[i], ys[j]), [x1, y1] = pt(zs[i + 1], ys[j + 1]), v = rnd();
-      ctx.fillStyle = v < 0.5 ? 'rgba(70, 78, 90, ' + (0.025 + 0.06 * v).toFixed(3) + ')' : 'rgba(255, 255, 255, ' + (0.04 * (v - 0.5)).toFixed(3) + ')';
+      ctx.fillStyle = v < 0.5 ? 'rgba(70, 78, 90, ' + (0.010 + 0.03 * v).toFixed(3) + ')' : 'rgba(255, 255, 255, ' + (0.02 * (v - 0.5)).toFixed(3) + ')';
       ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
     }
     const DOORS = HOLES;   // baggage door, overwing exit (both sides), airstair door (port, lib/main-door.mjs)
@@ -373,7 +373,7 @@ function drawFuselageAndTailProfile(isPort) {
     ctx.fillStyle = RV('none', 'rgba(58, 64, 74, 0.09)');   // flush heads: a hint of colour, no relief
     for (const yf of LJ) for (let z = -9.2; z <= 4.38; z += 0.025) for (const o of [-0.012, 0.012]) dot(z, yf + o);
     // grime: a soft darker band along the belly and a lighter wash on the crown
-    const [, yb0] = pt(0, -0.55), [, yb1] = pt(0, -1.15), gB = ctx.createLinearGradient(0, yb0, 0, yb1); gB.addColorStop(0, 'rgba(80, 74, 66, 0)'); gB.addColorStop(1, 'rgba(80, 74, 66, 0.10)');
+    const [, yb0] = pt(0, -0.55), [, yb1] = pt(0, -1.15), gB = ctx.createLinearGradient(0, yb0, 0, yb1); gB.addColorStop(0, 'rgba(80, 74, 66, 0)'); gB.addColorStop(1, 'rgba(80, 74, 66, 0.07)');
     const [xa] = pt(7.8, 0), [xb] = pt(-9.2, 0); ctx.fillStyle = gB; ctx.fillRect(Math.min(xa, xb), yb0, Math.abs(xb - xa), yb1 - yb0);
   }
   // Rudder hinge seam line on vertical fin
@@ -848,17 +848,6 @@ drawNacelleSide(false);
     const md = ctx.getImageData(0, 0, W * K, H * K).data, mk = new Uint8Array(W * K * H * K); for (let i = 0; i < mk.length; i++) mk[i] = md[i * 4];
     await fetch('/mask', { method: 'POST', body: mk }); }
   cv.width = W; cv.height = H;   // everything below at 4096
-  // baked ambient occlusion (tools/bake-livery-ao.py, 2048 px) stretched to the atlas; white when there is none yet
-  { const im = new Image(); const ok = await new Promise((r) => { im.onload = () => r(true); im.onerror = () => r(false); im.src = '/ao.png'; });
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); if (ok) { ctx.imageSmoothingQuality = 'high'; ctx.filter = 'blur(6px)'; ctx.drawImage(im, 0, 0, W, H); ctx.filter = 'none'; }   // blurred: the bake's texels are 2 px here and jag where parts meet
-    const ad = ctx.getImageData(0, 0, W, H).data, ao = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) ao[i] = ad[i * 4] || 255;   // 0 = never baked
-    await fetch('/ao', { method: 'POST', body: ao }); }
-  // airflow grime overlay made with Nano Banana (tools/data/nanobanana/grime.png), tiled every 4 m along the airplane
-  { const im = new Image(); const ok = await new Promise((r) => { im.onload = () => r(true); im.onerror = () => r(false); im.src = '/grime.png'; });
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-    if (ok) { const t = document.createElement('canvas'); t.width = t.height = 768; t.getContext('2d').drawImage(im, 0, 0, 768, 768); ctx.fillStyle = ctx.createPattern(t, 'repeat'); ctx.fillRect(0, 0, W, H); }
-    const gd = ctx.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) g[i] = gd[i * 4];
-    await fetch('/grime', { method: 'POST', body: g }); }
   // relief pass: the same drawing again, heights only
   enterRelief();
   drawFuselageAndTailProfile(true); drawFuselageAndTailProfile(false); drawWingPlanform(true); drawWingPlanform(false);
@@ -1020,40 +1009,20 @@ function writeRgbPngFromRgba(path, rgba, size, alpha = null) {
 // =====================================================================================================================================
 // Run Headless Chrome to rasterize 4096x4096 vector canvas and capture RGBA pixels
 // =====================================================================================================================================
-let capturedRgba = null, capturedHeight = null, capturedAo = null, capturedGrime = null, capturedMask = null, resolveHeight;
+let capturedRgba = null, capturedHeight = null, capturedMask = null, resolveHeight;
 const heightPromise = new Promise((r) => { resolveHeight = r; });
 let resolveCapture;
 const capturePromise = new Promise((r) => { resolveCapture = r; });
 
 const srv = createServer((req, res) => {
-  if (req.method === 'GET' && req.url === '/grime.png') {
-    const f = join(resolve(import.meta.dirname), 'data', 'nanobanana', 'grime.png');
-    if (!existsSync(f)) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(readFileSync(f)); return;
-  }
   if (req.method === 'POST' && req.url === '/mask') {
     const chunks = []; req.on('data', (c) => chunks.push(c));
     req.on('end', () => { capturedMask = Buffer.concat(chunks); res.writeHead(200); res.end('ok'); });
     return;
   }
-  if (req.method === 'POST' && req.url === '/grime') {
-    const chunks = []; req.on('data', (c) => chunks.push(c));
-    req.on('end', () => { capturedGrime = Buffer.concat(chunks); res.writeHead(200); res.end('ok'); });
-    return;
-  }
-  if (req.method === 'GET' && req.url !== '/ao.png' && req.url.startsWith('/')) {
+  if (req.method === 'GET' && req.url.startsWith('/')) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(LIVERY_HTML);
-    return;
-  }
-  if (req.method === 'GET' && req.url === '/ao.png') {
-    const f = join(resolve(import.meta.dirname), 'data', 'livery_ao.png');
-    if (!existsSync(f)) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'Content-Type': 'image/png' }); res.end(readFileSync(f)); return;
-  }
-  if (req.method === 'POST' && req.url === '/ao') {
-    const chunks = []; req.on('data', (c) => chunks.push(c));
-    req.on('end', () => { capturedAo = Buffer.concat(chunks); res.writeHead(200); res.end('ok'); });
     return;
   }
   if (req.method === 'POST' && req.url === '/height') {
@@ -1113,8 +1082,8 @@ if (!capturedRgba || capturedRgba.length !== BIG * BIG * 4) {
   throw new Error(`Expected 268435456 RGBA bytes, got ${capturedRgba ? capturedRgba.length : 0}`);
 }
 
-// Weathering [Tu-154 study 22/12]: the baked occlusion shades the paint a little and gathers grime where the air does not wash the skin
-// (wing roots, under the nacelles, round fairings), broken up by noise so it reads as dirt, not as a shadow
+// Weathering: light and crisp. A clean airliner, a thin line of dust behind the joints and a few drain marks under the belly. No clouds, smudges or
+// painted shadows: the simulator draws the shadows itself, and its sharpening turns a stain of 2 % into mould and a soft smudge into a black halo.
 /** Skin of the fuselage charts (metres): what keeps a smooth white hull from looking like a plain block:
  * dust drawn aft from every frame joint and down from every lap joint, faint rain marks, gloss that differs from sheet to sheet, and sheets that are not quite flat. */
 const FRAMES_Z = [5.85, 4.38, 3.28, 1.92, 0.58, -0.76, -2.10, -3.44, -4.78, -6.15, -7.55, -8.85], LAPS_Y = [0.92, 0.08, -0.52];
@@ -1122,20 +1091,24 @@ const skinAtPx = (x, y) => { if (y < 36 || y > 2356 || (y > 1176 && y < 1216) ||
 const soilZ = (z) => { let m = 0; for (const f of FRAMES_Z) if (z <= f) m = Math.max(m, Math.exp(-(f - z) / 0.07)); return m; }, soilY = (v) => { let m = 0; for (const f of LAPS_Y) if (v <= f) m = Math.max(m, Math.exp(-(f - v) / 0.05)); return m; };
 const sheetOf = (z, v) => { let i = 0, j = 0; while (i < FRAMES_Z.length && z < FRAMES_Z[i]) i++; while (j < LAPS_Y.length && v < LAPS_Y[j]) j++; const q = Math.sin((i * 7 + j * 13 + 1) * 12.9898) * 43758.5453; return q - Math.floor(q); };
 const SOIL = new Float32Array(4096 * 4096);
-const AO = capturedAo && capturedAo.length === 4096 * 4096 ? capturedAo : Buffer.alloc(4096 * 4096, 255), GRIME = new Float32Array(4096 * 4096);
-AO.fill(255, 3600 * 4096);   // the nacelle charts are shared by both nacelles, the chins and the gear doors: their bakes overwrite each other in blocks
 {
-  const N = 4096, G = 64, lat = new Float32Array((G + 1) * (G + 1) * 4); let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const N = 4096, G = 64, lat = new Float32Array((G + 1) * (G + 1)); let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < lat.length; i++) lat[i] = rnd();
-  const vn = (x, y, o) => { const g = G >> o, fx = (x / N) * g, fy = (y / N) * g, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, at = (a, b) => lat[((b % (G + 1)) * (G + 1) + (a % (G + 1))) * 4 + o];
+  const vn = (x, y) => { const fx = (x / N) * G, fy = (y / N) * G, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy, at = (a, b) => lat[(b % (G + 1)) * (G + 1) + (a % (G + 1))];
     const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty); return (at(ix, iy) * (1 - sx) + at(ix + 1, iy) * sx) * (1 - sy) + (at(ix, iy + 1) * (1 - sx) + at(ix + 1, iy + 1) * sx) * sy; };
+  // drain marks at the full 8192: 4 to 9 mm wide, 0.2 to 0.9 m long, drawn aft by the air and fading out
+  const M = new Float32Array(BIG * 1200);   // rows 0..1200 of one side; the other side has its own
+  const marks = [0, 1].map((k) => { const m = k ? new Float32Array(BIG * 1200) : M, y0 = k ? 2432 : 72;
+    for (let q = 0; q < 46; q++) { const z = 4.2 - rnd() * 12.2, v = -0.60 - rnd() * 0.42, len = 0.2 + rnd() * rnd() * 0.7, w = (0.004 + rnd() * 0.005) * 384, a = 0.035 + 0.045 * rnd(), yc = (4.32 - v) * 384;
+      for (let t = 0; t < len * 384; t++) { const u = t / (len * 384), x = Math.round(k ? 160 + (z - t / 384 + 11.85) * 384 : 160 + (8.65 - z) * 384 + t), hw = w * (0.45 + 0.9 * u), f = a * (1 - u) ** 1.4 * Math.min(1, t / 3);
+        for (let y = Math.floor(yc - hw - 1); y <= yc + hw + 1; y++) { const c = Math.min(1, Math.max(0, hw + 0.5 - Math.abs(y - yc))) * f, i = (y - 1000) * BIG + x; if (c > m[i]) m[i] = c; } } }
+    return { m, y0 }; });
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x, ao = AO[i] / 255, n = 0.5 * vn(x * 4, y * 4, 0) + 0.3 * vn(x * 2, y * 2, 1) + 0.2 * vn(x, y, 2);
-    const k = skinAtPx(x, y), soil = k ? Math.max(soilZ(k.z) * 0.9, k.z < 4.38 ? soilY(k.v) : 0) * Math.max(0, n - 0.22) * 0.30 + Math.max(0, vn(x * 9.7, y * 0.6, 0) - 0.62) * 0.17 * Math.min(1, Math.max(0, 4.4 - k.z)) * Math.min(1, Math.max(0, (0.5 - k.v) / 1.2)) : 0; SOIL[i] = soil;
-    const gr = Math.min(1, Math.max(0, (1 - ao) * 1.6 - 0.05)) * (0.35 + 0.65 * n) * 0.55 + soil; GRIME[i] = gr;
-    const gm = capturedGrime && capturedGrime.length === N * N ? Math.min(1, Math.max(0.92, 1 - (241 - capturedGrime[i]) / 241 * 1.5)) : 1;   // the overlay is ~241 grey: its streaks x1.5, never below 0.92
-    const shade = (1 - 0.16 * (1 - ao)) * gm, S0 = ((y * 2) * BIG + x * 2) * 4, lo = Math.min(capturedRgba[S0], capturedRgba[S0 + 1], capturedRgba[S0 + 2]), white = 1 - 0.115 * Math.min(1, Math.max(0, (lo - 150) / 70));   // aircraft white reflects about 75 % of the light, not 92 %: brighter, sun and sky both clip and the hull loses its shape
-    for (let q = 0; q < 4; q++) { const o = ((y * 2 + (q >> 1)) * BIG + x * 2 + (q & 1)) * 4; for (const [k, t] of [[0, 92], [1, 84], [2, 72]]) capturedRgba[o + k] = Math.round((capturedRgba[o + k] * shade * white) * (1 - gr) + t * gr); }
+    const i = y * N + x, k = skinAtPx(x, y), n = k ? 0.6 * vn(x * 4, y * 4) + 0.4 * vn(x * 2, y * 2) : 0, soil = k ? Math.max(soilZ(k.z) * 0.9, k.z < 4.38 ? soilY(k.v) : 0) * n * 0.075 : 0; SOIL[i] = soil;
+    const S0 = ((y * 2) * BIG + x * 2) * 4, lo = Math.min(capturedRgba[S0], capturedRgba[S0 + 1], capturedRgba[S0 + 2]), white = 1 - 0.115 * Math.min(1, Math.max(0, (lo - 150) / 70));   // aircraft white reflects about 75 % of the light, not 92 %: brighter, sun and sky both clip and the hull loses its shape
+    for (let q = 0; q < 4; q++) { const yy = y * 2 + (q >> 1), xx = x * 2 + (q & 1), o = (yy * BIG + xx) * 4; let g = soil;
+      if (k) { const { m, y0 } = marks[k.port ? 0 : 1], r = yy - y0 - 1000; if (r >= 0 && r < 1200) g = Math.min(1, g + m[r * BIG + xx]); }
+      for (const [c, t] of [[0, 92], [1, 84], [2, 72]]) capturedRgba[o + c] = Math.round(capturedRgba[o + c] * white * (1 - g) + t * g); }
   }
 }
 
@@ -1169,19 +1142,17 @@ if (previewDir) {
   const gl = Buffer.alloc(N * N * 4), dx = Buffer.alloc(N * N * 4), comp = Buffer.alloc(N * N * 4), k = 0.022;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x, hl = h[y * N + Math.max(0, x - 1)], hr = h[y * N + Math.min(N - 1, x + 1)], hu = h[Math.max(0, y - 1) * N + x], hd = h[Math.min(N - 1, y + 1) * N + x];
-    // sheets between frames and stringers: under a degree, enough for the reflection to waver; dithered, as a degree is only two steps of the map
-    const sk = skinAtPx(x, y), wv = sk && sk.z < 5.85 ? 0.011 * Math.min(1, (5.85 - sk.z) / 0.5) * Math.min(1, Math.max(0, (1.45 - sk.v) / 0.2)) * Math.min(1, Math.max(0, (sk.v + 1.2) / 0.2)) : 0, dith = wv ? (Math.random() - 0.5) / 127 : 0;
-    const wx = wv ? wv * (Math.sin(sk.z * 13.9 + 1.3 * Math.sin(sk.v * 5.1)) + 0.5 * Math.sin(sk.z * 7.3 + sk.v * 3.1)) + dith : 0, wy = wv ? wv * (Math.sin(sk.v * 27 + 1.1 * Math.sin(sk.z * 3.7)) + 0.4 * Math.sin(sk.v * 11 + sk.z * 2.3)) + (Math.random() - 0.5) / 127 : 0;
-    const sx = (hr - hl) * 0.5 * k + wx, sy = (hd - hu) * 0.5 * k + wy, l = 1 / Math.hypot(sx, sy, 1);
+    const sk = skinAtPx(x, y);   // the sheets are flat: a waver of a degree is two steps of an 8-bit map, and it showed as stripes
+    const sx = (hr - hl) * 0.5 * k, sy = (hd - hu) * 0.5 * k, l = 1 / Math.hypot(sx, sy, 1);
     const nx = -sx * l, ny = sy * l, nz = l;   // OpenGL: green is up the image
     gl[i * 4] = dx[i * 4] = Math.round((nx * 0.5 + 0.5) * 255); gl[i * 4 + 1] = Math.round((ny * 0.5 + 0.5) * 255); dx[i * 4 + 1] = 255 - gl[i * 4 + 1]; gl[i * 4 + 2] = dx[i * 4 + 2] = Math.round((nz * 0.5 + 0.5) * 255);
     gl[i * 4 + 3] = dx[i * 4 + 3] = 255;
     // AO darkens the grooves; roughness and metal by surface: gloss paint, nacelle paint, rubber boots (raised), window glass (sunk and dark)
     const H0 = h0[i], r = capturedRgba[i * 4], g = capturedRgba[i * 4 + 1], b = capturedRgba[i * 4 + 2], L = 0.3 * r + 0.59 * g + 0.11 * b;
     const nac = y >= 3600, boot = H0 >= 150 && H0 <= 190 && L < 60, glass = H0 >= 92 && H0 <= 108 && L < 70 && !nac;
-    const rough = boot ? 0.72 : glass ? 0.03 : nac ? 0.32 : (sk ? 0.13 + 0.06 * sheetOf(sk.z, sk.v) + 0.9 * SOIL[i] : 0.20) + 0.10 * Math.max(0, (215 - L) / 215) * (L > 120 ? 1 : 0);
+    const rough = boot ? 0.72 : glass ? 0.03 : nac ? 0.32 : (sk ? 0.15 + 0.02 * sheetOf(sk.z, sk.v) + 0.9 * SOIL[i] : 0.20) + 0.10 * Math.max(0, (215 - L) / 215) * (L > 120 ? 1 : 0);
     const metal = boot || glass ? 0 : nac ? 0.20 : 0;   // paint is no metal: at 0.06 the white went chalky
-    comp[i * 4] = Math.round(255 * Math.max(0.2, (1 - Math.max(0, 128 - h[i]) / 128 * 0.9) * (0.25 + 0.75 * AO[i] / 255))); comp[i * 4 + 1] = Math.round(255 * Math.min(1, rough + 0.45 * GRIME[i])); comp[i * 4 + 2] = Math.round(255 * metal); comp[i * 4 + 3] = 255;
+    comp[i * 4] = Math.round(255 * Math.max(0.2, 1 - Math.max(0, 128 - h[i]) / 128 * 0.5)); comp[i * 4 + 1] = Math.round(255 * Math.min(1, rough)); comp[i * 4 + 2] = Math.round(255 * metal); comp[i * 4 + 3] = 255;
   }
   writeRgbPngFromRgba(join(previewDir, 'livery_norm.png'), gl, N);
   writeRgbPngFromRgba(join(previewDir, 'livery_norm_dx.png'), dx, N);

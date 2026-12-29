@@ -1,4 +1,4 @@
-# seamless wear sheets shared by every part that had only a flat colour: ALBD (tints the part's own colour), COMP (occlusion, roughness, metal), NORM (OpenGL green)
+# seamless surface sheets shared by every part that had only a flat colour. No stains and no broad clouds: the simulator sharpens the picture, and a stain of 2 % comes out as mould: ALBD (tints the part's own colour), COMP (occlusion, roughness, metal), NORM (OpenGL green)
 import numpy as np
 from PIL import Image
 S=1024;rng=np.random.default_rng(120);fx=np.fft.fftfreq(S)[None]*S;fy=np.fft.fftfreq(S)[:,None]*S
@@ -19,21 +19,20 @@ def out(n,alb,rough,metal,h,occ=None):
     srgb=np.where(alb<=.0031308,alb*12.92,1.055*np.clip(alb,0,1)**(1/2.4)-.055);Image.fromarray((np.clip(srgb,0,1)*255+.5).astype(np.uint8)).save(f'texture/EMB120_T{n}_ALBD.PNG')
     o=np.ones((S,S)) if occ is None else occ;Image.fromarray((np.clip(np.stack([o,rough,np.broadcast_to(metal,(S,S))],-1),0,1)*255+.5).astype(np.uint8)).save(f'texture/EMB120_T{n}_COMP.PNG')
     dx=(np.roll(h,-1,1)-np.roll(h,1,1))/2;dy=(np.roll(h,-1,0)-np.roll(h,1,0))/2;v=np.stack([-dx,dy,np.ones_like(h)],-1);v/=np.linalg.norm(v,axis=-1,keepdims=True);Image.fromarray(((v*.5+.5)*255+.5).astype(np.uint8)).save(f'texture/EMB120_T{n}_NORM.PNG')
-tint=lambda m,c:1-m[...,None]*(1-np.array(c))
-big=spec(1.5,3,60);mid=spec(1.3,6,200);fine=spec(.6,60,480)
-# paint: smudges, thin rubs, a few chips
-sm=st(big+.6*mid,-.5,2.9);sc=scratches(150,15,120);chip=st(spec(1.25,12,300)+.35*big,3.0,3.15)
-al=tint(sm*.42,(.55,.50,.43))*(1-.06*st(mid,-.5,1.5))[...,None]*(1+.0*fine)[...,None];al=al*(1-chip*.55)[...,None]*(1-sc*.10)[...,None]
-out('PAINT',al,.40+.055*mid+.05*sm+.03*fine+.18*chip+.10*sc,0.,.35*spec(1.0,40,200)*.16+.05*fine-1.2*chip-.12*sc)
-# metal: rolled sheet with rubs, dull stains and fine lines
-ln=spec(.8,8,480,1,.05);sw=scratches(700,20,160);stn=st(big+.6*mid,-.4,3.0)
-al=tint(stn*.5,(.50,.46,.40))*(1-.05*st(ln,0,2))[...,None];out('METAL',al,.36+.05*ln+.10*st(mid,0,2)+.17*stn+.08*sw,1-.35*stn,.05*ln-.18*sw+.03*fine)
+fine=spec(.35,90,470);micro=spec(.1,200,505)
+def grain(lo,hi):   # rounded pebbles of one size, 0..1
+    c=np.abs(spec(.5,lo,hi));return np.clip(c/1.6,0,1)
+flat=lambda v,a,n:v*(1+a*np.clip(n,-2,2))[...,None]*np.ones(3)
+# paint: even, satin, only a breath of orange peel
+out('PAINT',flat(.930,.001,fine),.41+.010*fine,0.,.004*spec(.6,60,200))
+# metal: fine brushing in one direction
+ln=spec(.5,20,500,1,.04);out('METAL',flat(.930,.010,ln),.39+.022*ln,.96,.010*ln)
 # rubber and dark composites
-al=tint(st(big+.7*mid,-.5,2.9)*.45,(.62,.58,.52));out('RUBBER',al,.74+.06*mid+.06*sm+.04*fine,0.,.16*fine+.10*spec(1.0,30,300))
-# cabin plastic: fine leather-like grain and touch marks
-cell=np.abs(spec(.9,60,190));al=tint(sm*.13,(.62,.56,.46))*(1-.025*st(mid,0,2))[...,None];out('PLAST',al,.52+.05*mid+.06*sm-.05*st(cell,0,1),0.,.32*np.clip(cell,0,1.6)-.1*scratches(60,10,80))
-# seat upholstery: soft creased leather
-cr=np.abs(spec(1.15,14,220));al=tint(sm*.13,(.60,.54,.45))*(1-.13*(1-st(cr,0,.35)))[...,None];out('LEATHER',al,.46+.06*mid+.08*sm+.10*(1-st(cr,0,.3)),0.,.30*st(cr,0,.7)+.10*fine,1-.25*(1-st(cr,0,.25)))
-# carpet: loops
-y,x=np.mgrid[0:S,0:S]/S;N=128;row=np.floor(y*N);lx=(x*N+.5*(row%2))%1-.5;ly=(y*N)%1-.5;loop=np.clip(1-(lx**2+ly**2)*4.2,0,1)**.5;t=spec(.3,40,200)
-al=(.55+.65*loop+.13*t+.10*mid)[...,None]*tint(sm*.3,(.9,.85,.75));al=np.clip(al/1.25,0,1);out('CARPET',al,np.full((S,S),.94),0.,3.*loop+.4*t,.55+.45*loop)
+out('RUBBER',flat(.930,.002,micro),.75+.012*fine,0.,.012*fine)
+# cabin plastic: fine moulded grain
+gr=grain(130,260);out('PLAST',flat(.985,.002,fine),.52-.03*(gr-.4),0.,.022*gr)
+# seat leather: small soft pebbles, a little darker between them
+gr=grain(70,150);out('LEATHER',.930*(1+.022*st(gr,0,.35))[...,None]*np.ones(3)*(1+.002*fine)[...,None],.50-.04*(gr-.4),0.,.055*st(gr,0,.8))
+# carpet: loops, each one a little different, no stains
+y,x=np.mgrid[0:S,0:S]/S;N=128;row=np.floor(y*N);col=np.floor(x*N+.5*(row%2))%N;lx=(x*N+.5*(row%2))%1-.5;ly=(y*N)%1-.5;loop=np.clip(1-(lx**2+ly**2)*4.2,0,1)**.5;own=rng.normal(size=(N,N))[row.astype(int),col.astype(int)]
+al=.50+.27*loop*(1+.05*own);out('CARPET',al,np.full((S,S),.94),0.,1.0*loop,.78+.22*loop)
