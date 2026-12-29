@@ -4,10 +4,12 @@
 
 Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and 12 liveries: Passaredo (`PT-SLE`) and 11 others.
 
-Current version: **0.9.6** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
+Current version: **0.9.8** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
 
 ### New since 0.9.0
 
+- Pilots' seats rebuilt after the real ones: tweed cushion cut out at the front for the control column, dark vinyl sides and seams. Panels that look like painted metal, and a gloss of its own for plastics, metals and glareshield.
+- Control stand rebuilt after the real one: levers, GUST LOCK, flap lever with its sector and gates, and the buttons of the POWER PLANT panel. The condition levers go down to the red stop at FEATHER. To cut the fuel, press the lever there and pull it within four seconds.
 - Clean textures in the passenger cabin and in the cockpit, with no stains or stripes, and light, crisp wear on the fuselage of every livery and of the paintkit.
 - Cockpit door and side windows in one piece: the part seen from outside moves with the inside one.
 - LOW SPEED ALARM box in front of the windshield post, with its whole face in view, and windows without a mirror on the pilots' side.

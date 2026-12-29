@@ -68,6 +68,12 @@ def voices():   # the sound list as it was before the TCAS voices, so this part 
     x = f'build/{AC}/sound/sound.xml'
     if os.path.exists('src/pre43.xml'): cp('src/pre43.xml', x)
     else: cp(x, 'src/pre43.xml')
+def fresh(mark):   # false once the step after it has run: its start is already kept, and --from can go through it again
+    with open(INT + '.gltf', encoding='utf-8') as f: return mark not in f.read()
+def before48():
+    if fresh('EMB120_CkPlasticFine'): keep('pre48', INT); cp([f'texture/EMB120_{t}.PNG' for t in ('PALETTE', 'PARTS_ALBD', 'PARTS_COMP', 'COCKPIT_ALBD')], 'src/pre48')
+def before49():
+    if fresh('EMB120_CkLevers'): keep('pre49', INT, xml=True); cp([f'texture/EMB120_{t}.PNG' for t in ('COCKPIT_ALBD', 'COCKPIT_COMP', 'COCKPIT_NORM', 'COCKPIT_EMIS', 'KIT_ALBD', 'KIT_EMIS')], 'src/pre49')
 def names(): os.makedirs('src/pre39c'); cp('pkg/*.xml', 'src/pre39c')
 
 
@@ -132,7 +138,11 @@ STEPS = [
     # 0.9.1: liveries, with the registration of each one on the panel
     'plate45',
     # 0.9.4: LOW SPEED ALARM box in front of the windshield post
-    'lowspd46', pack, liveries, deliver, sheets,
+    'lowspd46',
+    # pilots' seats after the real ones, a surface of its own for each material of the cockpit
+    before48, 'real48 src/pre48/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre48 texture',
+    # control stand after the real one: levers, gust lock, fuel cut-off stop, flap sector, quadrant, POWER PLANT buttons
+    before49, 'lever49 src/pre49/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre49 texture', pack, liveries, deliver, sheets,
 ]
 
 

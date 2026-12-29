@@ -1273,11 +1273,6 @@
 				<EMISSIVE_CODE>(L:EMB120_ELEC_V_6, number) 18 &gt; if{ (L:EMB120_LT_PANEL_L, number) (E:TIME OF DAY, enum) 1 == if{ 0.08 * } els{ (E:TIME OF DAY, enum) 3 == if{ 0.88 * } els{ 0.55 * } } } els{ 0 }</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
-		<Component ID="Light_FLAP_BLOCK" Node="FLAP_BLOCK">
-			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>0</EMISSIVE_CODE>
-			</UseTemplate>
-		</Component>
 		<Component ID="WXP_MODE" Node="WXP_MODE">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>WXP_MODE</ANIM_NAME>
@@ -6091,17 +6086,18 @@
 		<Component ID="Condition1" Node="CONDITION_LEVER_1">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>CONDITION_LEVER_1</ANIM_NAME>
-				<ANIM_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; (A:GENERAL ENG COMBUSTION:1, bool) ! and if{ 0 } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) 0.8 * 20 + }</ANIM_CODE>
+				<ANIM_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; (A:GENERAL ENG COMBUSTION:1, bool) ! (L:EMB120_COND_CUT_1, bool) or and if{ 0 } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) 0.8 * 20 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>250</ANIM_LAG>
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Interaction_WheelLeftDrag_Axis">
-				<TOOLTIPID>CONDITION LEVER 1</TOOLTIPID>
-				<TOOLTIP_TITLE>CONDITION LEVER 1</TOOLTIP_TITLE>
+				<TOOLTIPID>CONDITION LEVER 1 (AT FEATHER, PRESS IT AND PULL FOR FUEL CUT)</TOOLTIPID>
+				<TOOLTIP_TITLE>CONDITION LEVER 1 (AT FEATHER, PRESS IT AND PULL FOR FUEL CUT)</TOOLTIP_TITLE>
 				<AXIS>Y</AXIS>
-				<DOWN_CODE></DOWN_CODE>
-				<DRAG_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; if{ (O:DragScale) 8 &gt; if{ (&gt;K:MIXTURE1_RICH) 5 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_FEATHER_STOP, bool) } } els{ (O:DragScale) -8 &lt; (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) 0.5 &lt; (L:EMB120_FEATHER_STOP, bool) and and if{ (&gt;K:MIXTURE1_LEAN) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) (O:DragScale) 0.15 * + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH1_SET) } }</DRAG_CODE>
-				<POSITIVE_AXIS_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; if{ (&gt;K:MIXTURE1_RICH) 5 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_FEATHER_STOP, bool) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) 4 + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH1_SET) }</POSITIVE_AXIS_CODE>
-				<NEGATIVE_AXIS_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; ! if{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) 0.5 &lt; (L:EMB120_FEATHER_STOP, bool) and if{ (&gt;K:MIXTURE1_LEAN) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) -4 + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH1_SET) } }</NEGATIVE_AXIS_CODE>
+				<DOWN_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; ! (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) 0.5 &lt; and if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_CUT_ARM_1, number) 5 (&gt;L:EMB120_SND_CLK, number) }</DOWN_CODE>
+				<DRAG_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; if{ (O:DragScale) 8 &gt; if{ (&gt;K:MIXTURE1_RICH) 5 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_CUT_ARM_1, number) 0 (&gt;L:EMB120_COND_CUT_1, bool) } } els{ (O:DragScale) -8 &lt; (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) 0.5 &lt; (L:EMB120_CUT_ARM_1, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_CUT_ARM_1, number) - 4 &lt; and and and if{ (&gt;K:MIXTURE1_LEAN) (E:SIMULATION TIME, second) 3.4 - (&gt;L:EMB120_CUT_ARM_1, number) 1 (&gt;L:EMB120_COND_CUT_1, bool) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) (O:DragScale) 0.15 * + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH1_SET) } }</DRAG_CODE>
+				<POSITIVE_AXIS_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; if{ (&gt;K:MIXTURE1_RICH) 5 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_CUT_ARM_1, number) 0 (&gt;L:EMB120_COND_CUT_1, bool) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) 4 + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH1_SET) }</POSITIVE_AXIS_CODE>
+				<NEGATIVE_AXIS_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; ! if{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) 0.5 &lt; (L:EMB120_CUT_ARM_1, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_CUT_ARM_1, number) - 4 &lt; and and if{ (&gt;K:MIXTURE1_LEAN) (E:SIMULATION TIME, second) 3.4 - (&gt;L:EMB120_CUT_ARM_1, number) 1 (&gt;L:EMB120_COND_CUT_1, bool) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:1, percent) -4 + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH1_SET) } }</NEGATIVE_AXIS_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="Power2" Node="POWER_LEVER_2">
@@ -6123,17 +6119,18 @@
 		<Component ID="Condition2" Node="CONDITION_LEVER_2">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>CONDITION_LEVER_2</ANIM_NAME>
-				<ANIM_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; (A:GENERAL ENG COMBUSTION:2, bool) ! and if{ 0 } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) 0.8 * 20 + }</ANIM_CODE>
+				<ANIM_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; (A:GENERAL ENG COMBUSTION:2, bool) ! (L:EMB120_COND_CUT_2, bool) or and if{ 0 } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) 0.8 * 20 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>250</ANIM_LAG>
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Interaction_WheelLeftDrag_Axis">
-				<TOOLTIPID>CONDITION LEVER 2</TOOLTIPID>
-				<TOOLTIP_TITLE>CONDITION LEVER 2</TOOLTIP_TITLE>
+				<TOOLTIPID>CONDITION LEVER 2 (AT FEATHER, PRESS IT AND PULL FOR FUEL CUT)</TOOLTIPID>
+				<TOOLTIP_TITLE>CONDITION LEVER 2 (AT FEATHER, PRESS IT AND PULL FOR FUEL CUT)</TOOLTIP_TITLE>
 				<AXIS>Y</AXIS>
-				<DOWN_CODE></DOWN_CODE>
-				<DRAG_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; if{ (O:DragScale) 8 &gt; if{ (&gt;K:MIXTURE2_RICH) 5 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_FEATHER_STOP, bool) } } els{ (O:DragScale) -8 &lt; (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) 0.5 &lt; (L:EMB120_FEATHER_STOP, bool) and and if{ (&gt;K:MIXTURE2_LEAN) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) (O:DragScale) 0.15 * + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH2_SET) } }</DRAG_CODE>
-				<POSITIVE_AXIS_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; if{ (&gt;K:MIXTURE2_RICH) 5 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_FEATHER_STOP, bool) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) 4 + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH2_SET) }</POSITIVE_AXIS_CODE>
-				<NEGATIVE_AXIS_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; ! if{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) 0.5 &lt; (L:EMB120_FEATHER_STOP, bool) and if{ (&gt;K:MIXTURE2_LEAN) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) -4 + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH2_SET) } }</NEGATIVE_AXIS_CODE>
+				<DOWN_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; ! (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) 0.5 &lt; and if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_CUT_ARM_2, number) 5 (&gt;L:EMB120_SND_CLK, number) }</DOWN_CODE>
+				<DRAG_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; if{ (O:DragScale) 8 &gt; if{ (&gt;K:MIXTURE2_RICH) 5 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_CUT_ARM_2, number) 0 (&gt;L:EMB120_COND_CUT_2, bool) } } els{ (O:DragScale) -8 &lt; (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) 0.5 &lt; (L:EMB120_CUT_ARM_2, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_CUT_ARM_2, number) - 4 &lt; and and and if{ (&gt;K:MIXTURE2_LEAN) (E:SIMULATION TIME, second) 3.4 - (&gt;L:EMB120_CUT_ARM_2, number) 1 (&gt;L:EMB120_COND_CUT_2, bool) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) (O:DragScale) 0.15 * + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH2_SET) } }</DRAG_CODE>
+				<POSITIVE_AXIS_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; if{ (&gt;K:MIXTURE2_RICH) 5 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_CUT_ARM_2, number) 0 (&gt;L:EMB120_COND_CUT_2, bool) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) 4 + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH2_SET) }</POSITIVE_AXIS_CODE>
+				<NEGATIVE_AXIS_CODE>(A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; ! if{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) 0.5 &lt; (L:EMB120_CUT_ARM_2, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_CUT_ARM_2, number) - 4 &lt; and and if{ (&gt;K:MIXTURE2_LEAN) (E:SIMULATION TIME, second) 3.4 - (&gt;L:EMB120_CUT_ARM_2, number) 1 (&gt;L:EMB120_COND_CUT_2, bool) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:GENERAL ENG PROPELLER LEVER POSITION:2, percent) -4 + 0 max 100 min 163.83 * near (&gt;K:PROP_PITCH2_SET) } }</NEGATIVE_AXIS_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="FlapLever" Node="FLAP_LEVER">
@@ -11345,7 +11342,7 @@
 		<Component ID="FeatherStop" Node="FEATHER_STOP">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>FEATHER_STOP</ANIM_NAME>
-				<ANIM_CODE>(L:EMB120_FEATHER_STOP, bool) (A:GENERAL ENG MIXTURE LEVER POSITION:1, percent) 1 &lt; or (A:GENERAL ENG MIXTURE LEVER POSITION:2, percent) 1 &lt; or 100 *</ANIM_CODE>
+				<ANIM_CODE>(L:EMB120_CUT_ARM_1, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_CUT_ARM_1, number) - 4 &lt; and (L:EMB120_CUT_ARM_2, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_CUT_ARM_2, number) - 4 &lt; and or 100 *</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>300</ANIM_LAG>
 			</UseTemplate>
@@ -11354,7 +11351,7 @@
 			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
 				<TOOLTIPID>FEATHER / FUEL CUT-OFF STOP</TOOLTIPID>
 				<TOOLTIP_TITLE>FEATHER / FUEL CUT-OFF STOP</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>5 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_FEATHER_STOP, bool) ! (&gt;L:EMB120_FEATHER_STOP, bool)</LEFT_SINGLE_CODE>
+				<LEFT_SINGLE_CODE>5 (&gt;L:EMB120_SND_CLK, number) (E:SIMULATION TIME, second) (&gt;L:EMB120_CUT_ARM_1, number) (E:SIMULATION TIME, second) (&gt;L:EMB120_CUT_ARM_2, number)</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="Turn_O2_FLOW" Node="O2_FLOW">
