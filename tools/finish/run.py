@@ -89,6 +89,9 @@ def pack():
             with open(p + '.xml', 'w', newline='\n') as f: f.write(f'<BitmapConfiguration>\n    <BitmapSlot>MTL_BITMAP_{s}</BitmapSlot>\n    <UserFlags Type="_DEFAULT">QUALITYHIGH</UserFlags>\n</BitmapConfiguration>\n')
 
 
+def struts(): run('strut47', *[f'build/{AC}/model/EMB120ER{x}' for x in ('', '_LOD1', '_LOD2', '_LOD3')])
+
+
 def liveries():   # [FLTSIM.n], folders texture.<id>; their paints are big and go straight to PackageSources
     subprocess.run([sys.executable, ROOT + '/tools/liveries/build.py', f'build/{AC}', '--no-sheets'], check=True)
 
@@ -132,7 +135,9 @@ STEPS = [
     # 0.9.1: liveries, with the registration of each one on the panel
     'plate45',
     # 0.9.4: LOW SPEED ALARM box in front of the windshield post
-    'lowspd46', pack, liveries, deliver, sheets,
+    'lowspd46', pack,
+    # shock struts that move, on the packed models
+    struts, liveries, deliver, sheets,
 ]
 
 

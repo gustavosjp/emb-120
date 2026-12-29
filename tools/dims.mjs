@@ -48,6 +48,8 @@ export const HT = { span: 6.94, rootChord: 1.83, tipChord: 1.11, rootLE: -9.40, 
 // ---- landing gear ----
 export const GEAR = { track: 6.58, wheelbase: 6.98, mainX: -0.75 /* EST: 0.4 m behind the aft CG limit */, mainTyre: 24 * 0.0254, noseTyre: 18 * 0.0254 };
 GEAR.noseX = GEAR.mainX + GEAR.wheelbase;
+// shock struts, metres from parked at the highest weight to fully out, and as much again to fully in. EST: no manual gives the stroke; read off the torque links in photos of the real leg
+export const STRUT = { main: 0.1524, nose: 0.0914 };
 
 // ---- weights (empty = equipped empty, passenger version) ----
 export const KG_LB = 2.20462;

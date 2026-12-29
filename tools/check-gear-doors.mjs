@@ -24,10 +24,11 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const rotate = (q, v) => { const t = cross(q, v).map((x) => 2 * x), u = cross(q, t); return v.map((x, k) => x + q[3] * t[k] + u[k]); };
 
 const nodeByName = new Map(doc.nodes.map((n, i) => [n.name, i]));
-const tracks = new Map();
+const tracks = new Map(), slides = new Map();
 for (const an of doc.animations) for (const ch of an.channels) {
-  if (ch.target.path !== 'rotation') continue;
   const s = an.samplers[ch.sampler];
+  if (ch.target.path === 'translation' && /^GEAR_.*_SLIDE$/.test(doc.nodes[ch.target.node].name)) slides.set(ch.target.node, accessor(s.output));
+  if (ch.target.path !== 'rotation') continue;
   tracks.set(ch.target.node, { t: Array.from(accessor(s.input), (x) => x * 24), q: accessor(s.output) }); // frames at 24 fps
 }
 function rotationAt(node, frame) {
@@ -40,19 +41,24 @@ function rotationAt(node, frame) {
   const s = a.reduce((d, v, k) => d + v * b[k], 0) < 0 ? -1 : 1, q = a.map((v, k) => v * (1 - f) + s * b[k] * f), l = Math.hypot(...q);
   return q.map((v) => v / l);
 }
-// Triangles of an animated root node (its children are static), relative to its origin
-function load(name) {
+// Triangles of an animated root node, relative to its origin. Its children are static, but for the shock strut (strut47.py): 0 fully out, 50 parked, 100 fully in
+const STRUT_PART = /^GEAR_.*_(LINK|HOSE)_(UP|LOW)$/;
+function load(name, strut = 50) {
   const idx = nodeByName.get(name), tris = [];
-  const visit = (i, off) => {
-    const n = doc.nodes[i], o = off;
+  const visit = (i, put) => {
+    const n = doc.nodes[i];
     if (n.mesh !== undefined) for (const pr of doc.meshes[n.mesh].primitives) {
       const P = accessor(pr.attributes.POSITION), I = accessor(pr.indices);
       const ex = pr.extras && pr.extras.ASOBO_primitive, first = ex ? (ex.StartIndex || 0) : 0, count = ex && ex.PrimitiveCount ? ex.PrimitiveCount * 3 : I.length, bv = ex ? (ex.BaseVertexIndex || 0) : 0;
-      for (let t = first; t < first + count; t += 3) tris.push([0, 1, 2].map((k) => [0, 1, 2].map((c) => P[(I[t + k] + bv) * 3 + c] + o[c])));
+      for (let t = first; t < first + count; t += 3) tris.push([0, 1, 2].map((k) => [0, 1, 2].map((c) => P[(I[t + k] + bv) * 3 + c])).map(put));
     }
-    for (const c of n.children || []) visit(c, (doc.nodes[c].translation || [0, 0, 0]).map((v, k) => v + o[k]));
+    for (const c of n.children || []) {
+      const a = slides.get(c), u = (strut / 100) * (a ? a.length / 3 - 1 : 0), j = Math.min(Math.floor(u), a ? a.length / 3 - 2 : 0);
+      const at = a ? [0, 1, 2].map((k) => a[j * 3 + k] + (a[j * 3 + 3 + k] - a[j * 3 + k]) * (u - j)) : doc.nodes[c].translation || [0, 0, 0], q = STRUT_PART.test(doc.nodes[c].name) ? rotationAt(c, strut) : null;
+      visit(c, (v) => put((q ? rotate(q, v) : v).map((x, k) => x + at[k])));
+    }
   };
-  visit(idx, [0, 0, 0]);
+  visit(idx, (v) => v);
   return { name, idx, origin: doc.nodes[idx].translation, tris };
 }
 const pose = (part, frame) => { const q = rotationAt(part.idx, frame); return part.tris.map((t) => t.map((v) => rotate(q, v).map((x, k) => x + part.origin[k]))); };
@@ -76,6 +82,7 @@ function pointTri(p, [a, b, c]) { // distance from a point to a triangle
 const groups = [['GEAR_NOSE', /^GEAR_DOOR_NOSE_(AFT_)?[LR]$/], ['GEAR_MAIN_L', /^GEAR_DOOR_MAIN_(AFT_)?L\d$/], ['GEAR_MAIN_R', /^GEAR_DOOR_MAIN_(AFT_)?R\d$/]];
 let bad = 0;
 for (const [legName, re] of groups) {
+  const cache = new Map(), legAt = (s) => cache.get(s) || cache.set(s, load(legName, s)).get(s);
   const leg = load(legName), doors = doc.nodes.filter((n) => re.test(n.name)).map((n) => load(n.name));
   if (process.argv.includes('--extents')) {
     const pts = pose(leg, 100).flat();
@@ -85,10 +92,10 @@ for (const [legName, re] of groups) {
     }
   }
   for (const door of doors) {
-    const hit = [];
+    const hit = [];   // in the air the strut comes out over frames 80..100 (make-cfgs.mjs)
     let up = 0, down = 0;
     for (let f = 0; f <= 100; f += 1) {
-      const L = pose(leg, f), LB = L.map(box), dT = pose(door, f), dB = dT.map(box), all = bounds(dB);
+      const L = pose(slides.size && f > 80 ? legAt(50 - (f - 80) * 2.5) : leg, f), LB = L.map(box), dT = pose(door, f), dB = dT.map(box), all = bounds(dB);
       const near = L.filter((_, i) => !apart(LB[i], all, 0.15)), nearB = near.map(box);
       if (near.some((t, i) => !apart(nearB[i], all) && dT.some((d, k) => !apart(nearB[i], dB[k]) && crosses(t, d)))) hit.push(f);
       if (f === 0 || f === 100) {
