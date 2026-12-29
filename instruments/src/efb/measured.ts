@@ -18,7 +18,7 @@ const BY: Record<string, (s: Sim) => boolean> = {
   'FUEL PUMPS|ON': (s) => all(s, PUMPS, (v) => v > 0),
   'RADIO MASTER|ON': (s) => sw(s, 'RMN') > 0, 'RADIO MASTER|OFF': (s) => sw(s, 'RMN') === 0,
   'DOORS/WINDOW|CLOSED': (s) => [0, 1].every((i) => s.get(`INTERACTIVE POINT OPEN:${i}`, 'percent') < 1),
-  'SEAT BELTS|ON': (s) => on(s, 'CABIN SEATBELTS ALERT SWITCH'), 'SEAT BELTS|OFF': (s) => !on(s, 'CABIN SEATBELTS ALERT SWITCH'),
+  'SEAT BELTS|ON': (s) => sw(s, 'BELTS') > 0, 'SEAT BELTS|OFF': (s) => sw(s, 'BELTS') === 0,
   'AIR COND|OFF': (s) => all(s, ['PACK1', 'PACK2'], (v) => v === 0),
   'FLAPS|15': (s) => Math.abs(flap(s) - 15) < 1, 'FLAPS|15 SET': (s) => Math.abs(flap(s) - 15) < 1, 'FLAPS|0': (s) => flap(s) < 1, 'FLAPS|UP': (s) => flap(s) < 1,
   'PROP SYNC|ON': (s) => sw(s, 'PSYNC') > 0, 'PROP SYNC|OFF': (s) => sw(s, 'PSYNC') === 0,

@@ -1266,22 +1266,22 @@
 		</Component>
 		<Component ID="CabinGlowCEIL" Node="CABIN_CEIL">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; *</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! *</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="CabinGlowWALL" Node="CABIN_WALL">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; *</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! *</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="CabinGlowBIN" Node="CABIN_BIN">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; *</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! *</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="CabinGlowTRIM" Node="CABIN_TRIM">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; *</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! *</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="WiperARML" Node="WIPER_ARM_L">

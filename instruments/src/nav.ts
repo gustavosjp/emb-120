@@ -86,7 +86,7 @@ export function nav(sim: Sim, side: number, source?: number): Nav {   // source:
   }
   const i = receiver(side, sel) as 1 | 2;
   const loc = sim.get(`NAV HAS LOCALIZER:${i}`, 'bool') > 0, valid = sim.get(`NAV HAS NAV:${i}`, 'bool') > 0;
-  const course = sim.get(`NAV OBS:${i}`, 'degrees'), dme = sim.get(`NAV HAS DME:${i}`, 'bool') > 0 ? sim.get(`NAV DME:${i}`, 'nautical miles') : -1;   // the arrow is where the CRS knob put it, also on a localizer
+  const course = sim.get(`NAV OBS:${i}`, 'degrees'), dme = sim.get(`NAV HAS DME:${i}`, 'bool') > 0 && !(i === 1 && cb(sim, 'H23')) ? sim.get(`NAV DME:${i}`, 'nautical miles') : -1;   // the arrow is where the CRS knob put it, also on a localizer
   const radial = sim.get(`NAV RADIAL:${i}`, 'degrees'), toFrom = sim.get(`NAV TOFROM:${i}`, 'number') as 0 | 1 | 2;
   let dev = (sim.get(`NAV CDI:${i}`, 'number') / 127) * 2, lin = false;
   if (!loc && valid && dme >= 0 && sim.get(`L:${LV.devLin(side)}`, 'number') > 0) {   // 10 miles for the two dots: distance times the sine of the angle off the radial

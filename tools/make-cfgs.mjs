@@ -1123,7 +1123,7 @@ ext.push(`\t\t<Component ID="FwdDoorTransit" Node="FWD_DOOR_PANEL_LAMP">
 \t\t\t</UseTemplate>
 \t\t</Component>`);
 // passenger cabin lights seen through the windows: ceiling and walls glow with INTERNAL LIGHTS / CABIN
-const CABIN_ON = '(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; *';
+const CABIN_ON = '(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! *';
 for (const k of ['CEIL', 'WALL', 'BIN']) ext.push(`\t\t<Component ID="CabinGlow${k}" Node="CABIN_${k}">
 \t\t\t<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
 \t\t\t\t<EMISSIVE_CODE>${CABIN_ON}</EMISSIVE_CODE>
@@ -1390,7 +1390,7 @@ int.push(turnKnob('AltKnobHit', 'ALT_KNOB_HIT', altSet('100'), altSet('-100'), a
     click(`YK_${t}_APSYNC`, '(L:EMB120_AP_SYNC, number) 0 == (&gt;L:EMB120_AP_SYNC, number)')); }
 // trim wheels of the aft pedestal: mouse wheel or drag; the position comes back from the sim, so a key or the yaw damper turns them too
 for (const [id, node, v] of [['RudTrim', 'RUD_TRIM', 'RUDDER'], ['AilTrim', 'AIL_TRIM', 'AILERON']])
-  int.push(anim(id, node, `(A:${v} TRIM PCT, percent) 2 / 50 + 0 max 100 min`, '\n\t\t\t\t<ANIM_LAG>200</ANIM_LAG>'), turnKnob(`${id}Hit`, `${node}_HIT`, `(&gt;K:${v}_TRIM_RIGHT)`, `(&gt;K:${v}_TRIM_LEFT)`, ''));
+  int.push(anim(id, node, `(A:${v} TRIM PCT, percent) ${v === 'RUDDER' ? '(L:EMB120_RUDTRIM_KEPT, number) + ' : ''}2 / 50 + 0 max 100 min`, '\n\t\t\t\t<ANIM_LAG>200</ANIM_LAG>'), turnKnob(`${id}Hit`, `${node}_HIT`, `(&gt;K:${v}_TRIM_RIGHT)`, `(&gt;K:${v}_TRIM_LEFT)`, ''));
 // Cockpit door and the pilots' side windows (lib/cockpit-openings.mjs): each is drawn half in the outside and half in the inside model, both on the same variable
 { const X = FP.xmlSafe; for (const [L, id, node] of [[int, 'CkptDoor', 'CKPT_DOOR'], [ext, 'CkptDoorAft', 'CKPT_DOOR_AFT']]) L.push(anim(id, node, X(OPN.DOOR_ANIM), '\n\t\t\t\t<ANIM_LAG>90</ANIM_LAG>'));
   int.push(clickOn('CkptDoor', 'CKPT_DOOR_MESH', X(OPN.DOOR_CLICK)));   // one node after the bake (tools/cockpit/s6_export.py)
@@ -1457,7 +1457,7 @@ const busSync = (a, b, lvar) => `\t\t\t\t\t${a} (&gt;A:BUS LOOKUP INDEX, Number)
 const genSync = (gen, bus) => `\t\t\t\t\t${bus} (&gt;A:BUS LOOKUP INDEX, Number) (A:ALTERNATOR CONNECTION ON:${gen}, Bool) (L:EMB120_GEN${gen}_LINE, bool) != if{ ${gen} ${bus} (&gt;K:2:ELECTRICAL_BUS_TO_ALTERNATOR_CONNECTION_TOGGLE) }`;
 // Breakers of what the sim itself runs: the circuit leaves its bus, whatever the pilot's switch says (ELECTRICAL_CIRCUIT_TOGGLE would move that switch). Only when a
 // breaker changes, so nothing is ever toggled in normal flight. circuit: [breakers]; 'A+B' = all of them, 'A|B' = any of them
-const BRK_CUT = { 1: 'G5', 2: 'G6', 3: 'C14', 8: 'B25', 11: 'A18', 12: 'A21', 13: 'B20', 14: 'B22', 17: 'D19|D20|D21+D22|D23|D24', 21: 'F26+F27+F28', 24: 'A19', 25: 'B21', 26: 'A22', 31: 'A20', 32: 'A26', 35: 'D27+D28', 36: 'H11', 37: 'J27|J29', 43: 'H12', 44: 'J28|J30', 45: 'H21', 46: 'J18', 47: 'H25' };
+const BRK_CUT = { 1: 'G5', 2: 'G6', 3: 'C14', 8: 'B25', 11: 'A18', 12: 'A21', 13: 'B20', 14: 'B22', 17: 'D19|D20|D21+D22|D23|D24', 21: 'F26+F27+F28', 24: 'A19', 25: 'B21', 26: 'A22', 31: 'A20', 32: 'A26', 35: 'D27+D28', 36: 'H11', 37: 'J27|J29', 43: 'H12', 44: 'J28|J30', 45: 'H21', 46: 'J18', 47: 'H25', [CIRCUIT_COUNT]: 'A31' };
 const pulled = (e) => { const any = (q) => q.split('|').map((k) => `(L:EMB120_CB_${k}, bool)`).join(' ') + ' or'.repeat(q.split('|').length - 1), all = e.split('+'); return all.map(any).join(' ') + ' and'.repeat(all.length - 1); };
 // The two starter circuits hang on the battery bus only while a start is commanded: always connected, the sim drew their load with the engines at rest and the battery ran flat
 const NEED = Object.fromEntries([1, 2].map((i) => [i, `(A:GENERAL ENG STARTER:${i}, bool) (E:SIMULATION TIME, second) (L:EMB120_SW_START${i}_T, number) - 2 &lt; or`]));

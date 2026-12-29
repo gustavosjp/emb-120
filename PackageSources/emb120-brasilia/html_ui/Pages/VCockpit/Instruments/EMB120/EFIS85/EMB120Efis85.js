@@ -286,7 +286,7 @@
         HYD1: ['J7', 'J13'], HYD2: ['J8', 'J14'], RUD1: ['F16'], RUD2: ['F17'], ASK_I: ['B28'], ASK_O: ['B29'],
         FTHR1: ['C7'], FTHR2: ['C8'], PSYNC: ['C4'], EEC1: ['D6'], EEC2: ['D7'], BLD1: ['C27'], BLD2: ['C28'], PACK1: ['C29'], PACK2: ['C30'], XBLD: ['C31'], RECIRC1: ['C21'], RECIRC2: ['C22'],
         LETMR: ['A1+A2'], PRTMR: ['B3+B4', 'B1+B2'], INL1: ['A3'], INL2: ['A4'], TAT: ['A7'], SLIP: ['A9'], AOA1: ['A11'], AOA2: ['A13'], PIT1: ['B12'], PIT2: ['B14'], PITX: ['B16'],
-        WSH1: ['B6', 'B7'], WSH2: ['B8', 'B9'], WIP1: ['B10'], WIP2: ['B11'], SMKDET: ['E15'], NOSMK: ['A33'],
+        WSH1: ['B6', 'B7'], WSH2: ['B8', 'B9'], WIP1: ['B10'], WIP2: ['B11'], SMKDET: ['E15'], NOSMK: ['A33'], BELTS: ['A33'], BKB: ['G11'],
     };
     /** Position that means OFF, where it is not 0. */
     const REST = { LETMR: 1, PRTMR: 1 };
@@ -307,7 +307,7 @@
     /** Place of the mode switch: COM OFF ON SQ OFF, NAV OFF ON HLD, ADF OFF ANT ADF TONE. */
     const radioMode = (s, i) => s.get(`L:EMB120_RAD${i}_MD`, 'number') + FIRST[i];
     /** The ADF gives a bearing only in ADF; in ANT it is a plain receiver. */
-    const adfBearing = (s) => radioMode(s, 4) >= 2;
+    const adfBearing = (s) => radioMode(s, 4) >= 2 && !cb(s, 'H21');
 
     /** Attitude in display conventions: pitch up +, roll right-wing-down +. The sim's PLANE PITCH/BANK are the other way round
      * (to confirm on the first flight: if the horizon turns the wrong way, flip ROLL_SIGN / PITCH_SIGN). */
@@ -369,7 +369,7 @@
         }
         const i = receiver(side, sel);
         const loc = sim.get(`NAV HAS LOCALIZER:${i}`, 'bool') > 0, valid = sim.get(`NAV HAS NAV:${i}`, 'bool') > 0;
-        const course = sim.get(`NAV OBS:${i}`, 'degrees'), dme = sim.get(`NAV HAS DME:${i}`, 'bool') > 0 ? sim.get(`NAV DME:${i}`, 'nautical miles') : -1; // the arrow is where the CRS knob put it, also on a localizer
+        const course = sim.get(`NAV OBS:${i}`, 'degrees'), dme = sim.get(`NAV HAS DME:${i}`, 'bool') > 0 && !(i === 1 && cb(sim, 'H23')) ? sim.get(`NAV DME:${i}`, 'nautical miles') : -1; // the arrow is where the CRS knob put it, also on a localizer
         const radial = sim.get(`NAV RADIAL:${i}`, 'degrees'), toFrom = sim.get(`NAV TOFROM:${i}`, 'number');
         let dev = (sim.get(`NAV CDI:${i}`, 'number') / 127) * 2, lin = false;
         if (!loc && valid && dme >= 0 && sim.get(`L:${LV.devLin(side)}`, 'number') > 0) { // 10 miles for the two dots: distance times the sine of the angle off the radial
@@ -2012,7 +2012,10 @@
     /** Bleed valve of the APU: open 4 s after 95 % rpm. The engines have priority: it shuts when the left engine feeds the line, and with the crossbleed open when the right one does. */
     const apuBleed = (s) => is$1(s, 'BLEED AIR APU') && is$1(s, 'L:EMB120_APU_READY') && ![1, 2].some((k) => (k === 1 || sw(s, 'XBLD') > 0) && engBleed(s, k) && is$1(s, `GENERAL ENG COMBUSTION:${k}`));
     const timer = (id, get, key) => ({ want: (s) => sw(s, id) !== 1, get, toggle: [key], back: (s, on) => s.setL(`EMB120_SW_${id}`, on ? 2 : 1) });
+    /** The electrical feathering of a propeller is commanded and has its breaker, ELEC FEATHER, in. */
+    const elecFeather = (s, i) => !cb(s, `C${6 + i}`) && (sw(s, `FTHR${i}`) > 0 || is$1(s, `L:EMB120_FIRE_HANDLE_${i}`) || is$1(s, `L:EMB120_AF_FTHR_${i}`));
     const LINKS = [
+        simple('BELTS', 'CABIN SEATBELTS ALERT SWITCH', 'CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE'),
         ...PUMP_LIST.map(([id, eng, pumpIdx]) => ({
             want: (s) => fuelAuto(s, id, eng) && !is$1(s, `L:EMB120_FIRE_HANDLE_${eng}`),
             get: `FUELSYSTEM PUMP SWITCH:${pumpIdx}`,
@@ -2023,7 +2026,7 @@
             { want: (s) => nh(s, i) >= 50 || hydAuto(s, i), get: `HYDRAULIC SWITCH:${i}`, toggle: ['HYDRAULIC_SWITCH_TOGGLE', i] },
             { want: (s) => engBleed(s, i), get: `BLEED AIR ENGINE:${i}`, toggle: ['ENGINE_BLEED_AIR_SOURCE_TOGGLE', i] },
             simple(`INL${i}`, `ENG ANTI ICE:${i}`, `ANTI_ICE_TOGGLE_ENG${i}`),
-            Object.assign(Object.assign({}, simple(`FTHR${i}`, `PROP FEATHER SWITCH:${i}`, `TOGGLE_FEATHER_SWITCH_${i}`)), { want: (s) => sw(s, `FTHR${i}`) > 0 || is$1(s, `L:EMB120_FIRE_HANDLE_${i}`) || is$1(s, `L:EMB120_AF_FTHR_${i}`) }),
+            Object.assign(Object.assign({}, simple(`FTHR${i}`, `PROP FEATHER SWITCH:${i}`, `TOGGLE_FEATHER_SWITCH_${i}`)), { want: (s) => elecFeather(s, i) }),
         ]))),
         { want: (s) => sw(s, 'XFEED') > 0, get: 'FUELSYSTEM VALVE SWITCH:3', toggle: ['FUELSYSTEM_VALVE_TOGGLE', 3] },
         { want: (s) => sw(s, 'NOSMK') === 2 || (sw(s, 'NOSMK') === 1 && gearLever(s)), get: 'CABIN NO SMOKING ALERT SWITCH', toggle: ['CABIN_NO_SMOKING_ALERT_SWITCH_TOGGLE'] },
@@ -2090,6 +2093,9 @@
             this.ductHot = [false, false];
             this.flap = [0, 1, 2].map(() => ({ deg: 0, own: false, back: false })); // outboard, nacelle, inboard pair; own = let go by the computer
             this.o2Last = 0;
+            this.ign = ENG.map(() => ({ out: false, at: 0 }));
+            this.steerAt = 0;
+            this.trimAt = 0;
         }
         /** OVERRIDE switches of the flap computer: each moves its pair while held (0.7 s a click), without the electronic control, which lets go of that pair until
          * RST. Outboard on green pressure, inboard on blue, nacelle on either; 6 deg/s, so a click is about 4 deg [EST]. The sim has one flap
@@ -2137,7 +2143,7 @@
                 PMP_LF: run, PMP_LR: run, PMP_RF: run, PMP_RR: run, HYD1: run, HYD2: run, PIT2: run, PITX: run, SLIP: run, AOA1: run, AOA2: run, TAT: run, WSH1: run, WSH2: run,
                 TEMP1: 50, TEMP2: 50, TMODE1: run, TMODE2: run, GASP1: run, GASP2: run, RECIRC1: run, RECIRC2: run,
                 PACK1: run ? 2 : 0, PACK2: run ? 2 : 0, BLD1: run ? 2 : 0, BLD2: run ? 2 : 0,
-                BKB: run, BKBT_T: 0,
+                BKB: run, BKBT_T: 0, BELTS: is$1(s, 'CABIN SEATBELTS ALERT SWITCH') ? 1 : 0,
                 RMN: run, RME: run, // RADIO MASTER NORMAL and EMERG on the main panel
                 PRSYS: 0, PRMAN: 0, PRATE: 0, XBLD: 0, BAGG: 0, XFEED: 0, EMERG: 0, EXT: 0, VSEL: 0, WIP1: 0, WIP2: 0,
                 LETMR: run && is$1(s, 'STRUCTURAL DEICE SWITCH') ? 2 : 1,
@@ -2152,6 +2158,7 @@
                 if (cb(s, id))
                     s.setL(`EMB120_CB_${id}`, 0); // every breaker in
             s.setL('EMB120_PANEL_BRT', 1);
+            s.setL('EMB120_RUDTRIM_KEPT', 0);
             for (const k of ['AIL_DISC', 'ELEV_DISC', 'AF_FTHR_1', 'AF_FTHR_2'])
                 s.setL(`EMB120_${k}`, 0);
             const floodInit = run && s.get('E:TIME OF DAY', 'enum') === 3 ? 0.22 : 0; // subtle warm glareshield wash at night when spawning ready to fly
@@ -2347,12 +2354,12 @@
         propellers(s, now, dt) {
             const live = busV(s, 6) > 18; // breakers BETA and AUX PUMP are on the emergency buses
             ENG.forEach((i, j) => {
-                const p = this.prop[j], cmd = sw(s, `FTHR${i}`) > 0 || is$1(s, `L:EMB120_FIRE_HANDLE_${i}`) || is$1(s, `L:EMB120_AF_FTHR_${i}`);
+                const p = this.prop[j], cmd = elecFeather(s, i);
                 if ((cmd && !p.cmd) || held(s, `PAUX${i}`, 0.3))
                     p.pump = now + 20000;
                 p.cmd = cmd;
                 s.setL(`EMB120_FTH_PUMP_${i}`, now < p.pump && live && !cb(s, `C${4 + i}`) ? 1 : 0);
-                const low = live && !cb(s, `C${1 + i}`) && s.get(`PROP BETA:${i}`, 'degrees') <= 12.6, stop = low && held(s, `SLPS${i}`, 3), over = held(s, `NPOS${i}`, 3) && s.get(`PROP RPM:${i}`, 'rpm') > 1040, up = stop && now % 1000 < 500;
+                const low = live && !cb(s, `C${1 + i}`) && s.get(`PROP BETA:${i}`, 'degrees') <= 12.6, stop = low && held(s, `SLPS${i}`, 3), over = held(s, `NPOS${i}`, 3) && !cb(s, `E${10 + i}`) && s.get(`PROP RPM:${i}`, 'rpm') > 1040, up = stop && now % 1000 < 500;
                 p.dip += ((over ? 6 : up ? 4 : 0) - p.dip) * (1 - Math.exp(-dt / 0.4));
                 if (p.dip < 0.05)
                     p.dip = 0;
@@ -2493,6 +2500,54 @@
             else if (rpm > 110 || now - this.apuBad > 10000) {
                 s.key('APU_OFF_SWITCH');
                 this.apuBad = 0;
+            }
+        }
+        /** Breakers IGNITION 1 and 2: the exciter is dead, so the sim's switch goes to OFF and L:EMB120_IGN_LEVER_n holds the pilot's lever (tools/overhead-switches.mjs). */
+        ignition(s, now) {
+            ENG.forEach((i, j) => {
+                const q = this.ign[j], out = cb(s, `D${11 + i}`), pos = s.get(`TURB ENG IGNITION SWITCH EX1:${i}`, 'enum'), send = (v) => { s.key(`TURBINE_IGNITION_SWITCH_SET${i}`, v); q.at = now; };
+                if (out !== q.out) {
+                    q.out = out;
+                    if (out) {
+                        s.setL(`EMB120_IGN_LEVER_${i}`, pos);
+                        send(0);
+                    }
+                    else
+                        send(s.get(`L:EMB120_IGN_LEVER_${i}`, 'number'));
+                }
+                else if (out && pos > 0 && now - q.at > 1000) {
+                    s.setL(`EMB120_IGN_LEVER_${i}`, pos);
+                    send(0);
+                } // a key of the pilot's moves the lever only
+            });
+        }
+        /** Breaker STEER: no nose wheel steering, by tiller or pedals; the wheel stays centred. The limit of the sim goes down to next to nothing and back to the 50 deg of flight_model.cfg. */
+        steering(s, now) {
+            var _a;
+            const lim = s.get('NOSEWHEEL MAX STEERING ANGLE', 'degrees'), out = cb(s, 'B34');
+            if (now - this.steerAt > 1000 && (out ? lim > 1 : lim > 0 && lim < 1)) {
+                this.steerAt = now;
+                (_a = s.setA) === null || _a === void 0 ? void 0 : _a.call(s, 'NOSEWHEEL MAX STEERING ANGLE', 'degrees', out ? 0.1 : 50);
+            }
+        }
+        /**
+         * Mechanical reversion of the rudder: both sides off, by switch, breaker or lost pressure. The trim works through the power unit, so there is none: the sim's goes to zero, while
+         * L:EMB120_RUDTRIM_KEPT holds the wheel, which can still be turned, and gives it back with the power. The sim has no way to limit the rudder's travel, so that part is missing.
+         */
+        rudderTrim(s, now) {
+            var _a, _b;
+            const man = rudInop(s, 1) && rudInop(s, 2), kept = s.get('L:EMB120_RUDTRIM_KEPT', 'number'), t = s.get('RUDDER TRIM PCT', 'percent');
+            if (now - this.trimAt < 1000)
+                return; // what was just written takes a moment to read back
+            if (man && Math.abs(t) > 0.2) {
+                s.setL('EMB120_RUDTRIM_KEPT', Math.max(-100, Math.min(100, kept + t)));
+                (_a = s.setA) === null || _a === void 0 ? void 0 : _a.call(s, 'RUDDER TRIM PCT', 'percent', 0);
+                this.trimAt = now;
+            }
+            else if (!man && kept) {
+                s.setL('EMB120_RUDTRIM_KEPT', 0);
+                (_b = s.setA) === null || _b === void 0 ? void 0 : _b.call(s, 'RUDDER TRIM PCT', 'percent', Math.max(-100, Math.min(100, kept + t)));
+                this.trimAt = now;
             }
         }
         /** The pilot's own gear keys with B25 out: only the lever moves (the lever of the cockpit does the same by its click code). On the ground its latch keeps it DOWN. */
@@ -2714,6 +2769,9 @@
                 this.last = now;
                 return;
             } // the variables just set take a moment to read back; after that every link is sent once
+            this.ignition(s, now);
+            this.steering(s, now);
+            this.rudderTrim(s, now);
             LINKS.forEach((k, n) => {
                 const q = this.st[n], want = k.want(s), cur = is$1(s, k.get);
                 if (want !== q.want && (q.want === null || now > q.hold || !k.back)) {
@@ -6001,7 +6059,7 @@
             put(heard('N1'), live(2) && ident, 'RADIO_VOR1_IDENT_SET', 'NAV1_VOLUME_SET_EX1');
             put(heard('N2'), live(3) && ident, 'RADIO_VOR2_IDENT_SET', 'NAV2_VOLUME_SET_EX1');
             put(heard('A1'), live(4), 'RADIO_ADF_IDENT_SET', 'ADF_VOLUME_SET');
-            put(heard('D1'), live(2) && ident, 'RADIO_DME1_IDENT_SET', '');
+            put(heard('D1'), live(2) && ident && !cb(this.sim, 'H23'), 'RADIO_DME1_IDENT_SET', '');
             // the sim starts with its own choice for these: the lamps take it, and from then on the keys rule
             if (first) {
                 const v = s.get('MARKER SOUND', 'bool') > 0, h = s.get('MARKER BEACON SENSITIVITY HIGH', 'bool') > 0, k = s.get('SPEAKER ACTIVE', 'bool') > 0;

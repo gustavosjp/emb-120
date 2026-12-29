@@ -1,3 +1,4 @@
+import { cb } from '../breakers';
 import { Sim } from '../sim';
 import { radioMode } from '../radio-mode';
 
@@ -40,7 +41,7 @@ export class AudioPanels {
     // identification tones: FILT takes the tone away and leaves the voice
     const ident = P.every((p) => !p.filter);
     put(heard('N1'), live(2) && ident, 'RADIO_VOR1_IDENT_SET', 'NAV1_VOLUME_SET_EX1'); put(heard('N2'), live(3) && ident, 'RADIO_VOR2_IDENT_SET', 'NAV2_VOLUME_SET_EX1');
-    put(heard('A1'), live(4), 'RADIO_ADF_IDENT_SET', 'ADF_VOLUME_SET'); put(heard('D1'), live(2) && ident, 'RADIO_DME1_IDENT_SET', '');
+    put(heard('A1'), live(4), 'RADIO_ADF_IDENT_SET', 'ADF_VOLUME_SET'); put(heard('D1'), live(2) && ident && !cb(this.sim, 'H23'), 'RADIO_DME1_IDENT_SET', '');
     // the sim starts with its own choice for these: the lamps take it, and from then on the keys rule
     if (first) { const v = s.get('MARKER SOUND', 'bool') > 0, h = s.get('MARKER BEACON SENSITIVITY HIGH', 'bool') > 0, k = s.get('SPEAKER ACTIVE', 'bool') > 0; if (v) s.setL('EMB120_AUDL_MK1', 1); if (h) s.setL('EMB120_AUDL_MKH', 1); if (k) s.setL('EMB120_AUDL_SPK', 1); this.sent.set('mk', v ? 1 : 0); this.sent.set('spk', k ? 1 : 0); this.sent.set('MARKER_BEACON_SENSITIVITY_HIGH', h ? 1 : 0); return; }
     this.flip('mk', P.some((p) => p.mk), 'MARKER SOUND', 'MARKER_SOUND_TOGGLE'); this.flip('spk', P.some((p) => p.spk), 'SPEAKER ACTIVE', 'TOGGLE_SPEAKER'); this.send('MARKER_BEACON_SENSITIVITY_HIGH', P.some((p) => p.mkh) ? 1 : 0);

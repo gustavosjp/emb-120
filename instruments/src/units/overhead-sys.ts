@@ -66,7 +66,10 @@ const engBleed = (s: Sim, i: number): boolean => sw(s, `BLD${i}`) > 0 && !is(s, 
 /** Bleed valve of the APU: open 4 s after 95 % rpm. The engines have priority: it shuts when the left engine feeds the line, and with the crossbleed open when the right one does. */
 const apuBleed = (s: Sim): boolean => is(s, 'BLEED AIR APU') && is(s, 'L:EMB120_APU_READY') && ![1, 2].some((k) => (k === 1 || sw(s, 'XBLD') > 0) && engBleed(s, k) && is(s, `GENERAL ENG COMBUSTION:${k}`));
 const timer = (id: string, get: string, key: string): Link => ({ want: (s) => sw(s, id) !== 1, get, toggle: [key], back: (s, on) => s.setL(`EMB120_SW_${id}`, on ? 2 : 1) });
+/** The electrical feathering of a propeller is commanded and has its breaker, ELEC FEATHER, in. */
+const elecFeather = (s: Sim, i: number): boolean => !cb(s, `C${6 + i}`) && (sw(s, `FTHR${i}`) > 0 || is(s, `L:EMB120_FIRE_HANDLE_${i}`) || is(s, `L:EMB120_AF_FTHR_${i}`));
 const LINKS: Link[] = [
+  simple('BELTS', 'CABIN SEATBELTS ALERT SWITCH', 'CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE'),
   ...PUMP_LIST.map(([id, eng, pumpIdx]): Link => ({
     want: (s) => fuelAuto(s, id, eng) && !is(s, `L:EMB120_FIRE_HANDLE_${eng}`),
     get: `FUELSYSTEM PUMP SWITCH:${pumpIdx}`,
@@ -78,7 +81,7 @@ const LINKS: Link[] = [
     { want: (s) => engBleed(s, i), get: `BLEED AIR ENGINE:${i}`, toggle: ['ENGINE_BLEED_AIR_SOURCE_TOGGLE', i] },
     simple(`INL${i}`, `ENG ANTI ICE:${i}`, `ANTI_ICE_TOGGLE_ENG${i}`), 
     // electrical feathering: ELEC FEATHER, the fire handle or the auto feather, without moving the guarded lever
-    { ...simple(`FTHR${i}`, `PROP FEATHER SWITCH:${i}`, `TOGGLE_FEATHER_SWITCH_${i}`), want: (s) => sw(s, `FTHR${i}`) > 0 || is(s, `L:EMB120_FIRE_HANDLE_${i}`) || is(s, `L:EMB120_AF_FTHR_${i}`) },
+    { ...simple(`FTHR${i}`, `PROP FEATHER SWITCH:${i}`, `TOGGLE_FEATHER_SWITCH_${i}`), want: (s) => elecFeather(s, i) },
   ]))),
   { want: (s) => sw(s, 'XFEED') > 0, get: 'FUELSYSTEM VALVE SWITCH:3', toggle: ['FUELSYSTEM_VALVE_TOGGLE', 3] },
   { want: (s) => sw(s, 'NOSMK') === 2 || (sw(s, 'NOSMK') === 1 && gearLever(s)), get: 'CABIN NO SMOKING ALERT SWITCH', toggle: ['CABIN_NO_SMOKING_ALERT_SWITCH_TOGGLE'] },
@@ -156,7 +159,7 @@ export class OverheadSys {
       PMP_LF: run, PMP_LR: run, PMP_RF: run, PMP_RR: run, HYD1: run, HYD2: run, PIT2: run, PITX: run, SLIP: run, AOA1: run, AOA2: run, TAT: run, WSH1: run, WSH2: run,
       TEMP1: 50, TEMP2: 50, TMODE1: run, TMODE2: run, GASP1: run, GASP2: run, RECIRC1: run, RECIRC2: run,
       PACK1: run ? 2 : 0, PACK2: run ? 2 : 0, BLD1: run ? 2 : 0, BLD2: run ? 2 : 0,
-      BKB: run, BKBT_T: 0,
+      BKB: run, BKBT_T: 0, BELTS: is(s, 'CABIN SEATBELTS ALERT SWITCH') ? 1 : 0,
       RMN: run, RME: run,   // RADIO MASTER NORMAL and EMERG on the main panel
       PRSYS: 0, PRMAN: 0, PRATE: 0, XBLD: 0, BAGG: 0, XFEED: 0, EMERG: 0, EXT: 0, VSEL: 0, WIP1: 0, WIP2: 0,
       LETMR: run && is(s, 'STRUCTURAL DEICE SWITCH') ? 2 : 1,
@@ -168,7 +171,7 @@ export class OverheadSys {
       PSYNC: run && is(s, 'PROP SYNC ACTIVE:1') ? 1 : 0,
     });
     for (const id of breakerIds()) if (cb(s, id)) s.setL(`EMB120_CB_${id}`, 0);   // every breaker in
-    s.setL('EMB120_PANEL_BRT', 1);
+    s.setL('EMB120_PANEL_BRT', 1); s.setL('EMB120_RUDTRIM_KEPT', 0);
     for (const k of ['AIL_DISC', 'ELEV_DISC', 'AF_FTHR_1', 'AF_FTHR_2']) s.setL(`EMB120_${k}`, 0);
     const floodInit = run && s.get('E:TIME OF DAY', 'enum') === 3 ? 0.22 : 0;   // subtle warm glareshield wash at night when spawning ready to fly
     for (const k of ['L', 'R']) { s.setL(`EMB120_LT_PANEL_${k}`, 1); s.setL(`EMB120_LT_FLOOD_${k}`, floodInit); for (const n of ['CHART', 'MAP']) s.setL(`EMB120_LT_${n}_${k}`, 0); }   // dimmers at the ends of the glareshield
@@ -315,10 +318,10 @@ export class OverheadSys {
   private propellers(s: Sim, now: number, dt: number): void {
     const live = busV(s, 6) > 18;   // breakers BETA and AUX PUMP are on the emergency buses
     ENG.forEach((i, j) => {
-      const p = this.prop[j], cmd = sw(s, `FTHR${i}`) > 0 || is(s, `L:EMB120_FIRE_HANDLE_${i}`) || is(s, `L:EMB120_AF_FTHR_${i}`);
+      const p = this.prop[j], cmd = elecFeather(s, i);
       if ((cmd && !p.cmd) || held(s, `PAUX${i}`, 0.3)) p.pump = now + 20000; p.cmd = cmd;
       s.setL(`EMB120_FTH_PUMP_${i}`, now < p.pump && live && !cb(s, `C${4 + i}`) ? 1 : 0);
-      const low = live && !cb(s, `C${1 + i}`) && s.get(`PROP BETA:${i}`, 'degrees') <= 12.6, stop = low && held(s, `SLPS${i}`, 3), over = held(s, `NPOS${i}`, 3) && s.get(`PROP RPM:${i}`, 'rpm') > 1040, up = stop && now % 1000 < 500;
+      const low = live && !cb(s, `C${1 + i}`) && s.get(`PROP BETA:${i}`, 'degrees') <= 12.6, stop = low && held(s, `SLPS${i}`, 3), over = held(s, `NPOS${i}`, 3) && !cb(s, `E${10 + i}`) && s.get(`PROP RPM:${i}`, 'rpm') > 1040, up = stop && now % 1000 < 500;
       p.dip += ((over ? 6 : up ? 4 : 0) - p.dip) * (1 - Math.exp(-dt / 0.4)); if (p.dip < 0.05) p.dip = 0;
       s.setL(`EMB120_NP_DIP_${i}`, Math.round(p.dip * 10) / 10); s.setL(`EMB120_BETA_${i}`, low && !up ? 1 : 0);
     });
@@ -400,6 +403,35 @@ export class OverheadSys {
     const bad = rpm > 110 || (is(s, 'SIM ON GROUND') && rpm > 95 && (is(s, 'L:EMB120_APU_OIL_FAIL') || is(s, 'L:EMB120_APU_OVHT') || s.get('L:EMB120_APU_EGT', 'number') > 732));
     if (!bad || !is(s, 'APU SWITCH')) this.apuBad = 0; else if (!this.apuBad) this.apuBad = now; else if (rpm > 110 || now - this.apuBad > 10000) { s.key('APU_OFF_SWITCH'); this.apuBad = 0; }
   }
+
+  /** Breakers IGNITION 1 and 2: the exciter is dead, so the sim's switch goes to OFF and L:EMB120_IGN_LEVER_n holds the pilot's lever (tools/overhead-switches.mjs). */
+  private ignition(s: Sim, now: number): void {
+    ENG.forEach((i, j) => {
+      const q = this.ign[j], out = cb(s, `D${11 + i}`), pos = s.get(`TURB ENG IGNITION SWITCH EX1:${i}`, 'enum'), send = (v: number): void => { s.key(`TURBINE_IGNITION_SWITCH_SET${i}`, v); q.at = now; };
+      if (out !== q.out) { q.out = out; if (out) { s.setL(`EMB120_IGN_LEVER_${i}`, pos); send(0); } else send(s.get(`L:EMB120_IGN_LEVER_${i}`, 'number')); }
+      else if (out && pos > 0 && now - q.at > 1000) { s.setL(`EMB120_IGN_LEVER_${i}`, pos); send(0); }   // a key of the pilot's moves the lever only
+    });
+  }
+  private readonly ign = ENG.map(() => ({ out: false, at: 0 }));
+
+  /** Breaker STEER: no nose wheel steering, by tiller or pedals; the wheel stays centred. The limit of the sim goes down to next to nothing and back to the 50 deg of flight_model.cfg. */
+  private steering(s: Sim, now: number): void {
+    const lim = s.get('NOSEWHEEL MAX STEERING ANGLE', 'degrees'), out = cb(s, 'B34');
+    if (now - this.steerAt > 1000 && (out ? lim > 1 : lim > 0 && lim < 1)) { this.steerAt = now; s.setA?.('NOSEWHEEL MAX STEERING ANGLE', 'degrees', out ? 0.1 : 50); }
+  }
+  private steerAt = 0;
+
+  /**
+   * Mechanical reversion of the rudder: both sides off, by switch, breaker or lost pressure. The trim works through the power unit, so there is none: the sim's goes to zero, while
+   * L:EMB120_RUDTRIM_KEPT holds the wheel, which can still be turned, and gives it back with the power. The sim has no way to limit the rudder's travel, so that part is missing.
+   */
+  private rudderTrim(s: Sim, now: number): void {
+    const man = rudInop(s, 1) && rudInop(s, 2), kept = s.get('L:EMB120_RUDTRIM_KEPT', 'number'), t = s.get('RUDDER TRIM PCT', 'percent');
+    if (now - this.trimAt < 1000) return;   // what was just written takes a moment to read back
+    if (man && Math.abs(t) > 0.2) { s.setL('EMB120_RUDTRIM_KEPT', Math.max(-100, Math.min(100, kept + t))); s.setA?.('RUDDER TRIM PCT', 'percent', 0); this.trimAt = now; }
+    else if (!man && kept) { s.setL('EMB120_RUDTRIM_KEPT', 0); s.setA?.('RUDDER TRIM PCT', 'percent', Math.max(-100, Math.min(100, kept + t))); this.trimAt = now; }
+  }
+  private trimAt = 0;
 
   /** The pilot's own gear keys with B25 out: only the lever moves (the lever of the cockpit does the same by its click code). On the ground its latch keeps it DOWN. */
   private gearKeys(s: Sim): void {
@@ -551,6 +583,7 @@ export class OverheadSys {
     s.setL('EMB120_YD_DISC_ALERT', !ydOn && now < this.ydDiscUntil ? 1 : 0);
 
     if (now < this.from) { this.last = now; return; }   // the variables just set take a moment to read back; after that every link is sent once
+    this.ignition(s, now); this.steering(s, now); this.rudderTrim(s, now);
     LINKS.forEach((k, n) => {
       const q = this.st[n], want = k.want(s), cur = is(s, k.get);
       if (want !== q.want && (q.want === null || now > q.hold || !k.back)) { if (cur !== want) s.key(...k.toggle); q.hold = now + 1500; q.want = want; } else if (cur !== q.cur && cur !== want && now > q.hold && k.back) { k.back(s, cur); q.want = cur; q.hold = now + 1500; }

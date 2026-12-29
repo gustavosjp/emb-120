@@ -16,7 +16,11 @@ const START = (i) => ({
   n: 3, state: `${held(`START${i}`)} if{ 100 } els{ ${held(`ABORT${i}`)} if{ 0 } els{ 50 } }`,
   up: `${press(`START${i}`)} (A:GENERAL ENG STARTER:${i}, bool) ! if{ (&gt;K:TOGGLE_STARTER${i}) }`, down: `${press(`ABORT${i}`)} (A:GENERAL ENG STARTER:${i}, bool) if{ (&gt;K:TOGGLE_STARTER${i}) }`,
 });
-const ign = (i) => `(A:TURB ENG IGNITION SWITCH EX1:${i}, enum)`, IGN = (i) => ({ n: 3, state: `${ign(i)} 50 *`, up: `${ign(i)} 1 + 2 min (&gt;K:TURBINE_IGNITION_SWITCH_SET${i})`, down: `${ign(i)} 1 - 0 max (&gt;K:TURBINE_IGNITION_SWITCH_SET${i})` });
+/** IGNITION: the sim's switch; with its breaker out that one stays at OFF and the lever moves on its own (overhead-sys.ts, ignition). */
+const IGN = (i) => {
+  const out = `(L:EMB120_CB_D${11 + i}, bool)`, pos = `${out} if{ (L:EMB120_IGN_LEVER_${i}, number) } els{ (A:TURB ENG IGNITION SWITCH EX1:${i}, enum) }`, to = `${out} if{ (&gt;L:EMB120_IGN_LEVER_${i}, number) } els{ (&gt;K:TURBINE_IGNITION_SWITCH_SET${i}) }`;
+  return { n: 3, state: `${pos} 50 *`, up: `${pos} 1 + 2 min ${to}`, down: `${pos} 1 - 0 max ${to}` };
+};
 /** Guard: a click lifts it or shuts it; shutting puts the switch under it back to normal. The switch answers only with the guard open. */
 const lid = (id) => `${V(`${id}_LID`)}, number`, LID = (id, rest = 0) => ({ n: 2, state: `(${lid(id)}) 100 *`, click: `(${lid(id)}) if{ 0 (&gt;${lid(id)}) ${rest} (&gt;${V(id)}, number) } els{ 1 (&gt;${lid(id)}) }` });
 const guarded = (id, s) => ({ ...s, ...Object.fromEntries(['click', 'up', 'down'].filter((k) => s[k]).map((k) => [k, `(${lid(id)}) if{ ${s[k]} }`])) });
@@ -33,7 +37,7 @@ export const SWITCH_LOGIC = {
   },
   // lights and signs
   ALARM: { n: 3, state: `${held('ALARM')} if{ 100 } els{ (${V('ALARM')}, number) 50 * }`, up: `(${V('ALARM')}, number) 0 &gt; if{ ${press('ALARM')} ${TM} (&gt;L:EMB120_LAMPTEST_T, number) } els{ 1 (&gt;${V('ALARM')}, number) }`, down: `0 (&gt;${V('ALARM')}, number)` },
-  NOSMK: LN('NOSMK', 3), BELTS: S2('CABIN SEATBELTS ALERT SWITCH', '(&gt;K:CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE)'), CKPT: S2('LIGHT CABIN', '(&gt;K:TOGGLE_CABIN_LIGHTS)'), CABLT: LN('CABLT', 3), EMLT: LN('EMLT', 3),
+  NOSMK: LN('NOSMK', 3), BELTS: L2('BELTS'), CKPT: S2('LIGHT CABIN', '(&gt;K:TOGGLE_CABIN_LIGHTS)'), CABLT: LN('CABLT', 3), EMLT: LN('EMLT', 3),
   LDG1: S2('LIGHT LANDING:1', '1 (&gt;K:LANDING_LIGHTS_TOGGLE)'), LDG2: S2('LIGHT LANDING:2', '2 (&gt;K:LANDING_LIGHTS_TOGGLE)'), TAXI: S2('LIGHT TAXI', '(&gt;K:TOGGLE_TAXI_LIGHTS)'), NAV: S2('LIGHT NAV', '(&gt;K:TOGGLE_NAV_LIGHTS)'),
   BCN: S2('LIGHT BEACON', '(&gt;K:TOGGLE_BEACON_LIGHTS)'), STRB: S2('LIGHT STROBE', '(&gt;K:STROBES_TOGGLE)'), INSP: S2('LIGHT WING', '(&gt;K:TOGGLE_WING_LIGHTS)'), LOGO: S2('LIGHT LOGO', '(&gt;K:TOGGLE_LOGO_LIGHTS)'),
   // APU fire shut-off: OPEN / CLOSE / EXTG; fuel, power plant, start
