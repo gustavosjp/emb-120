@@ -1,13 +1,14 @@
 """Shock struts that move: the wheels, axle and chrome piston slide in the leg, the torque links fold and the brake hoses bend with them. Frame 0 = strut fully out (in the air),
-50 = parked, 100 = fully in, as CONTACT POINT COMPRESSION counts it; the travel is STRUT in tools/dims.mjs. Parked, the only thing that changes is the knee of the main gear's links
-and hoses, further forward as in the photos of the real leg (they were too short to follow the travel).
+100 = fully in, as CONTACT POINT COMPRESSION counts it, parked = 100 / ratio; the travel is STRUT in tools/dims.mjs. Parked, the wheels stay where they were; the main leg goes as in photos of the
+real one: its collar 12.5 cm lower, with 10 cm of the piston showing at the highest weight (some 13 when lighter), and the knee of the links and hoses further forward.
 Works on the finished outside models, after pack: python strut47.py <model> [<model> ...] (no extension)"""
 import json, re, sys, os, numpy as np
 from gl import Gltf
 f32 = lambda a: np.ascontiguousarray(a, np.float32)
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = next(p for p in (HERE + '/../..', HERE + '/../../..') if os.path.exists(p + '/tools/dims.mjs'))
-T = re.search(r'STRUT = \{ main: ([\d.]+), nose: ([\d.]+)', open(ROOT + '/tools/dims.mjs', encoding='utf-8').read()); MAIN, NOSE = float(T[1]), float(T[2])   # metres from parked to fully out, and from parked to fully in
-FR = np.arange(0, 101, 5)
+T = re.search(r'STRUT = \{ main: ([\d.]+), nose: ([\d.]+), mainRatio: ([\d.]+), noseRatio: ([\d.]+)', open(ROOT + '/tools/dims.mjs', encoding='utf-8').read()); MAIN, NOSE, *RATIO = map(float, T.groups())   # metres from parked to fully out; whole travel over that
+FR = np.arange(0, 101, 5); LOWER = .125   # metres the collar of the main leg comes down
+up_by = lambda travel, ratio, f: travel * (f / 100 * ratio - 1)   # height of the wheels over the parked place
 
 
 def comps(P, I):   # number of the joined piece of every point
@@ -24,14 +25,14 @@ ang = lambda v: np.arctan2(v[1], v[0])   # of (y, z), positive about +x
 def quat(a): return np.array([np.sin(a / 2), 0, 0, np.cos(a / 2)])
 
 
-def linkage(A, B, K, travel, fwd):
+def linkage(A, B, K, travel, ratio, fwd):
     """two bars A-K and K-B, (y, z); B slides up and down. Turn of each bar at every frame"""
     A, B, K = map(np.array, (A, B, K)); la, lb = np.hypot(*(K - A)), np.hypot(*(K - B)); out = []
-    for f in FR:
-        b = B + [travel * (f / 50 - 1), 0]; d = b - A; D = np.hypot(*d); assert abs(la - lb) + .002 < D < la + lb - .002, (f, D, la + lb)
+    for f in [*FR, 100 / ratio]:
+        b = B + [up_by(travel, ratio, f), 0]; d = b - A; D = np.hypot(*d); assert abs(la - lb) + .002 < D < la + lb - .002, (f, D, la + lb)
         u = d / D; x = (la * la - lb * lb + D * D) / (2 * D); h = np.sqrt(la * la - x * x); n = np.array([-u[1], u[0]]); n *= np.sign(n[1]) * fwd
         k = A + u * x + n * h; out.append((ang(k - A) - ang(K - A), ang(k - b) - ang(K - B)))
-    o = np.array(out); assert np.abs(o[10]).max() < 1e-6; return o
+    o = np.array(out); assert np.abs(o[-1]).max() < 1e-6; return o[:-1]
 
 
 class Model:
@@ -59,7 +60,7 @@ class Model:
                 if r is None: continue
                 to[k] = r[0]
                 if r[1] is None: continue
-                o, M = r[1]; Q = P[k].copy(); Q[:, 1:] = (Q[:, 1:] - o) @ M.T + o; A['POSITION'][k] = Q
+                o, M, to_ = r[1]; Q = P[k].copy(); Q[:, 1:] = (Q[:, 1:] - o) @ M.T + to_; A['POSITION'][k] = Q
                 for a, m in (('NORMAL', np.linalg.inv(M).T), ('TANGENT', M)):
                     if a in A: v = A[a][k].astype(float); v[:, 1:3] = v[:, 1:3] @ m.T; v[:, :3] /= np.maximum(np.linalg.norm(v[:, :3], axis=1, keepdims=True), 1e-9); A[a][k] = v
             for t in dict.fromkeys(to.tolist()):
@@ -71,19 +72,26 @@ class Model:
         return out
     def mesh(s, name, parent, at, prims):
         if prims: s.d['meshes'].append({'name': name, 'primitives': prims}); i = s.node(name, parent, at); s.N[i]['mesh'] = len(s.d['meshes']) - 1
+    def longer(s, name, below):   # the casting of the leg: its foot, from the last taper down, goes lower
+        for p in s.g.prim(name):
+            V = np.array(s.g.acc(p['attributes']['POSITION'])); c = comps(V.astype(float), s.g.acc(p['indices']).reshape(-1, 3).astype(int)); n = 0
+            for q in np.unique(c):
+                k = c == q
+                if V[k, 1].max() > 0 and V[k, 1].min() < -.6: V[k & (V[:, 1] < below), 1] -= LOWER; n += 1
+            assert n == 1; p['attributes'] = {**p['attributes'], 'POSITION': s.g.add(f32(V), 'VEC3')}
     def raise_top(s, name, up):   # the piston goes on inside the leg
         if 'mesh' not in s.N[s.ix[name]]: return
         for p in s.g.prim(name): V = np.array(s.g.acc(p['attributes']['POSITION'])); V[V[:, 1] > (V[:, 1].min() + V[:, 1].max()) / 2, 1] += up; p['attributes'] = {**p['attributes'], 'POSITION': s.g.add(f32(V), 'VEC3')}
 
 
-def bar(o, k0, k1, even):   # map of a bar hinged at o whose other end goes from k0 to k1; even: the whole bar grows, else only its length
-    a, b = np.subtract(k0, o), np.subtract(k1, o); la, lb = np.hypot(*a), np.hypot(*b); u, v = a / la, b / lb; R = lambda w: np.array([[w[0], -w[1]], [w[1], w[0]]])
-    return np.array(o), R(v) @ np.diag([lb / la, lb / la if even else 1]) @ R(u).T
+def bar(o, k0, k1, even, to=None):   # map of a bar hinged at o (which goes to `to`) whose other end goes from k0 to k1; even: the whole bar grows, else only its length
+    to = o if to is None else to; a, b = np.subtract(k0, o), np.subtract(k1, to); la, lb = np.hypot(*a), np.hypot(*b); u, v = a / la, b / lb; R = lambda w: np.array([[w[0], -w[1]], [w[1], w[0]]])
+    return np.array(o), R(v) @ np.diag([lb / la, lb / la if even else 1]) @ R(u).T, np.array(to)
 
 
 def main(m, tag):
     G = f'GEAR_MAIN_{tag}'; leg = m.ix[G]; ax = np.array(m.N[m.ix[G + '_ROLL']]['translation'], float); y = ax[1]
-    A, B, K0, K = (y + .405, .050), (y + .012, .045), (y + .265, .175), (y + .265, .250)          # torque links: collar, axle, knee before and now
+    A0, B, K0, K = (y + .405, .050), (y + .012, .045), (y + .265, .175), (y + .150, .250); A = (A0[0] - LOWER, A0[1])          # torque links: collar, axle, knee before and now
     HA, HB, J0, J = (y + .380, .090), (y + .045, .090), (y + .238, .199), (y + .238, .285)        # hoses: block, brakes, joint of the black part and the sleeves
     slide = m.node(G + '_SLIDE', leg, ax); O = lambda h, base: np.array([0, h[0], h[1]]) - base; zero = np.zeros(3)
     m.move(G + '_ROLL', slide, zero)
@@ -91,10 +99,10 @@ def main(m, tag):
     for n in ('_CHROME', '_BRAKES', '_PISTONS'): m.move(G + n, slide, -ax)
     def strut(lo, hi):
         if hi[2] > .150 and lo[1] < y - .005: return 'low', bar(B, K0, K, True)
-        if hi[2] > .150 and hi[1] > y + .400: return 'up', bar(A, K0, K, True)
-        if hi[2] > .150 and lo[1] > y + .200: return 'up', bar(A, K0, K, False)   # knee pin
+        if hi[2] > .150 and hi[1] > y + .400: return 'up', bar(A0, K0, K, True, A)
+        if hi[2] > .150 and lo[1] > y + .200: return 'up', bar(A0, K0, K, False, A)   # knee pin
         if hi[1] < y + .120: return 'slide', None
-    q = m.edit(G + '_STRUT', strut); up = m.node(G + '_LINK_UP', leg, O(A, zero)); low = m.node(G + '_LINK_LOW', slide, O(B, ax))
+    m.longer(G + '_STRUT', y + .470); q = m.edit(G + '_STRUT', strut); up = m.node(G + '_LINK_UP', leg, O(A, zero)); low = m.node(G + '_LINK_LOW', slide, O(B, ax))
     m.mesh(G + '_AXLE', slide, -ax, q.get('slide')); m.mesh(G + '_LINK_UP_BARS', up, -O(A, zero), q.get('up')); m.mesh(G + '_LINK_LOW_BARS', low, -O(B, zero), q.get('low'))
     hu = m.node(G + '_HOSE_UP', leg, O(HA, zero)); hl = m.node(G + '_HOSE_LOW', slide, O(HB, ax))
     for n, t, h, s in (('_HOSES', 'up', hu, HA), ('_SLEEVES', 'low', hl, HB)):
@@ -102,9 +110,9 @@ def main(m, tag):
         if r: m.d['meshes'].append({'name': G + n, 'primitives': r}); m.N[m.ix[G + n]]['mesh'] = len(m.d['meshes']) - 1
         m.move(G + n, h, -O(s, zero))
     r = m.edit(G + '_BLOCK', lambda lo, hi: ('low', bar(HB, J0, J, False)) if lo[2] > .150 else None).get('low'); m.mesh(G + '_HOSE_BANDS', hl, -O(HB, zero), r)
-    m.anim(G + '_SLIDE', 'translation', [ax + [0, MAIN * (f / 50 - 1), 0] for f in FR])
+    m.anim(G + '_SLIDE', 'translation', [ax + [0, up_by(MAIN, RATIO[0], f), 0] for f in FR])
     for (a, b, k), (u, l) in (((A, B, K), ('_LINK_UP', '_LINK_LOW')), ((HA, HB, J), ('_HOSE_UP', '_HOSE_LOW'))):
-        t = linkage(a, b, k, MAIN, 1); m.anim(G + u, 'rotation', [quat(x) for x in t[:, 0]]); m.anim(G + l, 'rotation', [quat(x) for x in t[:, 1]])
+        t = linkage(a, b, k, MAIN, RATIO[0], 1); m.anim(G + u, 'rotation', [quat(x) for x in t[:, 0]]); m.anim(G + l, 'rotation', [quat(x) for x in t[:, 1]])
 
 
 def nose(m):
@@ -114,7 +122,7 @@ def nose(m):
     up = m.node(G + '_LINK_UP', st, O(A)); low = m.node(G + '_LINK_LOW', slide, O(B))
     for n in ('_FORK', '_AXLE'):
         for t, r in m.edit(G + n, part).items(): m.mesh(f'{G}{n}_{t.upper()}', {'up': up, 'low': low, 'slide': slide}[t], {'up': -O(A), 'low': -O(B), 'slide': zero}[t], r)
-    m.anim(G + '_SLIDE', 'translation', [[0, NOSE * (f / 50 - 1), 0] for f in FR]); t = linkage(A, B, K, NOSE, -1); m.anim(G + '_LINK_UP', 'rotation', [quat(x) for x in t[:, 0]]); m.anim(G + '_LINK_LOW', 'rotation', [quat(x) for x in t[:, 1]])
+    m.anim(G + '_SLIDE', 'translation', [[0, up_by(NOSE, RATIO[1], f), 0] for f in FR]); t = linkage(A, B, K, NOSE, RATIO[1], -1); m.anim(G + '_LINK_UP', 'rotation', [quat(x) for x in t[:, 0]]); m.anim(G + '_LINK_LOW', 'rotation', [quat(x) for x in t[:, 1]])
 
 
 for f in sys.argv[1:]:

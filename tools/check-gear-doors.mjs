@@ -41,9 +41,9 @@ function rotationAt(node, frame) {
   const s = a.reduce((d, v, k) => d + v * b[k], 0) < 0 ? -1 : 1, q = a.map((v, k) => v * (1 - f) + s * b[k] * f), l = Math.hypot(...q);
   return q.map((v) => v / l);
 }
-// Triangles of an animated root node, relative to its origin. Its children are static, but for the shock strut (strut47.py): 0 fully out, 50 parked, 100 fully in
+// Triangles of an animated root node, relative to its origin. Its children are static, but for the shock strut (strut47.py): 0 fully out, 100 fully in, null as parked
 const STRUT_PART = /^GEAR_.*_(LINK|HOSE)_(UP|LOW)$/;
-function load(name, strut = 50) {
+function load(name, strut = null) {
   const idx = nodeByName.get(name), tris = [];
   const visit = (i, put) => {
     const n = doc.nodes[i];
@@ -53,8 +53,8 @@ function load(name, strut = 50) {
       for (let t = first; t < first + count; t += 3) tris.push([0, 1, 2].map((k) => [0, 1, 2].map((c) => P[(I[t + k] + bv) * 3 + c])).map(put));
     }
     for (const c of n.children || []) {
-      const a = slides.get(c), u = (strut / 100) * (a ? a.length / 3 - 1 : 0), j = Math.min(Math.floor(u), a ? a.length / 3 - 2 : 0);
-      const at = a ? [0, 1, 2].map((k) => a[j * 3 + k] + (a[j * 3 + 3 + k] - a[j * 3 + k]) * (u - j)) : doc.nodes[c].translation || [0, 0, 0], q = STRUT_PART.test(doc.nodes[c].name) ? rotationAt(c, strut) : null;
+      const a = slides.get(c), moves = strut !== null;
+      const at = a && moves ? [0, 1, 2].map((k) => a[k] + ((a[a.length - 3 + k] - a[k]) * strut) / 100) : doc.nodes[c].translation || [0, 0, 0], q = moves && STRUT_PART.test(doc.nodes[c].name) ? rotationAt(c, strut) : null;
       visit(c, (v) => put((q ? rotate(q, v) : v).map((x, k) => x + at[k])));
     }
   };
@@ -79,6 +79,8 @@ function pointTri(p, [a, b, c]) { // distance from a point to a triangle
   return Math.min(seg(a, b), seg(b, c), seg(c, a));
 }
 
+/** Frame where the wheels are where the model has them. */
+const parkedAt = (leg) => { const i = nodeByName.get(`${leg}_SLIDE`), a = slides.get(i), y = (doc.nodes[i].translation || [0, 0, 0])[1]; return (100 * (y - a[1])) / (a[a.length - 2] - a[1]); };
 const groups = [['GEAR_NOSE', /^GEAR_DOOR_NOSE_(AFT_)?[LR]$/], ['GEAR_MAIN_L', /^GEAR_DOOR_MAIN_(AFT_)?L\d$/], ['GEAR_MAIN_R', /^GEAR_DOOR_MAIN_(AFT_)?R\d$/]];
 let bad = 0;
 for (const [legName, re] of groups) {
@@ -95,7 +97,7 @@ for (const [legName, re] of groups) {
     const hit = [];   // in the air the strut comes out over frames 80..100 (make-cfgs.mjs)
     let up = 0, down = 0;
     for (let f = 0; f <= 100; f += 1) {
-      const L = pose(slides.size && f > 80 ? legAt(50 - (f - 80) * 2.5) : leg, f), LB = L.map(box), dT = pose(door, f), dB = dT.map(box), all = bounds(dB);
+      const L = pose(slides.size && f > 80 ? legAt(parkedAt(legName) * (1 - (f - 80) / 20)) : leg, f), LB = L.map(box), dT = pose(door, f), dB = dT.map(box), all = bounds(dB);
       const near = L.filter((_, i) => !apart(LB[i], all, 0.15)), nearB = near.map(box);
       if (near.some((t, i) => !apart(nearB[i], all) && dT.some((d, k) => !apart(nearB[i], dB[k]) && crosses(t, d)))) hit.push(f);
       if (f === 0 || f === 100) {

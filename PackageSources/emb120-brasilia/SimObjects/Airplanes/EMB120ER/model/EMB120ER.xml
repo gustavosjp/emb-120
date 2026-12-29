@@ -88,70 +88,70 @@
 		<Component ID="Strut_MAIN_L_SLIDE" Node="GEAR_MAIN_L_SLIDE">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_L_SLIDE</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 50 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 61.73 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>
 		<Component ID="Strut_MAIN_L_LINK_UP" Node="GEAR_MAIN_L_LINK_UP">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_L_LINK_UP</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 50 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 61.73 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>
 		<Component ID="Strut_MAIN_L_LINK_LOW" Node="GEAR_MAIN_L_LINK_LOW">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_L_LINK_LOW</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 50 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 61.73 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>
 		<Component ID="Strut_MAIN_L_HOSE_UP" Node="GEAR_MAIN_L_HOSE_UP">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_L_HOSE_UP</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 50 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 61.73 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>
 		<Component ID="Strut_MAIN_L_HOSE_LOW" Node="GEAR_MAIN_L_HOSE_LOW">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_L_HOSE_LOW</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 50 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:1, percent) 0 max 100 min 61.73 - (A:GEAR LEFT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>
 		<Component ID="Strut_MAIN_R_SLIDE" Node="GEAR_MAIN_R_SLIDE">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_R_SLIDE</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 50 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 61.73 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>
 		<Component ID="Strut_MAIN_R_LINK_UP" Node="GEAR_MAIN_R_LINK_UP">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_R_LINK_UP</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 50 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 61.73 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>
 		<Component ID="Strut_MAIN_R_LINK_LOW" Node="GEAR_MAIN_R_LINK_LOW">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_R_LINK_LOW</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 50 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 61.73 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>
 		<Component ID="Strut_MAIN_R_HOSE_UP" Node="GEAR_MAIN_R_HOSE_UP">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_R_HOSE_UP</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 50 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 61.73 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>
 		<Component ID="Strut_MAIN_R_HOSE_LOW" Node="GEAR_MAIN_R_HOSE_LOW">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_MAIN_R_HOSE_LOW</ANIM_NAME>
-				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 50 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 50 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }</ANIM_CODE>
+				<ANIM_CODE>(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:CONTACT POINT COMPRESSION:0, percent) (A:CONTACT POINT COMPRESSION:1, percent) + (A:CONTACT POINT COMPRESSION:2, percent) + 1 &lt; and if{ 61.73 } els{ (A:CONTACT POINT COMPRESSION:2, percent) 0 max 100 min 61.73 - (A:GEAR RIGHT POSITION, percent) 80 - 20 / 0 max 1 min * 61.73 + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 			</UseTemplate>
 		</Component>

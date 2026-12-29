@@ -179,10 +179,10 @@ min_castering_angle = 0.05236
 max_castering_angle = 3.14159265358979
 ; class, lon, lat, vert, impact, brake map, wheel radius, steer, static compression, max/static, damping, ext time, retr time,
 ; sound, airspeed limit retraction, airspeed damage, spring exponent (4 made the last inches as hard as a stop). The points are the wheels with the struts fully out: one static compression below the parked
-; ground, so a new travel does not change the parked height. Max/static stays 2: the strut animation counts 50 % as parked. Travel and damping [EST]. Tyres 18 x 5.5 / 24 x 7.25; tiller +-50 deg; VLO 200 kt
-point.0 = 1, ${P([D.GEAR.noseX, 0, D.GROUND_Z - D.STRUT.nose])}, 1600, 0, ${f2(D.GEAR.noseTyre / 2 * D.FT)}, 50, ${f2(D.STRUT.nose * D.FT)}, 2.0, 0.45, 7, 7, 0, 200, 230, 1
-point.1 = 1, ${P([D.GEAR.mainX, -D.NACELLE_Y, D.GROUND_Z - D.STRUT.main])}, 1800, 1, ${f2(D.GEAR.mainTyre / 2 * D.FT)}, 0, ${f2(D.STRUT.main * D.FT)}, 2.0, 0.45, 7, 7, 2, 200, 230, 1
-point.2 = 1, ${P([D.GEAR.mainX, D.NACELLE_Y, D.GROUND_Z - D.STRUT.main])}, 1800, 2, ${f2(D.GEAR.mainTyre / 2 * D.FT)}, 0, ${f2(D.STRUT.main * D.FT)}, 2.0, 0.45, 7, 7, 3, 200, 230, 1
+; ground, so a new travel does not change the parked height. Travel and damping [EST]. Tyres 18 x 5.5 / 24 x 7.25; tiller +-50 deg; VLO 200 kt
+point.0 = 1, ${P([D.GEAR.noseX, 0, D.GROUND_Z - D.STRUT.nose])}, 1600, 0, ${f2(D.GEAR.noseTyre / 2 * D.FT)}, 50, ${f2(D.STRUT.nose * D.FT)}, ${D.STRUT.noseRatio}, 0.45, 7, 7, 0, 200, 230, 1
+point.1 = 1, ${P([D.GEAR.mainX, -D.NACELLE_Y, D.GROUND_Z - D.STRUT.main])}, 1800, 1, ${f2(D.GEAR.mainTyre / 2 * D.FT)}, 0, ${f2(D.STRUT.main * D.FT)}, ${D.STRUT.mainRatio}, 0.45, 7, 7, 2, 200, 230, 1
+point.2 = 1, ${P([D.GEAR.mainX, D.NACELLE_Y, D.GROUND_Z - D.STRUT.main])}, 1800, 2, ${f2(D.GEAR.mainTyre / 2 * D.FT)}, 0, ${f2(D.STRUT.main * D.FT)}, ${D.STRUT.mainRatio}, 0.45, 7, 7, 3, 200, 230, 1
 point.3 = 2, ${P([D.wingLE(W.semi) - 0.6, -W.semi, D.wingZ(W.semi)])}, 300, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0
 point.4 = 2, ${P([D.wingLE(W.semi) - 0.6, W.semi, D.wingZ(W.semi)])}, 300, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0
 point.5 = 2, ${P([D.NOSE_X, 0, -0.28])}, 300, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0
@@ -986,11 +986,12 @@ ext.push(anim('GearSteer', 'GEAR_NOSE_STEER', '(A:GEAR STEER ANGLE:0, degrees) (
 ext.push(anim('GearNose', 'GEAR_NOSE', '(A:GEAR CENTER POSITION, percent)', '\n\t\t\t\t<ANIM_LAG>40</ANIM_LAG>'));
 ext.push(anim('GearMainL', 'GEAR_MAIN_L', '(A:GEAR LEFT POSITION, percent)', '\n\t\t\t\t<ANIM_LAG>40</ANIM_LAG>'));
 ext.push(anim('GearMainR', 'GEAR_MAIN_R', '(A:GEAR RIGHT POSITION, percent)', '\n\t\t\t\t<ANIM_LAG>40</ANIM_LAG>'));
-// Shock struts (tools/finish/strut47.py): 0 fully out, 50 parked, 100 fully in, as the sim counts the compression of each contact point. They come out over the end of the extension
-// (80..100 %, the leg is down by then), so in the well they are no longer than before; parked where the sim runs no springs (hangar) they stay at 50.
+// Shock struts (tools/finish/strut47.py): 0 fully out, 100 fully in, as the sim counts the compression of each contact point; parked = 100 / ratio. They come out over the end of the extension
+// (80..100 %, the leg is down by then), so in the well they are no longer than before; parked where the sim runs no springs (hangar) they stay at the parked frame.
 for (const [n, i, side, tags] of [['NOSE', 0, 'CENTER', ['SLIDE', 'LINK_UP', 'LINK_LOW']], ...[['MAIN_L', 1, 'LEFT'], ['MAIN_R', 2, 'RIGHT']].map((q) => [...q, ['SLIDE', 'LINK_UP', 'LINK_LOW', 'HOSE_UP', 'HOSE_LOW']])]) {
   const c = (k) => `(A:CONTACT POINT COMPRESSION:${k}, percent)`;
-  const code = `(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and ${c(0)} ${c(1)} + ${c(2)} + 1 &lt; and if{ 50 } els{ ${c(i)} 0 max 100 min 50 - (A:GEAR ${side} POSITION, percent) 80 - 20 / 0 max 1 min * 50 + }`;
+  const park = f2(100 / (i ? D.STRUT.mainRatio : D.STRUT.noseRatio));
+  const code = `(A:SIM ON GROUND, bool) (A:GROUND VELOCITY, knots) 1 &lt; and ${c(0)} ${c(1)} + ${c(2)} + 1 &lt; and if{ ${park} } els{ ${c(i)} 0 max 100 min ${park} - (A:GEAR ${side} POSITION, percent) 80 - 20 / 0 max 1 min * ${park} + }`;
   for (const t of tags) ext.push(anim(`Strut_${n}_${t}`, `GEAR_${n}_${t}`, code));
 }
 // Cowl doors on both sides of each nacelle (lib/cowl.mjs): open on the ground with that engine stopped; they close on their own when it starts.
