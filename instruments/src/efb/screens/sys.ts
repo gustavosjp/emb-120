@@ -1,3 +1,4 @@
+import { gearLever } from '../../breakers';
 import { RULES } from '../../units/overhead-sys';
 import { Light } from '../../units/ovhmap';
 import { App } from '../app';
@@ -124,7 +125,7 @@ function ice(r: Reader): Kid[] {
 }
 
 function gear(r: Reader): Kid[] {
-  const { t, n } = r, leg = (k: string): number => r.get(`GEAR ${k} POSITION`, 'percent'), say = (v: number): string => (v > 99 ? t('Embaixo', 'Down') : v < 1 ? t('Recolhido', 'Up') : t('Em movimento', 'Moving')), st = (v: number): State => (v > 99 ? 'green' : v < 1 ? 'grey' : 'amber'), down = r.on('GEAR HANDLE POSITION'), L = leg('LEFT'), C = leg('CENTER'), R = leg('RIGHT');
+  const { t, n } = r, leg = (k: string): number => r.get(`GEAR ${k} POSITION`, 'percent'), say = (v: number): string => (v > 99 ? t('Embaixo', 'Down') : v < 1 ? t('Recolhido', 'Up') : t('Em movimento', 'Moving')), st = (v: number): State => (v > 99 ? 'green' : v < 1 ? 'grey' : 'amber'), down = gearLever(r.a.sim), L = leg('LEFT'), C = leg('CENTER'), R = leg('RIGHT');
   const brake = (k: string): number => r.get(`BRAKE ${k} POSITION`, 'percent'), park = r.on('BRAKE PARKING POSITION'), skid = (k: string): string => r.onOff(r.sw(k) > 0);
   return [cardC('grow', t('Trem de pouso', 'Landing gear'), h('span.dim', null, down ? t('Alavanca embaixo', 'Lever down') : t('Alavanca em cima', 'Lever up')), svg('0 0 760 300', { class: 'elec' }, r.wire('M380 72V150H150V200', L > 99), r.wire('M380 72V150H610V200', R > 99), r.node(290, 20, 180, t('Nariz', 'Nose'), st(C), say(C)), r.node(60, 200, 180, t('Esquerdo', 'Left'), st(L), say(L)), r.node(520, 200, 180, t('Direito', 'Right'), st(R), say(R)))),
   h('div.cols', null, cardC('half', t('Freios', 'Brakes'), null, r.bar(t('Esquerdo', 'Left'), brake('LEFT'), 100, '%', 'ok'), r.bar(t('Direito', 'Right'), brake('RIGHT'), 100, '%', 'ok'), row(t('Estacionamento', 'Parking'), park ? t('Puxado', 'Set') : t('Solto', 'Off'))),

@@ -6384,14 +6384,14 @@
 		<Component ID="GearLever" Node="GEAR_LEVER">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_LEVER</ANIM_NAME>
-				<ANIM_CODE>(A:GEAR HANDLE POSITION, percent)</ANIM_CODE>
+				<ANIM_CODE>(L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) 100 * } els{ (A:GEAR HANDLE POSITION, percent) }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>400</ANIM_LAG>
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
 				<TOOLTIPID>LANDING GEAR LEVER</TOOLTIPID>
 				<TOOLTIP_TITLE>LANDING GEAR LEVER</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>5 (&gt;L:EMB120_SND_CLK, number) (A:GEAR HANDLE POSITION, bool) (A:SIM ON GROUND, bool) and (L:EMB120_DNLOCK_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_DNLOCK_T, number) - 5 &lt; and ! and if{ } els{ 0 (&gt;L:EMB120_DNLOCK_T, number) (&gt;K:GEAR_TOGGLE) }</LEFT_SINGLE_CODE>
+				<LEFT_SINGLE_CODE>5 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } (A:SIM ON GROUND, bool) and (L:EMB120_DNLOCK_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_DNLOCK_T, number) - 5 &lt; and ! and if{ } els{ 0 (&gt;L:EMB120_DNLOCK_T, number) (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) ! (&gt;L:EMB120_GEAR_LEVER, bool) } els{ (&gt;K:GEAR_TOGGLE) } }</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="Ff_FF_LID" Node="FF_LID">
@@ -6561,14 +6561,22 @@
 		</Component>
 		<Component ID="GearFreeFall">
 			<UseTemplate Name="ASOBO_GT_Update">
-				<FREQUENCY>4</FREQUENCY>
+				<FREQUENCY>20</FREQUENCY>
 				<UPDATE_CODE>
+					(E:SIMULATION TIME, second) (L:EMB120_GEAR_T, number) - abs 3 &gt; if{ 0 (&gt;L:EMB120_GEAR_CUT, bool) (A:GEAR HANDLE POSITION, bool) (&gt;L:EMB120_GEAR_LEVER, bool) } (E:SIMULATION TIME, second) (&gt;L:EMB120_GEAR_T, number)
+					(L:EMB120_CB_B25, bool) ! if{ (L:EMB120_GEAR_CUT, bool) if{ 0 (&gt;L:EMB120_GEAR_CUT, bool) (L:EMB120_GEAR_LEVER, bool) (A:GEAR HANDLE POSITION, bool) != if{ (L:EMB120_GEAR_LEVER, bool) (&gt;K:GEAR_SET) } } els{ (A:GEAR HANDLE POSITION, bool) (&gt;L:EMB120_GEAR_LEVER, bool) } }
+					(L:EMB120_CB_B25, bool) (L:EMB120_GEAR_CUT, bool) ! and if{ 1 (&gt;L:EMB120_GEAR_CUT, bool) (A:GEAR HANDLE POSITION, bool) (&gt;L:EMB120_GEAR_HOLD, bool) }
+					(L:EMB120_CB_B25, bool) (L:EMB120_GEAR_OVRD, number) 2 == (L:EMB120_CB_B26, bool) ! and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (A:HYDRAULIC PRESSURE:1, psi) 1000 &gt; and (L:EMB120_FF_SEL, bool) (L:EMB120_FF_NOSE, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and or (L:EMB120_FF_SEL, bool) (L:EMB120_FF_L, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and or (L:EMB120_FF_SEL, bool) (L:EMB120_FF_R, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and or and if{ 1 (&gt;L:EMB120_GEAR_HOLD, bool) }
+					(L:EMB120_CB_B25, bool) (A:GEAR HANDLE POSITION, bool) (L:EMB120_GEAR_HOLD, bool) != and if{ (L:EMB120_GEAR_HOLD, bool) (&gt;K:GEAR_SET) }
+					(L:EMB120_CB_B25, bool) (L:EMB120_GEAR_HOLD, bool) and (L:EMB120_GEAR_OVRD, number) 2 == (L:EMB120_CB_B26, bool) ! and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (A:HYDRAULIC PRESSURE:1, psi) 1000 &gt; and ! and (L:EMB120_FF_SEL, bool) (L:EMB120_FF_NOSE, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and ! and (A:GEAR CENTER POSITION, percent) 5 &lt; and if{ 1 (&gt;A:GEAR POSITION:0, enum) }
+					(L:EMB120_CB_B25, bool) (L:EMB120_GEAR_HOLD, bool) and (L:EMB120_GEAR_OVRD, number) 2 == (L:EMB120_CB_B26, bool) ! and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (A:HYDRAULIC PRESSURE:1, psi) 1000 &gt; and ! and (L:EMB120_FF_SEL, bool) (L:EMB120_FF_L, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and ! and (A:GEAR LEFT POSITION, percent) 5 &lt; and if{ 1 (&gt;A:GEAR POSITION:1, enum) }
+					(L:EMB120_CB_B25, bool) (L:EMB120_GEAR_HOLD, bool) and (L:EMB120_GEAR_OVRD, number) 2 == (L:EMB120_CB_B26, bool) ! and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (A:HYDRAULIC PRESSURE:1, psi) 1000 &gt; and ! and (L:EMB120_FF_SEL, bool) (L:EMB120_FF_R, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and ! and (A:GEAR RIGHT POSITION, percent) 5 &lt; and if{ 1 (&gt;A:GEAR POSITION:2, enum) }
 					(L:EMB120_FF_SEL, bool) ! if{ 0 (&gt;L:EMB120_FF_NOSE, bool) 0 (&gt;L:EMB120_FF_L, bool) 0 (&gt;L:EMB120_FF_R, bool) }
-					(L:EMB120_FF_SEL, bool) (L:EMB120_FF_NOSE, bool) and (A:GEAR HANDLE POSITION, bool) and (A:GEAR CENTER POSITION, percent) 1 &lt; and if{ 2 (&gt;A:GEAR POSITION:0, enum) }
-					(L:EMB120_FF_SEL, bool) (L:EMB120_FF_L, bool) and (A:GEAR HANDLE POSITION, bool) and (A:GEAR LEFT POSITION, percent) 1 &lt; and if{ 2 (&gt;A:GEAR POSITION:1, enum) }
-					(L:EMB120_FF_SEL, bool) (L:EMB120_FF_R, bool) and (A:GEAR HANDLE POSITION, bool) and (A:GEAR RIGHT POSITION, percent) 1 &lt; and if{ 2 (&gt;A:GEAR POSITION:2, enum) }
-					(L:EMB120_FF_SEL, bool) (L:EMB120_FF_NOSE, bool) and (L:EMB120_FF_L, bool) and (L:EMB120_FF_R, bool) and (A:GEAR HANDLE POSITION, bool) and (L:EMB120_FF_DONE, bool) != if{ (L:EMB120_FF_SEL, bool) (L:EMB120_FF_NOSE, bool) and (L:EMB120_FF_L, bool) and (L:EMB120_FF_R, bool) and (A:GEAR HANDLE POSITION, bool) and (&gt;L:EMB120_FF_DONE, bool) (&gt;K:GEAR_EMERGENCY_HANDLE_TOGGLE) }
-					(L:EMB120_GEAR_OVRD, number) 2 == (A:GEAR HANDLE POSITION, bool) and (A:HYDRAULIC PRESSURE:1, psi) 1000 &gt; and if{ (A:GEAR CENTER POSITION, percent) 1 &lt; if{ 2 (&gt;A:GEAR POSITION:0, enum) } (A:GEAR LEFT POSITION, percent) 1 &lt; if{ 2 (&gt;A:GEAR POSITION:1, enum) } (A:GEAR RIGHT POSITION, percent) 1 &lt; if{ 2 (&gt;A:GEAR POSITION:2, enum) } }
+					(L:EMB120_FF_SEL, bool) (L:EMB120_FF_NOSE, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (A:GEAR CENTER POSITION, percent) 1 &lt; and if{ 2 (&gt;A:GEAR POSITION:0, enum) }
+					(L:EMB120_FF_SEL, bool) (L:EMB120_FF_L, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (A:GEAR LEFT POSITION, percent) 1 &lt; and if{ 2 (&gt;A:GEAR POSITION:1, enum) }
+					(L:EMB120_FF_SEL, bool) (L:EMB120_FF_R, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (A:GEAR RIGHT POSITION, percent) 1 &lt; and if{ 2 (&gt;A:GEAR POSITION:2, enum) }
+					(L:EMB120_FF_SEL, bool) (L:EMB120_FF_NOSE, bool) and (L:EMB120_FF_L, bool) and (L:EMB120_FF_R, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (L:EMB120_FF_DONE, bool) != if{ (L:EMB120_FF_SEL, bool) (L:EMB120_FF_NOSE, bool) and (L:EMB120_FF_L, bool) and (L:EMB120_FF_R, bool) and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (&gt;L:EMB120_FF_DONE, bool) (&gt;K:GEAR_EMERGENCY_HANDLE_TOGGLE) }
+					(L:EMB120_GEAR_OVRD, number) 2 == (L:EMB120_CB_B26, bool) ! and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and (A:HYDRAULIC PRESSURE:1, psi) 1000 &gt; and (L:EMB120_CB_B25, bool) ! and if{ (A:GEAR CENTER POSITION, percent) 1 &lt; if{ 2 (&gt;A:GEAR POSITION:0, enum) } (A:GEAR LEFT POSITION, percent) 1 &lt; if{ 2 (&gt;A:GEAR POSITION:1, enum) } (A:GEAR RIGHT POSITION, percent) 1 &lt; if{ 2 (&gt;A:GEAR POSITION:2, enum) } }
 				</UPDATE_CODE>
 			</UseTemplate>
 		</Component>

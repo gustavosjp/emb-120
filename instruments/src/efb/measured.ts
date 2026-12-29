@@ -1,3 +1,4 @@
+import { gearLever } from '../breakers';
 import { Sim } from '../sim';
 
 /**
@@ -26,7 +27,7 @@ const BY: Record<string, (s: Sim) => boolean> = {
   'PITOT STATIC|ON': (s) => all(s, ['PIT1', 'PIT2', 'PITX'], (v) => v > 0),
   'TRANSPONDER|ON ALT': (s) => s.get('TRANSPONDER STATE:1', 'enum') === 4,
   'ANTI-SKID|ON': (s) => all(s, ['ASK_O', 'ASK_I'], (v) => v > 0), 'ANTI-SKID|OFF': (s) => all(s, ['ASK_O', 'ASK_I'], (v) => v === 0),
-  'LANDING GEAR|UP': (s) => !on(s, 'GEAR HANDLE POSITION') && s.get('GEAR LEFT POSITION', 'percent') < 1,
+  'LANDING GEAR|UP': (s) => !gearLever(s) && s.get('GEAR LEFT POSITION', 'percent') < 1,
   'LANDING GEAR|DOWN': (s) => ['LEFT', 'CENTER', 'RIGHT'].every((g) => s.get(`GEAR ${g} POSITION`, 'percent') > 99),
   'EXT LIGHTS|ON': (s) => lights(s, true), 'EXT LIGHTS|OFF': (s) => lights(s, false),
   'AP/YAW DAMP|OFF': (s) => !on(s, 'AUTOPILOT MASTER') && !on(s, 'AUTOPILOT YAW DAMPER'),

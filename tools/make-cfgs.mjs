@@ -1092,7 +1092,7 @@ ext.push(`\t\t<Component ID="GearDoorValve">
 \t\t\t\t<FREQUENCY>10</FREQUENCY>
 \t\t\t\t<UPDATE_CODE>
 \t\t\t\t\t(A:SIM ON GROUND, bool) ! if{ 0 (&gt;L:EMB120_GEAR_DOOR_VALVE, bool) }
-\t\t\t\t\t(L:EMB120_GEAR_DOOR_VALVE, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:GEAR CENTER POSITION, percent) 99 &gt; and (L:EMB120_GEAR_OVRD, number) 0 &gt; (A:GEAR HANDLE POSITION, bool) and or if{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 + 1 min (&gt;L:EMB120_GEAR_DOOR_POS, number) } els{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 - 0 max (&gt;L:EMB120_GEAR_DOOR_POS, number) }
+\t\t\t\t\t(L:EMB120_GEAR_DOOR_VALVE, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:GEAR CENTER POSITION, percent) 99 &gt; and (L:EMB120_GEAR_OVRD, number) 0 &gt; (L:EMB120_CB_B26, bool) ! and ${FP.xmlSafe(FFL.DOWN)} and or if{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 + 1 min (&gt;L:EMB120_GEAR_DOOR_POS, number) } els{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 - 0 max (&gt;L:EMB120_GEAR_DOOR_POS, number) }
 \t\t\t\t</UPDATE_CODE>
 \t\t\t</UseTemplate>
 \t\t</Component>`);
@@ -1316,11 +1316,11 @@ for (const id of [...MFD_KEYS.map(([k]) => k), 'PWR', 'JU', 'JD', 'JL', 'JR']) i
 \t\t\t</UseTemplate>
 \t\t</Component>`);
 int.push(`\t\t<Component ID="MfdInt" Node="MFD_HIT_INT">\n${mouse({ press: '(&gt;H:EMB120_MFD_INTC)', up: '(&gt;H:EMB120_MFD_INTU)', down: '(&gt;H:EMB120_MFD_INTD)' })}\n\t\t</Component>`);
-// Landing gear lever: animates with GEAR HANDLE POSITION and toggles gear on click. On the ground its latch keeps it DOWN unless DOWN LOCK REL was pushed within 5 s
+// Landing gear lever: animates with GEAR HANDLE POSITION (with breaker B25 out, on its own) and toggles gear on click. On the ground its latch keeps it DOWN unless DOWN LOCK REL was pushed within 5 s
 int.push(`\t\t<Component ID="GearLever" Node="GEAR_LEVER">
 \t\t\t<UseTemplate Name="ASOBO_GT_Anim_Code">
 \t\t\t\t<ANIM_NAME>GEAR_LEVER</ANIM_NAME>
-\t\t\t\t<ANIM_CODE>(A:GEAR HANDLE POSITION, percent)</ANIM_CODE>
+\t\t\t\t<ANIM_CODE>${FP.xmlSafe(FFL.LEVER_ANIM)}</ANIM_CODE>
 \t\t\t\t<ANIM_LENGTH>100</ANIM_LENGTH>
 \t\t\t\t<ANIM_LAG>400</ANIM_LAG>
 \t\t\t</UseTemplate>
@@ -1333,7 +1333,7 @@ int.push(`\t\t<Component ID="GearLever" Node="GEAR_LEVER">
   for (const [node, code] of Object.entries(FFL.ANIM)) int.push(anim(`Ff_${node}`, node, X(code), `\n\t\t\t\t<ANIM_LAG>${node === 'FF_LID' ? 250 : 200}</ANIM_LAG>`));
   for (const [node, code] of Object.entries(FFL.SHOW)) int.push(vis(`FfShow_${node}`, node, X(code)));
   for (const [node, code] of Object.entries(FFL.CLICK)) at(node, `${node}_MESH`, code);
-  int.push(`\t\t<Component ID="GearFreeFall">\n\t\t\t<UseTemplate Name="ASOBO_GT_Update">\n\t\t\t\t<FREQUENCY>4</FREQUENCY>\n\t\t\t\t<UPDATE_CODE>\n${X(FFL.UPDATE)}\n\t\t\t\t</UPDATE_CODE>\n\t\t\t</UseTemplate>\n\t\t</Component>`);
+  int.push(`\t\t<Component ID="GearFreeFall">\n\t\t\t<UseTemplate Name="ASOBO_GT_Update">\n\t\t\t\t<FREQUENCY>20</FREQUENCY>\n\t\t\t\t<UPDATE_CODE>\n${X(FFL.UPDATE)}\n\t\t\t\t</UPDATE_CODE>\n\t\t\t</UseTemplate>\n\t\t</Component>`);
 }
 // APU. Master OFF / ON (ON keeps the APU and its gauges alive) / START (momentary): a click on OFF starts, a click on ON shuts down.
 // STOP shuts the APU down but leaves the master ON, so rpm and EGT can be watched while it spools down.

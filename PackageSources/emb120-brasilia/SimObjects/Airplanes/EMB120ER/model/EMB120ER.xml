@@ -1113,7 +1113,7 @@
 				<FREQUENCY>10</FREQUENCY>
 				<UPDATE_CODE>
 					(A:SIM ON GROUND, bool) ! if{ 0 (&gt;L:EMB120_GEAR_DOOR_VALVE, bool) }
-					(L:EMB120_GEAR_DOOR_VALVE, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:GEAR CENTER POSITION, percent) 99 &gt; and (L:EMB120_GEAR_OVRD, number) 0 &gt; (A:GEAR HANDLE POSITION, bool) and or if{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 + 1 min (&gt;L:EMB120_GEAR_DOOR_POS, number) } els{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 - 0 max (&gt;L:EMB120_GEAR_DOOR_POS, number) }
+					(L:EMB120_GEAR_DOOR_VALVE, bool) (A:GROUND VELOCITY, knots) 1 &lt; and (A:GEAR CENTER POSITION, percent) 99 &gt; and (L:EMB120_GEAR_OVRD, number) 0 &gt; (L:EMB120_CB_B26, bool) ! and (L:EMB120_CB_B25, bool) if{ (L:EMB120_GEAR_LEVER, bool) } els{ (A:GEAR HANDLE POSITION, bool) } and or if{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 + 1 min (&gt;L:EMB120_GEAR_DOOR_POS, number) } els{ (L:EMB120_GEAR_DOOR_POS, number) 0.04 - 0 max (&gt;L:EMB120_GEAR_DOOR_POS, number) }
 				</UPDATE_CODE>
 			</UseTemplate>
 		</Component>

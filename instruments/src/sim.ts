@@ -20,7 +20,8 @@ export interface Sim {
   now(): number;
 }
 
-let air: { call(n: string): Promise<Traffic[]> } | null = null, airReady = false;
+const heard: { names: string[]; f: (name: string) => void }[] = [];
+let air: { call(n: string): Promise<Traffic[]> } | null = null, airReady = false, heardReady = false;
 export const realSim: Sim = {
   get: (name, unit) => Number(SimVar.GetSimVarValue(name, unit)) || 0,
   getString: (name) => String(SimVar.GetSimVarValue(name, 'string') ?? ''),
@@ -31,7 +32,8 @@ export const realSim: Sim = {
   onKey: (names, f) => {   // the way of KeyEventManager in @microsoft/msfs-sdk; 0 = the event is passed on
     const g = (typeof globalThis !== 'undefined' ? globalThis : window) as unknown as { RegisterViewListener?: (n: string, ready: () => void) => void; Coherent?: { on(n: string, h: (k: string) => void): void; call(n: string, ...a: unknown[]): unknown } };
     if (!g.RegisterViewListener || !g.Coherent) return;
-    g.RegisterViewListener('JS_LISTENER_KEYEVENT', () => { g.Coherent?.on('keyIntercepted', (k) => { if (names.includes(k)) f(k); }); for (const n of names) g.Coherent?.call('INTERCEPT_KEY_EVENT', n, 0); });
+    heard.push({ names, f }); if (heard.length > 1) { if (heardReady) for (const n of names) g.Coherent.call('INTERCEPT_KEY_EVENT', n, 0); return; }   // one listener for all who ask
+    g.RegisterViewListener('JS_LISTENER_KEYEVENT', () => { heardReady = true; g.Coherent?.on('keyIntercepted', (k) => { for (const q of heard) if (q.names.includes(k)) q.f(k); }); for (const q of heard) for (const n of q.names) g.Coherent?.call('INTERCEPT_KEY_EVENT', n, 0); });
   },
   traffic: () => {   // the way of TrafficInstrument in @microsoft/msfs-sdk
     const g = (typeof globalThis !== 'undefined' ? globalThis : window) as unknown as { RegisterViewListener?: (n: string, ready?: () => void) => { call(n: string): Promise<Traffic[]> } };

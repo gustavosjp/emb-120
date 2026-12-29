@@ -2,7 +2,7 @@ import { Autoflight, computer as fgc, fgcOk } from '../autoflight';
 import { Cat2 } from '../cat2';
 import { radarStep } from '../radar';
 import { ahrsOk } from '../nav';
-import { DARK, GATE, REST, breakerIds, cb } from '../breakers';
+import { DARK, GATE, REST, breakerIds, cb, gearLever } from '../breakers';
 import { Sim } from '../sim';
 import { readTorquePct } from './eng';
 import { Light } from './ovhmap';
@@ -81,7 +81,7 @@ const LINKS: Link[] = [
     { ...simple(`FTHR${i}`, `PROP FEATHER SWITCH:${i}`, `TOGGLE_FEATHER_SWITCH_${i}`), want: (s) => sw(s, `FTHR${i}`) > 0 || is(s, `L:EMB120_FIRE_HANDLE_${i}`) || is(s, `L:EMB120_AF_FTHR_${i}`) },
   ]))),
   { want: (s) => sw(s, 'XFEED') > 0, get: 'FUELSYSTEM VALVE SWITCH:3', toggle: ['FUELSYSTEM_VALVE_TOGGLE', 3] },
-  { want: (s) => sw(s, 'NOSMK') === 2 || (sw(s, 'NOSMK') === 1 && is(s, 'GEAR HANDLE POSITION')), get: 'CABIN NO SMOKING ALERT SWITCH', toggle: ['CABIN_NO_SMOKING_ALERT_SWITCH_TOGGLE'] },
+  { want: (s) => sw(s, 'NOSMK') === 2 || (sw(s, 'NOSMK') === 1 && gearLever(s)), get: 'CABIN NO SMOKING ALERT SWITCH', toggle: ['CABIN_NO_SMOKING_ALERT_SWITCH_TOGGLE'] },
   { want: (s) => sw(s, 'EXT') > 0 && is(s, 'EXTERNAL POWER AVAILABLE:1') && !cb(s, 'NB4'), get: 'EXTERNAL POWER ON:1', toggle: ['TOGGLE_EXTERNAL_POWER', 1] },
   { want: (s) => sw(s, 'WSH1') + sw(s, 'WSH2') > 0, get: 'WINDSHIELD DEICE SWITCH', toggle: ['WINDSHIELD_DEICE_TOGGLE'] },
   { want: (s) => sw(s, 'ASK_O') + sw(s, 'ASK_I') > 0, get: 'ANTISKID BRAKES ACTIVE', toggle: ['ANTISKID_BRAKES_TOGGLE'] },
@@ -401,9 +401,17 @@ export class OverheadSys {
     if (!bad || !is(s, 'APU SWITCH')) this.apuBad = 0; else if (!this.apuBad) this.apuBad = now; else if (rpm > 110 || now - this.apuBad > 10000) { s.key('APU_OFF_SWITCH'); this.apuBad = 0; }
   }
 
+  /** The pilot's own gear keys with B25 out: only the lever moves (the lever of the cockpit does the same by its click code). On the ground its latch keeps it DOWN. */
+  private gearKeys(s: Sim): void {
+    s.onKey?.(['GEAR_TOGGLE', 'GEAR_UP', 'GEAR_DOWN'], (k) => {
+      if (!cb(s, 'B25')) return;
+      const down = k === 'GEAR_TOGGLE' ? !gearLever(s) : k === 'GEAR_DOWN'; if (down || !is(s, 'SIM ON GROUND')) s.setL('EMB120_GEAR_LEVER', down ? 1 : 0);
+    });
+  }
+
   step(s: Sim): void {
     const now = s.now();
-    if (!this.ready) { this.ready = true; this.init(s); this.last = now; this.from = now + 1000; }
+    if (!this.ready) { this.ready = true; this.init(s); this.last = now; this.from = now + 1000; this.gearKeys(s); }
     this.syncElec(s);
     // NiCd main battery thermal model [EST]: warms above OAT with current load, cools slowly toward ambient
     const dt = Math.min(5, Math.max(0, (now - this.last) / 1000)), oatRaw = s.get('AMBIENT TEMPERATURE', 'celsius'), oat = Math.max(10, Math.min(30, oatRaw));
@@ -689,7 +697,7 @@ const TABLE: Record<string, Rule> = {
   FLP_DIS: ['DISAGREE-|MENT', Y, (s) => s.get('L:EMB120_FLP_DISAGREE', 'bool') > 0],
   BRK_LO: ['OUTBOARD', G, (s) => brk(s, 'LEFT', 'BRKT_O')], BRK_LI: ['INBOARD', G, (s) => brk(s, 'LEFT', 'BRKT_I')], BRK_RI: ['INBOARD', G, (s) => brk(s, 'RIGHT', 'BRKT_I')], BRK_RO: ['OUTBOARD', G, (s) => brk(s, 'RIGHT', 'BRKT_O')],
   PARK_LP: ['LOW|PRESS', Y, (s) => is(s, 'BRAKE PARKING POSITION') && hydSidePsi(s, 2) < 1300],
-  ASK_O: ['INOP', Y, (s) => !sw(s, 'ASK_O') && is(s, 'GEAR HANDLE POSITION')], ASK_I: ['INOP', Y, (s) => !sw(s, 'ASK_I') && is(s, 'GEAR HANDLE POSITION')],
+  ASK_O: ['INOP', Y, (s) => !sw(s, 'ASK_O') && gearLever(s)], ASK_I: ['INOP', Y, (s) => !sw(s, 'ASK_I') && gearLever(s)],
   ICE_INOP: ['INOP', Y, (s) => held(s, 'ICETEST', 3) || is(s, 'L:EMB120_ICE_DET_FAIL')],
   ...tag(hyd(1), (k) => `HY1_${k}`), ...tag(hyd(2), (k) => `HY2_${k}`),
   LE0: boot('L STAB|OUTBD'), LE1: boot('L STAB|INBD'), LE2: boot('R STAB|INBD'), LE3: boot('R STAB|OUTBD'),   // legends and places

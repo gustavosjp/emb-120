@@ -1,6 +1,6 @@
 import { C, Ctx, Unit, angDiff, band, circle, clamp, dialAngle, line, needle, poly, rad, text } from '../draw';
 import { computer, preselected } from '../autoflight';
-import { cb } from '../breakers';
+import { cb, gearLever } from '../breakers';
 import { attMismatch, hdgMismatch } from '../efis';
 import { attitude, heading, powered } from '../nav';
 import { adfBearing } from '../radio-mode';
@@ -332,7 +332,7 @@ export class Aux implements Unit {
     }
   }
   private lights(at: (k: Key, f: Draw) => void, pw: boolean, test: boolean): void {
-    const s = this.sim, down = is(s, 'GEAR HANDLE POSITION'), panel = pw && !cb(s, 'D14+D15'), ng = night(s), qL = panelLevel(s, 1);
+    const s = this.sim, down = gearLever(s), panel = pw && !cb(s, 'D14+D15'), ng = night(s), qL = panelLevel(s, 1);
     // two separate indication systems, A in the upper half of each cap and B in the lower, each with its breaker (B23, B24) and its test button; the test lights
     // them whatever the circuit does. Plain fills: the sim's engine draws nothing for a gradient (seen in the cockpit, 21/12/2026)
     const SYS = (['A', 'B'] as const).map((n, i) => { const t = s.get(`L:EMB120_GEARTEST_${n}_T`, 'number'), dt = s.get('E:SIMULATION TIME', 'second') - t; return { n, ok: !cb(s, i ? 'B24' : 'B23'), test: t > 0 && dt >= 0 && dt < 3 }; });
