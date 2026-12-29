@@ -63,17 +63,20 @@ def cfgs(): cp([f'build/{AC}/cameras.cfg', f'build/{AC}/systems.cfg'], 'src/pre3
 def outside(): keep('pre39', EXT, INT, *LODS); cp('texture/EMB120_PARTS_*.PNG', 'src/pre39')
 def before40(): keep('pre40', EXT); cp([f'build/{AC}/systems.cfg', f'build/{PKG}/effects/EMB120_LIGHT_LOGO.fx'], 'src/pre40')
 def before41(): keep('pre41', INT); cp([f'texture/EMB120_COCKPIT_{t}.PNG' for t in ('ALBD', 'COMP', 'EMIS')], 'src/pre41')
-def before42(): keep('pre42', INT, xml=True); keep('pre42', EXT, xml=True)
+def fresh(mark):   # false once the step after it has run: its start is already kept, and --from can go through it again
+    with open(INT + '.gltf', encoding='utf-8') as f: return mark not in f.read()
+def before42():
+    if fresh('KIT_CHP'): keep('pre42', INT, xml=True); keep('pre42', EXT, xml=True)
 def voices():   # the sound list as it was before the TCAS voices, so this part can be run again
     x = f'build/{AC}/sound/sound.xml'
     if os.path.exists('src/pre43.xml'): cp('src/pre43.xml', x)
     else: cp(x, 'src/pre43.xml')
-def fresh(mark):   # false once the step after it has run: its start is already kept, and --from can go through it again
-    with open(INT + '.gltf', encoding='utf-8') as f: return mark not in f.read()
 def before48():
     if fresh('EMB120_CkPlasticFine'): keep('pre48', INT); cp([f'texture/EMB120_{t}.PNG' for t in ('PALETTE', 'PARTS_ALBD', 'PARTS_COMP', 'COCKPIT_ALBD')], 'src/pre48')
 def before49():
     if fresh('EMB120_CkLevers'): keep('pre49', INT, xml=True); cp([f'texture/EMB120_{t}.PNG' for t in ('COCKPIT_ALBD', 'COCKPIT_COMP', 'COCKPIT_NORM', 'COCKPIT_EMIS', 'KIT_ALBD', 'KIT_EMIS')], 'src/pre49')
+def before50():
+    if fresh('CK_FOOTWELL'): keep('pre50', INT, xml=True)
 def names(): os.makedirs('src/pre39c'); cp('pkg/*.xml', 'src/pre39c')
 
 
@@ -145,7 +148,9 @@ STEPS = [
     # pilots' seats after the real ones, a surface of its own for each material of the cockpit
     before48, 'real48 src/pre48/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre48 texture',
     # control stand after the real one: levers, gust lock, fuel cut-off stop, flap sector, quadrant, POWER PLANT buttons
-    before49, 'lever49 src/pre49/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre49 texture', pack,
+    before49, 'lever49 src/pre49/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre49 texture',
+    # foot wells, glareshield
+    before50, 'low50 src/pre50/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR texture', pack,
     # shock struts that move, on the packed models
     struts, liveries, deliver, sheets,
 ]

@@ -552,7 +552,7 @@ def lever():   # pivot at 0
     h.lathe(0, 0, [(5.0, 115.5), (5.0, 124)], 'steel', 16); h.lathe(0, 0, [(6.4, 123.5), (6.4, 129), (5.4, 130.5)], 'steel', 18); t = np.radians(5); into(q, h, A([g_, 0, 0]), A([[1, 0, 0], [0, np.cos(t), np.sin(t)], [0, -np.sin(t), np.cos(t)]]))
     return q
 LUG = A([108, -28, -5.])   # bolt of the rod, in the lever
-END = A([1.000, .110, 4.966])
+END = A([1.078, .2085, 4.735])   # eye of the rod, low at the aft end of the frame: the rod runs along the sill, over its padding
 def rodpose(deg):   # where the rod is with the lever turned: its bolt, and its frame (along, across, up)
     w = np.radians(deg); p = LUG @ [[np.cos(w), -np.sin(w), 0], [np.sin(w), np.cos(w), 0], [0, 0, 1]]; o = PIV + p / 1000 @ LB; x = NZ(END - o); z = NZ(UPL - x * (UPL @ x)); return o, A([x, np.cross(z, x), z])
 def linkrod(L_):
@@ -577,7 +577,7 @@ for S_, sx in (('L', 1), ('R', -1)):
     print(win, 'old pieces', c)
     q = Solid(); into(q, lever(), np.zeros(3), LB @ MX); i = node(f'WIN_LEVER_{S_}', q, MX @ PIV, root=False, face=(0, np.eye(3))); fr = np.linspace(0, 1, 34)
     animate(f'WIN_LEVER_{S_}', i, 'rotation', [quatm(np.linalg.inv(LB @ MX) @ A([[np.cos(w), -np.sin(w), 0], [np.sin(w), np.cos(w), 0], [0, 0, 1]]) @ LB @ MX) for w in np.radians(turns(fr))])
-    o0, B0 = rodpose(0); L_ = np.linalg.norm(END - o0) * 1000 + 45; q = Solid(); into(q, linkrod(L_), np.zeros(3), B0 @ MX); j = node(f'WIN_ROD_{S_}', q, MX @ o0, root=False, face=(0, np.eye(3))); po = [rodpose(w) for w in turns(fr)]
+    o0, B0 = rodpose(0); L_ = np.linalg.norm(END - o0) * 1000 + 26; q = Solid(); into(q, linkrod(L_), np.zeros(3), B0 @ MX); j = node(f'WIN_ROD_{S_}', q, MX @ o0, root=False, face=(0, np.eye(3))); po = [rodpose(w) for w in turns(fr)]
     animate(f'WIN_ROD_{S_}', j, 'rotation', [quatm(np.linalg.inv(B0 @ MX) @ b @ MX) for _, b in po]); a_ = d['animations'].pop(); animate(f'WIN_ROD_{S_}', j, 'translation', [MX @ o for o, _ in po]); b_ = d['animations'][-1]; N[j]['rotation'] = [0., 0., 0., 1.]
     b_['samplers'].append(a_['samplers'][0]); b_['channels'].append({'sampler': 1, 'target': a_['channels'][0]['target']})
     q = Solid(); FB = A([PT, PU, PN]); FB = FB if np.linalg.det(FB) > 0 else A([PT, PU, PN]); t = Solid(); t.box(-42, -12, 44, 12.5, -3, 5, 'frame', b=1.6)   # bracket on the frame: pad with ribs, lug for the arm, bumper and its rod
@@ -585,7 +585,9 @@ for S_, sx in (('L', 1), ('R', -1)):
     for u in (-29, 31): t.lathe(u, 0, [(5.4, 4.8), (5.4, 6), (3.8, 6.2), (3.6, 10), (2.6, 11)], 'steel', 14)
     into(q, t, np.zeros(3), FB @ MX); lo = (PIV - PAD) * 1000; out = -PN @ LB.T; t = Solid(); e = np.degrees(np.arctan2(out[1], out[0])); u_ = A([np.cos(np.radians(e)), np.sin(np.radians(e))]); v_ = A([-u_[1], u_[0]])
     prism(t, eye(0, 0, 11, e + 90, e + 270) + [tuple(u_ * 26 - v_ * 17), tuple(u_ * 26 + v_ * 17)], -4, 4, 'frame'); into(q, t, MX @ lo, LB @ MX)
-    bu = (PT * 36 + PN * 17); rod(q, MX @ (bu - PU * 8), MX @ (bu + PU * 24), [(8.6, 0), (9.4, 1), (9.4, 28), (8.4, 31), (6, 32)], 'bone', 20); a0 = bu - PU * 14 - PT * 6; rod(q, MX @ a0, MX @ ((A([1.036, .150, 4.990]) - PAD) * 1000), [(5.6, 0), (5.6, 200)], 'bone', 12)
+    bu = (PT * 36 + PN * 17); rod(q, MX @ (bu - PU * 8), MX @ (bu + PU * 24), [(8.6, 0), (9.4, 1), (9.4, 28), (8.4, 31), (6, 32)], 'bone', 20); a0 = bu - PU * 13 - PT * 4; a1 = (A([1.0945, .2235, 4.965]) - PAD) * 1000; rod(q, MX @ a0, MX @ a1, [(5.2, 0), (5.2, float(np.linalg.norm(a1 - a0)))], 'bone', 14)   # goes down into the gap behind the padding
+    e_ = (END - PAD) * 1000; ax_ = NZ(END - o0); f_ = (A([1.121, .2375, 4.735]) - PAD) * 1000   # eye the rod slides in, on its foot at the frame
+    rod(q, MX @ (e_ - ax_ * 9), MX @ (e_ + ax_ * 9), [(15, 0), (16, 1), (16, 17), (15, 18)], 'frame', 24); rod(q, MX @ (e_ + NZ(f_ - e_) * 8), MX @ f_, [(9, 0), (9, 60)], 'frame', 14)
     k = node(f'WIN_BRKT_{S_}', q, MX @ PAD, root=False, face=(0, np.eye(3))); N[ix[win]]['children'] += [i, j, k]; [glow(f'WIN_{e_}_{S_}', '0') for e_ in ('LEVER', 'ROD', 'BRKT')]
     for e_ in ('LEVER', 'ROD'): move(f'WIN_{e_}_{S_}', f'(L:EMB120_SIDE_WIN_{S_}, bool) 100 *', 70)
     h = ix[win + '_HIT']; N[ix[win]]['children'].remove(h); N[h]['translation'] = [float(x) for x in A(N[h].get('translation', [0, 0, 0]), float) - MX @ PIV]; N[i]['children'] = [h]   # what the mouse clicks turns with the lever
@@ -617,16 +619,16 @@ for sx in (1, -1):
     nm = 'KIT_STRAP_' + 'LR'[sx < 0]; node(nm, q, MX @ o, face=(0, np.eye(3))); glow(nm, '0')
     print('screws', [within('CK_POST', (C_[i] - .012, C_[i] + .012), ('CkStud',), sx) for i in (3, 62)])
 
-# ================================================================ rudder pedals: open grid of two by three with a ribbed bar at the top and at the heel, hung on side arms
+# ================================================================ rudder pedals: open grid of two by four with a ribbed bar at the top and at the heel, hung on side arms
 VIEW = A([[-1., 0, 0], [0, 1, 0], [0, 0, -1]])   # u to the pilot's right, v up, w towards the pilot
-PW, PH, TILT = 65., 206., np.radians(14)
+PW, PH, TILT = 65., 238., np.radians(14)
 def corner(q, u, v, su, sv, w0, w1, r=7.): prism(q, [(u, v), (u + su * r, v), (u + su * r * .30, v + sv * r * .30), (u, v + sv * r)], w0, w1, 'cast', .3)
 def pedal_grid():
-    q = Solid(); r = 11.5; v0, v1 = 22., PH - 25.; h = (v1 - v0 - 2 * r) / 3
+    q = Solid(); r = 11.5; v0, v1 = 22., PH - 25.; h = (v1 - v0 - 3 * r) / 4
     q.box(-PW, 8, -PW + r, PH - 4, -5, 5, 'cast', b=1.4); q.box(PW - r, 8, PW, PH - 4, -5, 5, 'cast', b=1.4); q.box(-r / 2, 14, r / 2, PH - 14, -4.4, 4.4, 'cast', b=1.2)
-    for k in (1, 2): q.box(-PW + 4, v0 + k * h + (k - 1) * r, PW - 4, v0 + k * (h + r), -4.2, 4.2, 'cast', b=1.2)
+    for k in (1, 2, 3): q.box(-PW + 4, v0 + k * h + (k - 1) * r, PW - 4, v0 + k * (h + r), -4.2, 4.2, 'cast', b=1.2)
     q.box(-PW, PH - 26, PW, PH, -7, 7, 'cast', b=2); [q.box(-PW + 3, PH - 22.5 + 5.6 * i, PW - 3, PH - 19.7 + 5.6 * i, 6.6, 9.2, 'cast', b=.9) for i in range(4)]
-    for k in range(3):
+    for k in range(4):
         a, b = v0 + k * (h + r), v0 + k * (h + r) + h
         for u0, u1 in ((-PW + r, -r / 2), (r / 2, PW - r)): [corner(q, u, v, su, sv, -4, 4) for u, su in ((u0, 1), (u1, -1)) for v, sv in ((a, 1), (b, -1))]
     t = Solid(); n = 40; al = np.arange(n + 1) * 2 * np.pi / n; rr = 12.2 + 1.5 * (np.arange(n + 1) % 4 < 2) * (np.cos(al - np.radians(35)) > -.2); sd = swatch('cast'); m0 = len(t.P)   # heel bar, ribbed where the shoe rests
@@ -637,7 +639,7 @@ def pedal_grid():
 def pedal_arms():   # side plates with turned edges, up behind the panel
     q = Solid(); c, s_ = np.cos(TILT), np.sin(TILT); line = lambda v: (-v * s_ / c if v < 120 else -120 * s_ / c - (v - 120) * .05)
     for sd_ in (-1, 1):
-        F_ = A([[0., 1, 0], [0, 0, 1], [1, 0, 0]]); t = Solid(); u0 = sd_ * (PW + 5.5); out_ = [(v, line(v) + w_(v)) for v, w_ in [(v, lambda v: 13 + 5 * np.exp(-(v / 40) ** 2)) for v in (24, 60, 120, 260, 570)]]; inn = [(v, line(v) - 13 - 5 * np.exp(-(v / 40) ** 2)) for v in (570, 260, 120, 60, 24)]
+        F_ = A([[0., 1, 0], [0, 0, 1], [1, 0, 0]]); t = Solid(); u0 = sd_ * (PW + 5.5); out_ = [(v, line(v) + w_(v)) for v, w_ in [(v, lambda v: 13 + 5 * np.exp(-(v / 40) ** 2)) for v in (24, 60, 120, 200, 292)]]; inn = [(v, line(v) - 13 - 5 * np.exp(-(v / 40) ** 2)) for v in (292, 200, 120, 60, 24)]
         foot = eye(0, 0, 21, 125, 235, 9)
         for (a, b), (e, f_) in zip(zip(out_, out_[1:]), zip(inn[::-1], inn[::-1][1:])): prism(t, [a, b, f_, e], u0 - 1.6, u0 + 1.6, 'cast', .3)
         prism(t, [*foot, inn[-1], out_[0]], u0 - 1.6, u0 + 1.6, 'cast', .3)
@@ -651,11 +653,11 @@ for p in d['meshes'][N[ix['CK_STATION_L']]['mesh']]['primitives'] + (d['meshes']
     if bad: p['indices'] = g.add(I[~np.isin(c[I[:, 0]], bad)].reshape(-1, 1).astype(np.uint32), 'SCALAR', 34963); k_ += len(bad); cache.pop(id(p), None)
 print('floor trays', k_); RT = A([[1., 0, 0], [0, np.cos(TILT), -np.sin(TILT)], [0, np.sin(TILT), np.cos(TILT)]])
 for S_, sx in (('L', 1), ('R', -1)):
-    for side_, x in (('L', .585 if sx > 0 else -.265), ('R', .265 if sx > 0 else -.585)):
-        nm = f'PEDAL_{S_}_{side_}'; n = N[ix[nm]]; dx = x - n['translation'][0]; n['translation'][0] = x; n['translation'][1] = -.545
+    for side_, x in (('L', .585 if sx > 0 else -.213), ('R', .213 if sx > 0 else -.585)):
+        nm = f'PEDAL_{S_}_{side_}'; n = N[ix[nm]]; dx = x - n['translation'][0]; n['translation'][0] = x; n['translation'][1] = -.205
         for an in d['animations']:
             if an['name'] != nm: continue
-            for ch in an['channels']: v_ = g.acc(an['samplers'][ch['sampler']]['output']).astype(float); v_[:, 0] = x; v_[:, 1] = -.545; an['samplers'][ch['sampler']]['output'] = g.add(f32(v_), 'VEC3', None)
+            for ch in an['channels']: v_ = g.acc(an['samplers'][ch['sampler']]['output']).astype(float); v_[:, 0] = x; v_[:, 1] = -.205; an['samplers'][ch['sampler']]['output'] = g.add(f32(v_), 'VEC3', None)
         a_, b_ = ix[nm + '_ARM'], ix[nm + '_PAD']; [N[i].pop('mesh', None) for i in (a_, b_)]
         i = node(f'KIT_{nm}_ARM', pedal_arms(), (0, 0, 0), root=False, face=(0, VIEW)); n['children'] = [i if j == a_ else j for j in n['children']]
         i = node(f'KIT_{nm}_GRID', pedal_grid(), (0, 0, 0), root=False, face=(0, RT @ VIEW)); m_ = N[ix[nm + '_TOE']]; m_['children'] = [i if j == b_ else j for j in m_['children']]
@@ -664,22 +666,24 @@ for S_, sx in (('L', 1), ('R', -1)):
 # ================================================================ under the panel, one pair for each pilot: crank of the pedals and valve of the foot air outlet
 for S_, sx, y_ in (('L', 1, 2700), ('R', -1, 3400)):
     a = Art(1000, y_, 96, 76, (86, 97, 106)); cu, vu = -28 * sx, 26 * sx; a.rect(cu - 16, 1, cu + 16, 31, (18, 19, 21), .5); [a.text(cu, 26 - 6.2 * i, t, 3.6, (206, 208, 206), None) for i, t in enumerate(('PEDAL', 'ADJUST', 'TURN', 'FWD / AFT'))]
-    a.rect(vu - 16, -38, vu + 16, -30.4, (18, 19, 21), 0); a.text(vu, -34.2, 'FOOT', 5, (222, 222, 216), None)
-    p = Panel(f'UNDER_{S_}', PANEL, -.403 * sx, -.205, a, 1 if sx > 0 else 2); p.plate(96, 60, -9, -6, 'base'); p.z = -6
-    for u, v in ((-42, 26), (42, 26), (-42, -26), (42, -26)): p.fix.lathe(u, v, [(3.2, -6), (3.2, -5), (2.2, -4.2)], 'steel', 12)
-    p.fix.box(cu - 16, -14, cu + 16, 24, -6, 13, 'soft', None, 2.5); p.fix.box(cu - 15, -2, cu + 15, 23, 13, 14.5, 'soft', lambda u, v: a.uv(u, v * 1.12 + 4), .5)
-    p.fix.lathe(vu, 0, [(22, -6), (22, 10), (25, 11), (25, 24), (23, 26)], 'soft', 32); P_, st_ = [], 14; sg = Solid()   # letters on the rim of the fixed ring, seen from the seat
-    for i in range(st_):
-        t0, t1 = (np.radians((150 if sx > 0 else 30) - 48 + 96 * (i + j) / st_) for j in (0, 1)); f0, f1 = i / st_, (i + 1) / st_; at = lambda t, h, f: ((vu + 25.4 * np.cos(t), 25.4 * np.sin(t), h), a.uv(vu + (-12 + 24 * f), -37.6 + 7 * (h - 12) / 11))
-        c4 = [at(t0, 12, f0), at(t1, 12, f1), at(t1, 23, f1), at(t0, 23, f0)]; p.fix.face([c_[0] for c_ in c4], [(np.cos(t), np.sin(t), 0) for t in (t0, t1, t1, t0)], [c_[1] for c_ in c4])
+    a.rect(-34, -38, 34, -27.4, (18, 19, 21), 0); a.text(-18, -32.7, 'FOOT', 6, (222, 222, 216), None); a.text(20, -32.7, 'AIR', 6, (222, 222, 216), None)
+    p = Panel(f'UNDER_{S_}', PANEL, -.403 * sx, -.2515, a, 1 if sx > 0 else 2); p.plate(96, 54, -9, -6, 'base'); p.z = -6
+    for z0, z1, w0, w1, h0 in ((-78, -9, 50, 43, 33),):   # housing: wide where it hangs from the panel, narrower at the foot, going back under the instruments
+        o_ = [(-w0, 38), (w0, 38), (w0, 16), (w1, -h0), (-w1, -h0), (-w0, 16)]; sd = swatch('base'); p.fix.face([(*q_, z1) for q_ in o_], (0, 0, 1), sd)
+        for a_, b_ in zip(o_, o_[1:] + o_[:1]): n_ = A([b_[1] - a_[1], a_[0] - b_[0], 0.]); n_ = n_ if n_ @ A([a_[0] + b_[0], a_[1] + b_[1], 0]) > 0 else -n_; p.fix.face([(*a_, z0), (*b_, z0), (*b_, z1), (*a_, z1)], n_, sd)
+        for u in (-34, -17, 0, 17, 34): p.fix.lathe(u, 33.5, [(2.3, z1), (2.0, z1 + .9), (1.0, z1 + 1.3)], 'base', 10)
+    for u, v in ((-42, 23), (42, 23), (-42, -23), (42, -23)): p.fix.lathe(u, v, [(3.2, -6), (3.2, -5), (2.2, -4.2)], 'steel', 12)
+    for t_ in (45, 135, 225, 315): c_, s_ = np.cos(np.radians(t_)), np.sin(np.radians(t_)); p.fix.lathe(cu + 21.5 * c_, 3 + 21.5 * s_, [(6.5, -6), (6.5, -1), (5.8, 0)], 'base', 18); p.fix.lathe(cu + 21.5 * c_, 3 + 21.5 * s_, [(3.4, 0), (3.4, 1.4), (2.4, 2.4)], 'steel', 12)
+    p.fix.lathe(cu, 3, [(21, -6), (21, 0), (20, 1)], 'base', 32); p.fix.lathe(cu, 3, [(17.5, 1), (17.5, 12.2), (16.6, 13)], 'soft', 32, cap=lambda x, y: a.uv(cu + x * .92, 16 + y * .86))
+    p.fix.lathe(vu, 0, [(15, -6), (15, -3), (11, -2), (11, 6), (9.5, 7)], 'base', 28); p.fix.lathe(vu, 0, [(6.5, 7), (6.5, 24)], 'steel', 18); p.fix.lathe(vu, 0, [(9, 9), (9, 13), (8, 14)], 'castd', 18)
     def crank(q):
         q.lathe(0, 0, [(8, 13), (8, 19), (6, 21)], 'soft', 18); prism(q, eye(0, 0, 7, 180, 360, 6) + eye(0, 34, 6, 0, 180, 6), 19, 22.5, 'cast', .5)
         q.lathe(0, 34, [(6, 22), (9.6, 24.5), (11.4, 29), (11.2, 34), (8.8, 41), (7.4, 48), (7.4, 53), (8.8, 60), (11.2, 67), (11.6, 71), (10.6, 75), (8, 76.6)], 'ivory', 24); q.lathe(0, 34, [(6.2, 76.4), (6.2, 77.1)], 'cast', 18); q.box(-4.6, 33.4, 4.6, 34.6, 76.6, 77.3, 'dark', b=.05)
     def fin(q):
-        q.lathe(0, 0, [(20, 26), (20, 33), (18.5, 35)], 'soft', 30, .05); prism(q, [(-9, -4), (-5.5, -26), (0, -37), (5.5, -26), (9, -4), (6, 12), (-6, 12)], 33, 46, 'soft', 2.5); q.lathe(0, 0, [(6, 45), (6, 53), (4.8, 54.5)], 'soft', 18)
+        q.lathe(0, 0, [(9, 22), (9, 25)], 'soft', 20); prism(q, eye(30, 0, 6.4, -90, 90) + eye(-30, 0, 6.4, 90, 270), 24, 31, 'soft', 1.2); q.box(-33, -5.2, 33, 5.2, 30.6, 31.3, 'soft', lambda u, v: a.uv(u, -32.7 + v), .3); q.lathe(0, 0, [(3, 31), (3, 32.2), (2, 32.8)], 'steel', 12)
     V = f'PED_ADJ_{S_}'; o = p.knob(f'PED_CRANK_{S_}', cu, 5, crank, (0, 360), f'{L(V)} 2.5 * {1000 + (72 if sx > 0 else 28)} + 100 %', wrap=True); q = Solid(); q.box(-13, -13, 13, 46, 18, 79, 'black', b=.3); h = node(o, q, (0, 0, 0), root=False, m=HB, face=(0, p.B)); N[ix[f'PED_CRANK_{S_}']]['children'] = [h]
     wheel(o, f'{"CAPTAIN" if sx > 0 else "F/O"} PEDAL ADJUSTMENT', f'{L(V)} 10 + 100 min {St(V)}', f'{L(V)} 10 - -100 max {St(V)}')
-    FA = f'FOOT_AIR_{S_}'; o = p.knob(FA, vu, 0, fin, (0, 90 * sx), f'{L(FA)} 100 *', hit=(21, 25, 56)); click(o, f'{"CAPTAIN" if sx > 0 else "F/O"} FOOT AIR OUTLET', f'{L(FA)} 0 == {St(FA)}')
+    FA = f'FOOT_AIR_{S_}'; o = p.knob(FA, vu, 0, fin, (0, 90 * sx), f'{L(FA)} 100 *', hit=(34, 20, 36)); click(o, f'{"CAPTAIN" if sx > 0 else "F/O"} FOOT AIR OUTLET', f'{L(FA)} 0 == {St(FA)}')
     kids = [ix[f'PEDAL_{S_}_{e}'] for e in 'LR']; sc_ = d['scenes'][0]['nodes']; assert all(j in sc_ for j in kids); [sc_.remove(j) for j in kids]; i = node(V, None, (0, 0, 0), kids); animate(V, i, 'translation', [(0, 0, -.04), (0, 0, 0), (0, 0, .04)]); move(V, f'{L(V)} 100 + 2 /', 120)
     a.put(); p.done()
 
