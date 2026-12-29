@@ -745,7 +745,7 @@
      */
     const on = (s, n) => s.get(n, 'bool') > 0;
     const lv = (s, n) => s.get(`L:EMB120_${n}`, 'number');
-    const FLC = 'AUTOPILOT FLIGHT LEVEL CHANGE', VSH = 'AUTOPILOT VERTICAL HOLD', ALT = 'AUTOPILOT ALTITUDE LOCK', GS$1 = 'AUTOPILOT GLIDESLOPE ACTIVE', AP = 'AUTOPILOT MASTER', GA = 'AUTOPILOT TAKEOFF POWER ACTIVE';
+    const FLC = 'AUTOPILOT FLIGHT LEVEL CHANGE', VSH = 'AUTOPILOT VERTICAL HOLD', ALT = 'AUTOPILOT ALTITUDE LOCK', GS$1 = 'AUTOPILOT GLIDESLOPE ACTIVE', AP = 'AUTOPILOT MASTER', GA = 'AUTOPILOT TAKEOFF POWER ACTIVE', PIT = 'AUTOPILOT PITCH HOLD';
     const HDG = 'AUTOPILOT HEADING LOCK', NAV$1 = 'AUTOPILOT NAV1 LOCK', APR = 'AUTOPILOT APPROACH HOLD', BC = 'AUTOPILOT BACKCOURSE HOLD';
     const ias$1 = (s) => s.get('AIRSPEED INDICATED', 'knots'), vs = (s) => s.get('VERTICAL SPEED', 'feet per minute');
     const alt = (s) => s.get('INDICATED ALTITUDE', 'feet'), slot = (s) => s.get('AUTOPILOT ALTITUDE LOCK VAR', 'feet');
@@ -874,6 +874,8 @@
             this.navWant = '';
             /** True while the servos are off only because SYNC is pressed: no disconnect warning. */
             this.syncing = false;
+            this.noPitchAt = 0;
+            this.pitchAsked = 0;
             this.knobWas = 0;
             this.limitAt = 0;
         }
@@ -890,6 +892,7 @@
             } // the electric trim switch lets the autopilot go
             this.computers(s, now);
             this.engage(s, now);
+            this.basicPitch(s, now);
             this.vertical(s, now);
             this.altitude(s, now);
             this.preselector(s, now);
@@ -952,6 +955,28 @@
             if (!ap && !this.syncing)
                 this.bank = null;
             this.apWas = ap;
+        }
+        /**
+         * Basic vertical mode: engaged without a vertical mode, the autopilot holds the pitch attitude of the moment. systems.cfg asks the sim for it (default_pitch_mode = 1); if the sim comes out of another mode
+         * without it, nothing would command the elevator, so it is asked for here, three times at most.
+         */
+        basicPitch(s, now) {
+            if (!on(s, AP) || this.syncing || this.nudging || [VSH, FLC, ALT, GS$1, GA, PIT].some((v) => on(s, v))) {
+                this.noPitchAt = 0;
+                if (!on(s, AP) || on(s, PIT))
+                    this.pitchAsked = 0;
+                return;
+            }
+            if (!this.noPitchAt) {
+                this.noPitchAt = now;
+                return;
+            }
+            if (now - this.noPitchAt < 1000 || this.pitchAsked >= 3)
+                return;
+            this.pitchAsked++;
+            this.noPitchAt = now;
+            s.key('AP_PITCH_LEVELER_ON');
+            s.key('SYNC_FLIGHT_DIRECTOR_PITCH'); // the first takes 0 deg as its reference, the second the attitude of now
         }
         holdBank(s, now) { const b = -s.get('PLANE BANK DEGREES', 'degrees'); this.bank = Math.abs(b) < 5 ? 0 : Math.max(-30, Math.min(30, b)); this.bankAt = now; this.wrongAt = 0; }
         /**

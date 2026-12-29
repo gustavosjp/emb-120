@@ -1,6 +1,6 @@
 // The Collins modes over a fake sim autopilot: instruments/src/autoflight.ts and the mode panel.   node tools/test-autoflight.mjs   (after `npm run build` in instruments)
 import { execSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -9,21 +9,22 @@ const load = async (f) => { const t = join(dir, `${f.replace(/\W/g, '')}.mjs`); 
 const { Autoflight, climbSpeed, computer, pressAlt, pressAltSel, pressClimb, pressDescent, pressIas, pressNav, pressVs, wheel } = await load('autoflight'), { ApPanel } = await load('units/panels'), { apModes } = await load('nav');
 let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
 const AP = 'AUTOPILOT MASTER', VS = 'AUTOPILOT VERTICAL HOLD', FLC = 'AUTOPILOT FLIGHT LEVEL CHANGE', ALT = 'AUTOPILOT ALTITUDE LOCK', SLOT = 'AUTOPILOT ALTITUDE LOCK VAR', VV = 'AUTOPILOT VERTICAL HOLD VAR', SV = 'AUTOPILOT AIRSPEED HOLD VAR';
-const HDG = 'AUTOPILOT HEADING LOCK', NAV = 'AUTOPILOT NAV1 LOCK', APR = 'AUTOPILOT APPROACH HOLD', BC = 'AUTOPILOT BACKCOURSE HOLD', YD = 'AUTOPILOT YAW DAMPER', GA = 'AUTOPILOT TAKEOFF POWER ACTIVE', PRE = 'L:EMB120_ALT_PRE', BANK = 'PLANE BANK DEGREES', BH = 'AUTOPILOT BANK HOLD', SEL = 'L:EMB120_AP_ALTSEL';
+const HDG = 'AUTOPILOT HEADING LOCK', NAV = 'AUTOPILOT NAV1 LOCK', APR = 'AUTOPILOT APPROACH HOLD', BC = 'AUTOPILOT BACKCOURSE HOLD', YD = 'AUTOPILOT YAW DAMPER', GA = 'AUTOPILOT TAKEOFF POWER ACTIVE', PRE = 'L:EMB120_ALT_PRE', PIT = 'AUTOPILOT PITCH HOLD', BANK = 'PLANE BANK DEGREES', BH = 'AUTOPILOT BANK HOLD', SEL = 'L:EMB120_AP_ALTSEL';
 /** bankSign: what the fake sim makes of a positive bank reference (+1 = left, as PLANE BANK DEGREES). */
-function world(init = {}, bankSign = 1) {
+function world(init = {}, bankSign = 1, simPitch = true) {   // simPitch: the sim falls back to pitch hold by itself (default_pitch_mode = 1)
   const V = { 'INDICATED ALTITUDE': 10000, 'AIRSPEED INDICATED': 200, [SLOT]: 15000, [AP]: 1, [YD]: 1, 'AUTOPILOT FLIGHT DIRECTOR ACTIVE': 1, [HDG]: 1, 'E:SIMULATION TIME': 1, 'NAV HAS NAV:1': 1, ...init }, log = []; let ms = 1000, heard, volts = 28;
   const vert = (k) => { const w = V[k]; V[VS] = V[FLC] = V[ALT] = 0; V[k] = w ? 0 : 1; }, lat = (k) => { const w = V[k]; V[HDG] = V[NAV] = V[APR] = V[BC] = V[BH] = 0; V[k] = w ? 0 : 1; };
   const key = (k, a) => { log.push(k);
     if (k === 'FLIGHT_LEVEL_CHANGE') vert(FLC); else if (k === 'AP_PANEL_VS_HOLD') vert(VS); else if (k === 'AP_ALT_HOLD') { vert(ALT); hold = V['INDICATED ALTITUDE']; } else if (k === 'AP_SPD_VAR_SET') V[SV] = a; else if (k === 'AP_VS_VAR_SET_ENGLISH') V[VV] = a;
     else if (k === 'AP_ALT_VAR_SET_ENGLISH') V[SLOT] = a; else if (k === 'AUTOPILOT_OFF') V[AP] = 0; else if (k === 'AUTOPILOT_ON') V[AP] = 1; else if (k === 'AP_PANEL_HEADING_HOLD') lat(HDG); else if (k === 'AP_NAV1_HOLD') lat(NAV); else if (k === 'AP_APR_HOLD') lat(APR); else if (k === 'AP_BC_HOLD') lat(BC);
     else if (k === 'AP_BANK_HOLD_ON') { V[BH] = 0; lat(BH); } else if (k === 'YAW_DAMPER_ON') V[YD] = 1; else if (k === 'YAW_DAMPER_OFF') V[YD] = 0; else if (k === 'YAW_DAMPER_TOGGLE') V[YD] = V[YD] ? 0 : 1; else if (k === 'AUTO_THROTTLE_TO_GA') V[GA] = V[GA] ? 0 : 1; else if (k === 'TOGGLE_GPS_DRIVES_NAV1') V['GPS DRIVES NAV1'] = V['GPS DRIVES NAV1'] ? 0 : 1; else if (k === 'AP_NAV_SELECT_SET') V['AUTOPILOT NAV SELECTED'] = a;
-    else if (!/^(AP_PITCH_REF_INC_(UP|DN)|SYNC_FLIGHT_DIRECTOR_PITCH)$/.test(k)) ok(false, `unknown event ${k}`); };
+    else if (k === 'AP_PITCH_LEVELER_ON') V[PIT] = 1; else if (!/^(AP_PITCH_REF_INC_(UP|DN)|SYNC_FLIGHT_DIRECTOR_PITCH)$/.test(k)) ok(false, `unknown event ${k}`); };
   let hold = 0; const s = { get: (k) => (/BUS VOLTAGE|_ELEC_V_/.test(k) ? volts : V[k] ?? 0), getString: () => '', setL: (k, v) => { V[`L:${k}`] = v; }, setA: (k, _u, v) => { V[k] = v; }, key, now: () => ms, onKey: (_n, f) => { heard = f; } }, af = new Autoflight();
   const run = (sec) => { for (let t = 0; t < sec * 10; t++) { ms += 100; V['E:SIMULATION TIME'] += 0.1;
     if (V[AP] && V[BH]) V[BANK] = (V[BANK] ?? 0) + Math.max(-1, Math.min(1, bankSign * (V['AUTOPILOT BANK HOLD REF'] ?? 0) - (V[BANK] ?? 0)));
     if (V[AP] && (V[VS] || V[FLC])) { const was = V['INDICATED ALTITUDE'], r = V[VS] ? V[VV] : Math.sign(V[SLOT] - was) * 1200; V['VERTICAL SPEED'] = r; V['INDICATED ALTITUDE'] += r / 600; if (V[FLC]) V['AIRSPEED INDICATED'] = V[SV];
       if (Math.abs(V[SLOT] - V['INDICATED ALTITUDE']) < 5) { V[VS] = V[FLC] = 0; V[ALT] = 1; hold = V[SLOT]; } } else if (V[ALT]) { V['INDICATED ALTITUDE'] = hold; V['VERTICAL SPEED'] = 0; }
+    if (!V[AP] || V[VS] || V[FLC] || V[ALT]) V[PIT] = 0; else if (simPitch) V[PIT] = 1;
     af.step(s, ms, false); } };
   run(0.3); return { V, s, run, log, af, trim: () => heard('ELEV_TRIM_UP'), vert: () => apModes(s).vert, power: (v) => { volts = v; } };
 }
@@ -54,6 +55,11 @@ for (const sg of [1, -1]) { const w = world({}, sg); w.V['L:EMB120_AP_TURN'] = 2
 { const w = world({ [HDG]: 0 }); w.V['VERTICAL SPEED'] = 500; pressVs(w.s); w.run(1); w.s.key('AUTOPILOT_OFF'); w.run(1); ok(!w.V[VS], 'let go without a lateral mode: the vertical ones go too'); }
 { const w = world(); w.V['VERTICAL SPEED'] = 500; pressVs(w.s); w.run(1); w.s.key('AUTOPILOT_OFF'); w.run(1); ok(w.V[VS] && w.V[HDG], 'with a lateral mode they stay in the flight director'); }
 { const w = world({ [AP]: 0, [HDG]: 0 }); pressVs(w.s); w.run(0.5); ok(!w.V[VS], 'flight director: a lateral mode first'); }
+// basic pitch mode
+{ const w = world({ [AP]: 0, [ALT]: 1 }); w.s.key('AUTOPILOT_ON'); w.run(3); ok(!w.V[ALT] && w.V[HDG] && w.vert() === 'PIT' && !w.log.includes('AP_PITCH_LEVELER_ON'), 'engaged with HDG alone: pitch hold, from the sim itself'); }
+{ const w = world({ [AP]: 0 }, 1, false); w.s.key('AUTOPILOT_ON'); w.run(3); ok(w.vert() === 'PIT' && w.log.filter((k) => k === 'AP_PITCH_LEVELER_ON').length === 1 && w.log.includes('SYNC_FLIGHT_DIRECTOR_PITCH'), 'the sim without a pitch mode: asked for once');
+  pressAlt(w.s); w.run(3); ok(w.vert() === 'ALT' && !w.V[PIT], 'ALT takes over'); pressAlt(w.s); w.run(3); ok(w.vert() === 'PIT' && w.V[HDG], 'ALT off: pitch hold again'); }
+{ const cfg = readFileSync(new URL('../PackageSources/emb120-brasilia/SimObjects/Airplanes/EMB120ER/systems.cfg', import.meta.url), 'utf8'); ok(/^default_pitch_mode = 1\b/m.test(cfg) && /^use_no_default_pitch = 0\b/m.test(cfg), 'systems.cfg: pitch hold is the default mode'); }
 // two computers
 { const w = world(); w.V['L:EMB120_AP_XFR'] = 1; w.run(0.5); ok(computer(w.s) === 2 && !w.V[AP], 'transfer: the autopilot lets go'); ok(w.V['AUTOPILOT NAV SELECTED'] === 2, "and takes the copilot's NAV"); w.V['L:EMB120_NAVSRC_2'] = 2; w.run(0.5); ok(w.V['GPS DRIVES NAV1'], 'LRN on his side: GPS'); w.s.key('AUTOPILOT_ON'); w.run(1); w.V['L:EMB120_CB_D19'] = 1; w.run(1); ok(w.V[AP], "the pilot's computer out: nothing"); w.V['L:EMB120_CB_D23'] = 1; w.run(1); ok(!w.V[AP] && !w.V[YD], 'the one in use out: autopilot and yaw damper go');
   w.V['L:EMB120_CB_D23'] = 0; w.run(1); ok(w.V['L:EMB120_AP_PUP'] === 1, 'power back: the lights flash'); w.run(5); ok(!w.V['L:EMB120_AP_PUP'] && w.V['L:EMB120_AP_COLD'], 'for 5 s'); w.s.key('AUTOPILOT_ON'); w.run(0.5); pressVs(w.s); w.run(0.5); ok(!w.V[VS], 'no vertical modes yet'); w.run(180); pressVs(w.s); w.run(0.5); ok(w.V[VS], 'after 3 minutes they come'); }

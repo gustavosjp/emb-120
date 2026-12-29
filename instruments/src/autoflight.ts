@@ -11,7 +11,7 @@ import { LV, type Sim } from './sim';
  */
 const on = (s: Sim, n: string): boolean => s.get(n, 'bool') > 0;
 const lv = (s: Sim, n: string): number => s.get(`L:EMB120_${n}`, 'number');
-const FLC = 'AUTOPILOT FLIGHT LEVEL CHANGE', VSH = 'AUTOPILOT VERTICAL HOLD', ALT = 'AUTOPILOT ALTITUDE LOCK', GS = 'AUTOPILOT GLIDESLOPE ACTIVE', AP = 'AUTOPILOT MASTER', GA = 'AUTOPILOT TAKEOFF POWER ACTIVE';
+const FLC = 'AUTOPILOT FLIGHT LEVEL CHANGE', VSH = 'AUTOPILOT VERTICAL HOLD', ALT = 'AUTOPILOT ALTITUDE LOCK', GS = 'AUTOPILOT GLIDESLOPE ACTIVE', AP = 'AUTOPILOT MASTER', GA = 'AUTOPILOT TAKEOFF POWER ACTIVE', PIT = 'AUTOPILOT PITCH HOLD';
 const HDG = 'AUTOPILOT HEADING LOCK', NAV = 'AUTOPILOT NAV1 LOCK', APR = 'AUTOPILOT APPROACH HOLD', BC = 'AUTOPILOT BACKCOURSE HOLD';
 const ias = (s: Sim): number => s.get('AIRSPEED INDICATED', 'knots'), vs = (s: Sim): number => s.get('VERTICAL SPEED', 'feet per minute');
 const alt = (s: Sim): number => s.get('INDICATED ALTITUDE', 'feet'), slot = (s: Sim): number => s.get('AUTOPILOT ALTITUDE LOCK VAR', 'feet');
@@ -77,7 +77,7 @@ export class Autoflight {
     if (!this.heard) { this.heard = true; s.onKey?.(['ELEV_TRIM_UP', 'ELEV_TRIM_DN'], () => { this.trimmed = true; }); }
     if (this.trimmed) { this.trimmed = false; if (on(s, AP)) s.key('AUTOPILOT_OFF'); }   // the electric trim switch lets the autopilot go
     this.computers(s, now); this.engage(s, now);
-    this.vertical(s, now); this.altitude(s, now); this.preselector(s, now); this.turnWheel(s, now); this.syncButton(s, now, ground); this.turnKnob(s, now);
+    this.basicPitch(s, now); this.vertical(s, now); this.altitude(s, now); this.preselector(s, now); this.turnWheel(s, now); this.syncButton(s, now, ground); this.turnKnob(s, now);
   }
 
   /** Transfer switch, loss of the computer in use, and what follows its power-up. */
@@ -104,6 +104,18 @@ export class Autoflight {
     if (!ap && !this.syncing) this.bank = null;
     this.apWas = ap;
   }
+
+  /**
+   * Basic vertical mode: engaged without a vertical mode, the autopilot holds the pitch attitude of the moment. systems.cfg asks the sim for it (default_pitch_mode = 1); if the sim comes out of another mode
+   * without it, nothing would command the elevator, so it is asked for here, three times at most.
+   */
+  private basicPitch(s: Sim, now: number): void {
+    if (!on(s, AP) || this.syncing || this.nudging || [VSH, FLC, ALT, GS, GA, PIT].some((v) => on(s, v))) { this.noPitchAt = 0; if (!on(s, AP) || on(s, PIT)) this.pitchAsked = 0; return; }
+    if (!this.noPitchAt) { this.noPitchAt = now; return; }
+    if (now - this.noPitchAt < 1000 || this.pitchAsked >= 3) return;
+    this.pitchAsked++; this.noPitchAt = now; s.key('AP_PITCH_LEVELER_ON'); s.key('SYNC_FLIGHT_DIRECTOR_PITCH');   // the first takes 0 deg as its reference, the second the attitude of now
+  }
+  private noPitchAt = 0; private pitchAsked = 0;
 
   private holdBank(s: Sim, now: number): void { const b = -s.get('PLANE BANK DEGREES', 'degrees'); this.bank = Math.abs(b) < 5 ? 0 : Math.max(-30, Math.min(30, b)); this.bankAt = now; this.wrongAt = 0; }
   /**
