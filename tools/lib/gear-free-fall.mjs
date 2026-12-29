@@ -28,6 +28,11 @@ const falls = (s) => `${L('FF_SEL')} ${L(s[2])} and ${DOWN} and`;
 const OVERRIDE = `${L('GEAR_OVRD', 'number')} 2 == ${L('CB_B26')} ! and ${DOWN} and (A:HYDRAULIC PRESSURE:1, psi) 1000 > and`;
 // per leg: GEAR_LOCK_n = on its uplock, GEAR_FALL_n = how far it has come down on its own, percent
 const pos = (s) => `(A:GEAR ${POS[s[3]]} POSITION, percent)`, put = (s) => `(>A:GEAR ${POS[s[3]]} POSITION, percent)`, lock = (s) => `GEAR_LOCK_${s[3]}`, fall = (s) => `GEAR_FALL_${s[3]}`, F = (s) => L(fall(s), 'number');
+// Forward doors: the selector shuts the pressure off and opens the lines to the return, and only pressure shuts them. After a free fall they hang open, GEAR_FDOOR_n = 1,
+// until the selector is back, B25 is in and there is green pressure [EST]
+const fdoor = (s) => `GEAR_FDOOR_${s[3]}`, SHUTS = `${L('FF_SEL')} ${CUT} or ! (A:HYDRAULIC PRESSURE:1, psi) 1000 > and`;
+/** How far the forward doors of a leg are held open, 0 to 1. */
+export const DOOR_HELD = (i) => L(`GEAR_FDOOR_${i}`, 'number');
 const moves = (s) => `${falls(s)} ${OVERRIDE} or`, APART = `${CUT} ${L('FF_SEL')} or`;   // B25 out or the selector in EMERG: no pressure opens the uplocks [EST for the selector]
 export const UPDATE = [
   `${NOW} ${L('GEAR_T', 'number')} - 0 max 0.2 min (>L:EMB120_GEAR_DT, number)`,
@@ -47,6 +52,10 @@ export const UPDATE = [
   `${L('FF_SEL')} ! if{ ${legs.map((s) => to(0, s[2])).join(' ')} }`,
   // on its way down, with or without pressure; once let go it falls to the end. The pace is ours: the sim has been seen to take 1 s for it
   ...legs.map((s) => `${moves(s)} ${F(s)} 0 > ${VALVE} and or ${F(s)} 100 < and if{ ${F(s)} 0 == if{ ${pos(s)} (>L:EMB120_${fall(s)}, number) } ${F(s)} ${L('GEAR_DT', 'number')} ${(100 / TRAVEL).toFixed(3)} * + 100 min (>L:EMB120_${fall(s)}, number) ${pos(s)} ${F(s)} - abs 0.2 > if{ ${F(s)} ${put(s)} } }`),
+  // the animation has them wide open from 18 to 82 % of the travel, so half way they can be taken over without a jump
+  ...legs.map((s) => `${F(s)} 0 > ${F(s)} 100 < and ${pos(s)} 50 > and ${OVERRIDE} ${SHUTS} or ! and if{ ${to(1, fdoor(s), 'number')} }`),
+  ...legs.map((s) => `${pos(s)} 50 < if{ ${to(0, fdoor(s), 'number')} }`),
+  ...legs.map((s) => `${SHUTS} if{ ${DOOR_HELD(s[3])} ${L('GEAR_DT', 'number')} 0.4 * - 0 max (>L:EMB120_${fdoor(s)}, number) }`),
 ].map((l) => `\t\t\t\t\t${l}`).join('\n');
 /** Click on the normal lever: on the ground its latch keeps it DOWN unless DOWN LOCK REL was pushed within 5 s. */
 export const LEVER_CLICK = `${DOWN} (A:SIM ON GROUND, bool) and (L:EMB120_DNLOCK_T, number) 0 > (E:SIMULATION TIME, second) (L:EMB120_DNLOCK_T, number) - 5 < and ! and if{ } els{ 0 (>L:EMB120_DNLOCK_T, number) ${CUT} if{ ${not('GEAR_LEVER')} } els{ (>K:GEAR_TOGGLE) } }`;

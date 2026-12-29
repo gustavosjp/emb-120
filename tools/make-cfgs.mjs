@@ -1017,7 +1017,8 @@ for (const [t, i] of [['L', 1], ['R', 2]]) {
 // doors shut" is in the keyframes (apply-tripo-model.mjs). The AFT_ doors stay open with the gear down.
 for (const [node, pos] of [['NOSE_#L', 'CENTER'], ['NOSE_#R', 'CENTER'], ['MAIN_#L1', 'LEFT'], ['MAIN_#L2', 'LEFT'], ['MAIN_#R1', 'RIGHT'], ['MAIN_#R2', 'RIGHT']]) {
   for (const name of [node.replace('#', ''), node.replace('#', 'AFT_')]) {
-    ext.push(anim(`GearDoor_${name}`, `GEAR_DOOR_${name}`, `(A:GEAR ${pos} POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR ${pos} POSITION, percent) 50 &gt; if{ - } els{ + }`, '\n\t\t\t\t<ANIM_LAG>40</ANIM_LAG>'));
+    const held = name.includes('AFT_') ? '' : ` ${FFL.DOOR_HELD(['CENTER', 'LEFT', 'RIGHT'].indexOf(pos))} max`;   // after a free fall the forward doors stay open
+    ext.push(anim(`GearDoor_${name}`, `GEAR_DOOR_${name}`, `(A:GEAR ${pos} POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number)${held} 18 * (A:GEAR ${pos} POSITION, percent) 50 &gt; if{ - } els{ + }`, '\n\t\t\t\t<ANIM_LAG>40</ANIM_LAG>'));
   }
 }
 for (const [tag, i] of [['L', 1], ['R', 2]]) {

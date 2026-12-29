@@ -2195,7 +2195,7 @@
                     s.setL(`EMB120_CB_${id}`, 0); // every breaker in
             s.setL('EMB120_PANEL_BRT', 1);
             s.setL('EMB120_RUDTRIM_KEPT', 0);
-            for (const k of ['AIL_DISC', 'ELEV_DISC', 'AF_FTHR_1', 'AF_FTHR_2', 'FF_LEVER', 'FF_SEL', 'FF_NOSE', 'FF_L', 'FF_R', 'FF_LID', 'FF_GUARD', 'GEAR_OVRD'])
+            for (const k of ['AIL_DISC', 'ELEV_DISC', 'AF_FTHR_1', 'AF_FTHR_2', 'FF_LEVER', 'FF_SEL', 'FF_NOSE', 'FF_L', 'FF_R', 'FF_LID', 'FF_GUARD', 'GEAR_OVRD', 'GEAR_FDOOR_0', 'GEAR_FDOOR_1', 'GEAR_FDOOR_2'])
                 s.setL(`EMB120_${k}`, 0);
             const floodInit = run && s.get('E:TIME OF DAY', 'enum') === 3 ? 0.22 : 0; // subtle warm glareshield wash at night when spawning ready to fly
             for (const k of ['L', 'R']) {

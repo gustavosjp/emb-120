@@ -369,7 +369,7 @@
 		<Component ID="GearDoor_NOSE_L" Node="GEAR_DOOR_NOSE_L">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_DOOR_NOSE_L</ANIM_NAME>
-				<ANIM_CODE>(A:GEAR CENTER POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR CENTER POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_CODE>(A:GEAR CENTER POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) (L:EMB120_GEAR_FDOOR_0, number) max 18 * (A:GEAR CENTER POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>40</ANIM_LAG>
 			</UseTemplate>
@@ -385,7 +385,7 @@
 		<Component ID="GearDoor_NOSE_R" Node="GEAR_DOOR_NOSE_R">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_DOOR_NOSE_R</ANIM_NAME>
-				<ANIM_CODE>(A:GEAR CENTER POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR CENTER POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_CODE>(A:GEAR CENTER POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) (L:EMB120_GEAR_FDOOR_0, number) max 18 * (A:GEAR CENTER POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>40</ANIM_LAG>
 			</UseTemplate>
@@ -401,7 +401,7 @@
 		<Component ID="GearDoor_MAIN_L1" Node="GEAR_DOOR_MAIN_L1">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_DOOR_MAIN_L1</ANIM_NAME>
-				<ANIM_CODE>(A:GEAR LEFT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR LEFT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_CODE>(A:GEAR LEFT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) (L:EMB120_GEAR_FDOOR_1, number) max 18 * (A:GEAR LEFT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>40</ANIM_LAG>
 			</UseTemplate>
@@ -417,7 +417,7 @@
 		<Component ID="GearDoor_MAIN_L2" Node="GEAR_DOOR_MAIN_L2">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_DOOR_MAIN_L2</ANIM_NAME>
-				<ANIM_CODE>(A:GEAR LEFT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR LEFT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_CODE>(A:GEAR LEFT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) (L:EMB120_GEAR_FDOOR_1, number) max 18 * (A:GEAR LEFT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>40</ANIM_LAG>
 			</UseTemplate>
@@ -433,7 +433,7 @@
 		<Component ID="GearDoor_MAIN_R1" Node="GEAR_DOOR_MAIN_R1">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_DOOR_MAIN_R1</ANIM_NAME>
-				<ANIM_CODE>(A:GEAR RIGHT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR RIGHT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_CODE>(A:GEAR RIGHT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) (L:EMB120_GEAR_FDOOR_2, number) max 18 * (A:GEAR RIGHT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>40</ANIM_LAG>
 			</UseTemplate>
@@ -449,7 +449,7 @@
 		<Component ID="GearDoor_MAIN_R2" Node="GEAR_DOOR_MAIN_R2">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GEAR_DOOR_MAIN_R2</ANIM_NAME>
-				<ANIM_CODE>(A:GEAR RIGHT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) 18 * (A:GEAR RIGHT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
+				<ANIM_CODE>(A:GEAR RIGHT POSITION, percent) (L:EMB120_GEAR_DOOR_POS, number) (L:EMB120_GEAR_FDOOR_2, number) max 18 * (A:GEAR RIGHT POSITION, percent) 50 &gt; if{ - } els{ + }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>40</ANIM_LAG>
 			</UseTemplate>
