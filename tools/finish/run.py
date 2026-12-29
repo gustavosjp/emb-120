@@ -131,7 +131,7 @@ STEPS = [
     'efb44',
     # 0.9.1: liveries, with the registration of each one on the panel
     'plate45',
-    # 0.9.4: LOW SPEED ALARM box in front of the windshield post
+    # after 0.9.4: LOW SPEED ALARM box in front of the windshield post
     'lowspd46', pack, liveries, deliver, sheets,
 ]
 
