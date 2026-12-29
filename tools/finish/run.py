@@ -95,6 +95,9 @@ def pack():
             with open(p + '.xml', 'w', newline='\n') as f: f.write(f'<BitmapConfiguration>\n    <BitmapSlot>MTL_BITMAP_{s}</BitmapSlot>\n    <UserFlags Type="_DEFAULT">QUALITYHIGH</UserFlags>\n</BitmapConfiguration>\n')
 
 
+def struts(): run('strut47', *[f'build/{AC}/model/EMB120ER{x}' for x in ('', '_LOD1', '_LOD2', '_LOD3')])
+
+
 def liveries():   # [FLTSIM.n], folders texture.<id>; their paints are big and go straight to PackageSources
     subprocess.run([sys.executable, ROOT + '/tools/liveries/build.py', f'build/{AC}', '--no-sheets'], check=True)
 
@@ -142,7 +145,9 @@ STEPS = [
     # pilots' seats after the real ones, a surface of its own for each material of the cockpit
     before48, 'real48 src/pre48/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre48 texture',
     # control stand after the real one: levers, gust lock, fuel cut-off stop, flap sector, quadrant, POWER PLANT buttons
-    before49, 'lever49 src/pre49/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre49 texture', pack, liveries, deliver, sheets,
+    before49, 'lever49 src/pre49/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre49 texture', pack,
+    # shock struts that move, on the packed models
+    struts, liveries, deliver, sheets,
 ]
 
 
