@@ -654,10 +654,10 @@ for p in d['meshes'][N[ix['CK_STATION_L']]['mesh']]['primitives'] + (d['meshes']
 print('floor trays', k_); RT = A([[1., 0, 0], [0, np.cos(TILT), -np.sin(TILT)], [0, np.sin(TILT), np.cos(TILT)]])
 for S_, sx in (('L', 1), ('R', -1)):
     for side_, x in (('L', .585 if sx > 0 else -.213), ('R', .213 if sx > 0 else -.585)):
-        nm = f'PEDAL_{S_}_{side_}'; n = N[ix[nm]]; dx = x - n['translation'][0]; n['translation'][0] = x; n['translation'][1] = -.205
+        nm = f'PEDAL_{S_}_{side_}'; n = N[ix[nm]]; dx = x - n['translation'][0]; n['translation'][0] = x; n['translation'][1:] = [-.205, 5.560]
         for an in d['animations']:
             if an['name'] != nm: continue
-            for ch in an['channels']: v_ = g.acc(an['samplers'][ch['sampler']]['output']).astype(float); v_[:, 0] = x; v_[:, 1] = -.205; an['samplers'][ch['sampler']]['output'] = g.add(f32(v_), 'VEC3', None)
+            for ch in an['channels']: v_ = g.acc(an['samplers'][ch['sampler']]['output']).astype(float); v_[:, 0] = x; v_[:, 1] = -.205; v_[:, 2] = 5.560 + (v_[:, 2] - 5.526) * .57; an['samplers'][ch['sampler']]['output'] = g.add(f32(v_), 'VEC3', None)
         a_, b_ = ix[nm + '_ARM'], ix[nm + '_PAD']; [N[i].pop('mesh', None) for i in (a_, b_)]
         i = node(f'KIT_{nm}_ARM', pedal_arms(), (0, 0, 0), root=False, face=(0, VIEW)); n['children'] = [i if j == a_ else j for j in n['children']]
         i = node(f'KIT_{nm}_GRID', pedal_grid(), (0, 0, 0), root=False, face=(0, RT @ VIEW)); m_ = N[ix[nm + '_TOE']]; m_['children'] = [i if j == b_ else j for j in m_['children']]
@@ -684,7 +684,7 @@ for S_, sx, y_ in (('L', 1, 2700), ('R', -1, 3400)):
     V = f'PED_ADJ_{S_}'; o = p.knob(f'PED_CRANK_{S_}', cu, 5, crank, (0, 360), f'{L(V)} 2.5 * {1000 + (72 if sx > 0 else 28)} + 100 %', wrap=True); q = Solid(); q.box(-13, -13, 13, 46, 18, 79, 'black', b=.3); h = node(o, q, (0, 0, 0), root=False, m=HB, face=(0, p.B)); N[ix[f'PED_CRANK_{S_}']]['children'] = [h]
     wheel(o, f'{"CAPTAIN" if sx > 0 else "F/O"} PEDAL ADJUSTMENT', f'{L(V)} 10 + 100 min {St(V)}', f'{L(V)} 10 - -100 max {St(V)}')
     FA = f'FOOT_AIR_{S_}'; o = p.knob(FA, vu, 0, fin, (0, 90 * sx), f'{L(FA)} 100 *', hit=(34, 20, 36)); click(o, f'{"CAPTAIN" if sx > 0 else "F/O"} FOOT AIR OUTLET', f'{L(FA)} 0 == {St(FA)}')
-    kids = [ix[f'PEDAL_{S_}_{e}'] for e in 'LR']; sc_ = d['scenes'][0]['nodes']; assert all(j in sc_ for j in kids); [sc_.remove(j) for j in kids]; i = node(V, None, (0, 0, 0), kids); animate(V, i, 'translation', [(0, 0, -.04), (0, 0, 0), (0, 0, .04)]); move(V, f'{L(V)} 100 + 2 /', 120)
+    kids = [ix[f'PEDAL_{S_}_{e}'] for e in 'LR']; sc_ = d['scenes'][0]['nodes']; assert all(j in sc_ for j in kids); [sc_.remove(j) for j in kids]; i = node(V, None, (0, 0, 0), kids); animate(V, i, 'translation', [(0, 0, -.022), (0, 0, 0), (0, 0, .022)]); move(V, f'{L(V)} 100 + 2 /', 120)
     a.put(); p.done()
 
 # ================================================================ lid of the escape rope: as large as the real one, with the lettering inside it and the Brazilian placard

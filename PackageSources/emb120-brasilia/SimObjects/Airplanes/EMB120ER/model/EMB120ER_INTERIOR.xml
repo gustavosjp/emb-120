@@ -11323,14 +11323,14 @@
 		<Component ID="GustLock" Node="GUST_LOCK">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>GUST_LOCK</ANIM_NAME>
-				<ANIM_CODE>(L:EMB120_GUST_LOCK, bool) 100 *</ANIM_CODE>
+				<ANIM_CODE>(L:EMB120_GUST_LOCK, bool) if{ 100 } els{ (L:EMB120_GUST_TRY, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_GUST_TRY, number) - 0.3 &lt; and 14 * }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>250</ANIM_LAG>
 			</UseTemplate>
 			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
 				<TOOLTIPID>GUST LOCK</TOOLTIPID>
 				<TOOLTIP_TITLE>GUST LOCK</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>(L:EMB120_GUST_LOCK, bool) if{ 0 (&gt;L:EMB120_GUST_LOCK, bool) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 1 &lt; and (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 1 &lt; and if{ 1 (&gt;L:EMB120_GUST_LOCK, bool) 5 (&gt;L:EMB120_SND_CLK, number) } }</LEFT_SINGLE_CODE>
+				<LEFT_SINGLE_CODE>(L:EMB120_GUST_LOCK, bool) if{ 0 (&gt;L:EMB120_GUST_LOCK, bool) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (A:SIM ON GROUND, bool) (A:GENERAL ENG THROTTLE LEVER POSITION:1, percent) 4 &lt; and (A:GENERAL ENG THROTTLE LEVER POSITION:2, percent) 4 &lt; and if{ 1 (&gt;L:EMB120_GUST_LOCK, bool) 5 (&gt;L:EMB120_SND_CLK, number) } els{ (E:SIMULATION TIME, second) (&gt;L:EMB120_GUST_TRY, number) 5 (&gt;L:EMB120_SND_CLK, number) } }</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="GustLockLogic">
