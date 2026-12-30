@@ -223,6 +223,8 @@
         },
         now: () => Date.now(),
     };
+    /** VMO, kt: lower down it is less, for bird strikes. */
+    const vmoAt = (s) => (s.get('PRESSURE ALTITUDE', 'feet') < 8000 ? 250 : 272);
     /** Local variables of this aircraft (all start at 0 = the default choice). side: 1 pilot, 2 copilot. */
     const LV = {
         ehsiFormat: (side) => `EMB120_EHSI_FMT_${side}`, // 0 HSI, 1 ARC, 2 MAP
@@ -2830,6 +2832,7 @@
             this.propellers(s, now, dt);
             this.eecs(s, now, dt);
             this.overspeed(s, now);
+            s.setL('EMB120_SND_VMO', is$1(s, 'OVERSPEED WARNING') || (!is$1(s, 'SIM ON GROUND') && ias(s) > vmoAt(s) + 2) ? 1 : 0);
             s.setL('EMB120_RUD_GRN_DIS', ias(s) > 120 ? 1 : 0);
             const spd = ias(s), gLoad = s.get('G FORCE', 'Gforce') || 1;
             const pusher = !is$1(s, 'SIM ON GROUND') && spd < 153 && is$1(s, 'STALL WARNING') && gLoad >= 0.5 && ENG.every((i) => stallSys(s, i)) && !cb(s, 'D27+D28', 'D31+D32'); // both computers must agree to push [EST]
@@ -3804,7 +3807,7 @@
         ctx.fill();
         ctx.restore();
     }
-    /** Airspeed indicator: 40-300 kt over 330 deg, dynamic VMO/MMO barber pole (272 kt / M 0.52), flap white arc 87-135 kt, interactive IAS bug. */
+    /** Airspeed indicator: 40-300 kt over 330 deg, dynamic VMO/MMO barber pole (250 kt below 8,000 ft, 272 kt / M 0.52 above), flap white arc 87-135 kt, interactive IAS bug. */
     class Asi {
         constructor(sim, side = 1) {
             this.sim = sim;
@@ -3816,7 +3819,7 @@
             // non-linear: 40-160 kt over the first 200 deg, 160-300 over the rest (the usual turboprop ASI layout)
             const ang = (v) => (v <= 160 ? dialAngle(v, 40, 160, 15, 215) : dialAngle(v, 160, 300, 215, 345));
             const rawVmo = this.sim.get('AIRSPEED BARBER POLE', 'knots');
-            const vmo = rawVmo > 140 ? clamp$1(rawVmo, 160, 272) : 272;
+            const vmo = Math.min(vmoAt(this.sim), rawVmo > 140 ? clamp$1(rawVmo, 160, 272) : 272);
             const off = cb(this.sim, `F${20 + this.side}`), ias = off ? 0 : this.sim.get('AIRSPEED INDICATED', 'knots');
             const mach = this.sim.get('AIRSPEED MACH', 'mach');
             const spdBug = this.sim.get('AUTOPILOT AIRSPEED HOLD VAR', 'knots');
@@ -6581,6 +6584,69 @@
     ACCELERATE|VFS
     MAX CONT PWR|SET
     CLIMB|VFS`) }, // SOP patterns, p. 6-8
+        { title: 'ENG FIRE', lines: L(`AFFECTED ENGINE
+    POWER LEVER|FLT IDL
+    COND LEVER|FEATHER
+    ELEC FEATHER|IF REQD
+    IF FIRE REMAINS
+    COND LEVER|CUT OFF
+    FIRE HANDLE|PULL
+    FUEL SHUTOFF|CLOSED
+    NOT FOR PIPE ZONE
+    AGENT A|DISCH
+    WAIT 30 SEC
+    AGENT B|IF REQD
+    MAIN/AUX GEN|OFF
+    AUTOFEATHER|OFF
+    PROP SYNC|OFF
+    FUEL PUMPS|AS REQD
+    EL HYD PUMPS|AS REQD
+    ENG BLEED|CLOSE
+    PACK|AS REQD
+    APU|START
+    LAND|NEAREST`) },
+        { title: 'ENG SHUTDOWN', lines: L(`AFFECTED ENGINE
+    POWER LEVER|FLT IDL
+    COND LEVER|FEATHER
+    ELEC FEATHER|IF REQD
+    ONCE FEATHERED
+    COND LEVER|CUT OFF
+    MAIN/AUX GEN|OFF
+    AUTOFEATHER|OFF
+    PROP SYNC|OFF
+    FUEL PUMPS|AS REQD
+    EL HYD PUMPS|AS REQD
+    ENG BLEED|CLOSE
+    PACK|AS REQD
+    CROSSBLEED|AS REQD
+    APU|START`) },
+        { title: 'RELIGHT', lines: L(`ELEC LOAD|<150 A
+    ENG BLEED|CLOSE
+    AIR COND|AS REQD
+    EEC|AS REQD
+    POWER LEVER|FLT IDL
+    COND LEVER|CUT OFF
+    PWR SELECT|BATT
+    MAIN/AUX GEN|OFF
+    EMERG SWITCH|NORMAL
+    IGNITION|AUTO
+    FUEL PUMPS|1 ON
+    STARTER|ON
+    IGN LIGHT|ON
+    AT 10% NH
+    COND LEVER|FEATHER
+    ENG INSTR|MONITOR
+    AT 50% NH
+    IGN LIGHT|OFF
+    AFTER 60% NH
+    COND LEVER|MIN RPM
+    POWER LEVER|SET
+    MAIN/AUX GEN|ON
+    FUEL PUMPS|AUTO
+    EL HYD PUMPS|AUTO
+    ENG BLEED|AS REQD
+    ELEC LOAD|RESTORE
+    PROP SYNC|ON`) },
         { title: 'OEI VISUAL', lines: L(`APP CHECK|COMPL
     SPEED|160
     ABEAM MID RUNWAY
@@ -6601,21 +6667,240 @@
     ACCELERATE|VFS
     V2+20 FLAPS|0
     CLIMB|VFS`) }, // SOP patterns, p. 6-9
-        { title: 'GEAR FREE F', lines: L(`FF LEVER|IN SEL
+        { title: 'DRIFTDOWN', lines: L(`POWER LEVER|MAXCONT
+    AIRSPEED|VFS
+    LEVEL-OFF AT ISA
+    12000KG 150KT 12500
+    11000KG 143KT 15200
+    10000KG 138KT 18000
+    9000KG 132KT 21000
+    ALTITUDE|CHECK`) },
+        { title: 'PROP OVERSPD', lines: L(`POWER LEVER|FLT IDL
+    COND LEVER|FEATHER
+    FLAPS|15
+    AIRSPEED|125 MIN
+    FEATHERING|CHECK
+    IF NOT FEATHERED
+    NP OVER 120%: SLOW
+    ELEC FEATHER|ON
+    STILL NOT FEATHERED
+    AIRSPEED|125-130
+    FLAPS|15
+    KEEP ENGINE RUNNING
+    LAND|NEAREST`) },
+        { title: 'EEC FAIL', lines: L(`POWER LEVER|FLT IDL
+    EEC SWITCH|MAN/RST
+    IF LIGHT STAYS ON
+    EEC SWITCH|MAN
+    MAX ALTITUDE|CHECK
+    POWER LEVER|AS REQD
+    KEEP TORQUE OVER 20%`) },
+        { title: 'OIL PRESS LO', lines: L(`40-55 PSI: FLT IDLE
+    BELOW 40 PSI
+    POWER LEVER|FLT IDL
+    COND LEVER|FEATHER
+    ELEC FEATHER|IF REQD
+    ONCE FEATHERED
+    COND LEVER|CUT OFF
+    MAIN/AUX GEN|OFF
+    AUTOFEATHER|OFF
+    PROP SYNC|OFF
+    FUEL PUMPS|1 OFF
+    EL HYD PUMPS|AS REQD
+    ENG BLEED|CLOSE
+    PACK|AS REQD
+    APU|START`) },
+        { title: 'CABIN SMOKE', lines: L(`OXY MASKS|ON 100%
+    RECIRC/GASP|OFF
+    GOGGLES|ON
+    CREW COMM|ESTAB
+    EXTINGUISHER|AS REQD
+    SMOKE EVAC|AS REQD
+    LAND|NEAREST`) },
+        { title: 'SMOKE EVAC', lines: L(`PRESSURIZED
+    CABIN KNOB|1 OCLK
+    CABIN MODE|MAN
+    CABIN KNOB|AS REQD
+    FASTER
+    CABIN MODE|DUMP
+    EMERG DESC|IF REQD
+    NOT PRESSURIZED
+    RAM AIR|OPEN
+    PACKS|OFF
+    BELOW 140 KIAS
+    WINDOWS|OPEN
+    CABIN MODE|DUMP
+    CABIN KNOB|UP`) },
+        { title: 'ELEC SMOKE', lines: L(`APU GEN|OFF
+    AUX GENS|OFF
+    EMERG SWITCH|EMERG
+    MAIN GENS|OFF
+    WAIT 1 MINUTE
+    IF IT STOPS
+    AUX GEN 1|ON
+    IF IT COMES BACK
+    AUX GEN 1|OFF
+    RADIO MASTER|OFF
+    MAIN GENS|ON
+    EMERG SWITCH|NORMAL
+    IF NOT
+    AUX GEN 2|ON
+    ALTITUDE|10000FT
+    IF IT DID NOT STOP
+    BUS TIE 1|OFF
+    MAIN GEN 2|ON
+    EMERG SWITCH|NORMAL
+    LAND|ASAP`) },
+        { title: 'CABIN PRESS', lines: L(`OXY MASKS|ON
+    CREW COMM|ESTAB
+    PAX OXYGEN|AS REQD
+    MAN ABOVE 14000 FT
+    EMERG DESC|IF REQD
+    NO SMOKING|ON`) },
+        { title: 'EMERG DESC', lines: L(`POWER LEVERS|FLT IDL
+    AIRSPEED|200 MAX
+    GEAR LEVER|DOWN
+    COND LEVERS|MAX RPM
+    MIN ALTITUDE|CHECK
+    ATC|NOTIFY
+    SEAT BELTS|ON
+    CABIN CREW|NOTIFY
+    TO 10000 FT OR MIN`) },
+        { title: 'ALL GENS OUT', lines: L(`ELEC LOAD|REDUCE
+    WITH APU
+    MAIN GENS|OFF
+    EMERG SWITCH|NORMAL
+    APU|START
+    APU GEN|ON
+    ELEC LOAD|RESTORE
+    WITHOUT APU
+    EMERG SWITCH|EMERG
+    ALTITUDE|10000FT
+    BATTERY ABOUT 30 MIN
+    NO ANTI-SKID
+    LDG DIST X 1.8`) },
+        { title: 'ELEC EMERG', lines: L(`EMERG SWITCH|EMERG
+    MAIN GENS|OFF
+    BACK TO NORMAL
+    MAIN GENS|OFF
+    EMERG SWITCH|NORMAL`) }, // Electrical power, emergency mode: the switch goes to EMERG before the generators go off
+        { title: 'BATT OVHT', lines: L(`PWR SELECT|OFF
+    ELEC SYSTEM|MONITOR
+    IF IT STAYS HOT
+    LAND|NEAREST`) },
+        { title: 'HYD BOTH OUT', lines: L(`AIRSPEED|<200 KT
+    EL HYD PUMPS|OFF
+    GEAR|FREE F
+    GEAR LEVER NOT DOWN
+    FLAPS 0-14 REF45+35
+    FLAPS 15-44 REF45+10
+    AFTER TOUCHDOWN
+    POWER LEVERS|REVERSE
+    EMERG BRAKE|ACTUATE
+    DO NOT TAXI`) },
+        { title: 'HYD ONE OUT', lines: L(`ELEC PUMP|OFF
+    GREEN OUT
+    GEAR|FREE F
+    GEAR LEVER NOT DOWN
+    DO NOT RESET FLAPS
+    FLAPS 0-14 REF45+35
+    FLAPS 15-44 REF45+10
+    LDG DIST +88%`) },
+        { title: 'GEAR OVRD', lines: L(`GREEN SYSTEM OK
+    GEAR LEVER|DOWN
+    OVERRIDE|DOORS
+    WAIT 3 SECONDS
+    OVERRIDE|GEAR/DR
+    GEAR LIGHTS|CHECK
+    IF IT IS DOWN
+    OVERRIDE|NORMAL
+    IF NOT: FREE FALL`) },
+        { title: 'GEAR FREE F', lines: L(`GREEN OUT: NO LEVER
+    GEAR LEVER|UP
+    FF LEVER|IN SEL
     SELECTOR|EMERG
     FF LEVER|IN SOCK
-    EACH GEAR|ACTUATE`) }, // Landing gear and brakes, p. 7
+    NOSE, LEFT, RIGHT
+    EACH GEAR|ACTUATE
+    DOWNLOCK|3 GREEN
+    GEAR LEVER|DOWN`) },
+        { title: 'FLAP FAULT', lines: L(`CONTROL FAULT
+    RADIO MASTER|ON
+    FLAP POS|CHECK
+    RESET BUTTON|PRESS
+    FLAP LEVER|AS REQD
+    DISAGREEMENT
+    NO RESET OR OVERRIDE
+    FLAP LEVER|BACK
+    SELECT AGAIN|ONCE`) },
+        { title: 'ICE LO SPEED', lines: L(`AIRSPEED|>165 KT
+    DEICERS|TIMER
+    ALARM OUT
+    AUTOPILOT|AS REQD
+    ICING|MONITOR`) },
+        { title: 'DEICER FAIL', lines: L(`ENG BLEED|LO/AUTO
+    DEICERS|OFF
+    WAIT 5 SECONDS
+    OTHER TIMER|ON
+    ONE OUT
+    APPR SPEEDS|+15 KT
+    LDG FLAPS|25
+    AIRSPEED|REF25+5
+    TWO OR MORE OUT
+    ICING|EXIT`) },
+        { title: 'DITCHING', lines: L(`CREW/ATC|NOTIFY
+    TRANSPONDER|7700
+    PITOT 1|IF REQD
+    ELT|ON
+    EMERG LIGHTS|ON
+    PASSENGERS|READY
+    CABIN|DEPRESS
+    HORN CB H8|PULL
+    GPWS CB|PULL
+    BACKUP BATT|OFF
+    AT 1000 FT
+    AIR COND|OFF
+    ENG BLEEDS|CLOSE
+    GEAR LEVER|UP
+    FLAPS|45
+    AIRSPEED|VREF45
+    DESCENT RATE|<180FPM
+    ATTITUDE|4 DEG
+    IN THE WATER
+    COND LEVERS|CUT OFF
+    FIRE HANDLES|PULL
+    OVERWING EXITS ONLY`) },
+        { title: 'FORCED LDG', lines: L(`AIRSPEED|1.3 VS
+    PITOT 1|IF REQD
+    CREW/ATC|NOTIFY
+    TRANSPONDER|7700
+    ELT|ON
+    EMERG LIGHTS|ON
+    PASSENGERS|READY
+    CABIN|DEPRESS
+    GEAR|AS REQD
+    FLAPS|45
+    AIRSPEED|VREF45
+    BEFORE A CRASH
+    FIRE HANDLES|PULL
+    APU SHUTOFF|CLOSE
+    PWR SELECT|OFF`) },
+        { title: 'EVACUATION', lines: L(`PARK BRAKE|SET
+    ATC|NOTIFY
+    ENGINES/APU|OFF
+    CABIN|DEPRESS
+    FIRE HANDLES|PULL
+    EXTG AGENTS|IF REQD
+    EMERG LIGHTS|ON
+    EVACUATE|START
+    BACKUP BATT|OFF
+    PWR SELECT|OFF`) },
         { title: 'START ABORT', lines: L(`NO IGN LIGHT
     NO T6 IN 10 SEC
     T6 FAST OR OVER LIM
     NO OIL PRESSURE
     SMOKE OR VIBRATION
     START SWITCH|ABORT`) }, // SOP, p. 5-41
-        { title: 'ELEC EMERG', lines: L(`EMERG SWITCH|EMERG
-    MAIN GENS|OFF
-    BACK TO NORMAL
-    MAIN GENS|OFF
-    EMERG SWITCH|NORMAL`) }, // Electrical power, emergency mode: the switch goes to EMERG before the generators go off
     ];
 
     /** Height of the four line keys on the screen: tools/lib/mfd-keys.mjs puts them at v = 0.0755, 0.0580, 0.0405, 0.0230. */

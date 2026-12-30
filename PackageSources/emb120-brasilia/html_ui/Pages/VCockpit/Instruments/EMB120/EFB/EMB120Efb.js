@@ -214,6 +214,69 @@
     ACCELERATE|VFS
     MAX CONT PWR|SET
     CLIMB|VFS`) }, // SOP patterns, p. 6-8
+        { title: 'ENG FIRE', lines: L(`AFFECTED ENGINE
+    POWER LEVER|FLT IDL
+    COND LEVER|FEATHER
+    ELEC FEATHER|IF REQD
+    IF FIRE REMAINS
+    COND LEVER|CUT OFF
+    FIRE HANDLE|PULL
+    FUEL SHUTOFF|CLOSED
+    NOT FOR PIPE ZONE
+    AGENT A|DISCH
+    WAIT 30 SEC
+    AGENT B|IF REQD
+    MAIN/AUX GEN|OFF
+    AUTOFEATHER|OFF
+    PROP SYNC|OFF
+    FUEL PUMPS|AS REQD
+    EL HYD PUMPS|AS REQD
+    ENG BLEED|CLOSE
+    PACK|AS REQD
+    APU|START
+    LAND|NEAREST`) },
+        { title: 'ENG SHUTDOWN', lines: L(`AFFECTED ENGINE
+    POWER LEVER|FLT IDL
+    COND LEVER|FEATHER
+    ELEC FEATHER|IF REQD
+    ONCE FEATHERED
+    COND LEVER|CUT OFF
+    MAIN/AUX GEN|OFF
+    AUTOFEATHER|OFF
+    PROP SYNC|OFF
+    FUEL PUMPS|AS REQD
+    EL HYD PUMPS|AS REQD
+    ENG BLEED|CLOSE
+    PACK|AS REQD
+    CROSSBLEED|AS REQD
+    APU|START`) },
+        { title: 'RELIGHT', lines: L(`ELEC LOAD|<150 A
+    ENG BLEED|CLOSE
+    AIR COND|AS REQD
+    EEC|AS REQD
+    POWER LEVER|FLT IDL
+    COND LEVER|CUT OFF
+    PWR SELECT|BATT
+    MAIN/AUX GEN|OFF
+    EMERG SWITCH|NORMAL
+    IGNITION|AUTO
+    FUEL PUMPS|1 ON
+    STARTER|ON
+    IGN LIGHT|ON
+    AT 10% NH
+    COND LEVER|FEATHER
+    ENG INSTR|MONITOR
+    AT 50% NH
+    IGN LIGHT|OFF
+    AFTER 60% NH
+    COND LEVER|MIN RPM
+    POWER LEVER|SET
+    MAIN/AUX GEN|ON
+    FUEL PUMPS|AUTO
+    EL HYD PUMPS|AUTO
+    ENG BLEED|AS REQD
+    ELEC LOAD|RESTORE
+    PROP SYNC|ON`) },
         { title: 'OEI VISUAL', lines: L(`APP CHECK|COMPL
     SPEED|160
     ABEAM MID RUNWAY
@@ -234,21 +297,240 @@
     ACCELERATE|VFS
     V2+20 FLAPS|0
     CLIMB|VFS`) }, // SOP patterns, p. 6-9
-        { title: 'GEAR FREE F', lines: L(`FF LEVER|IN SEL
+        { title: 'DRIFTDOWN', lines: L(`POWER LEVER|MAXCONT
+    AIRSPEED|VFS
+    LEVEL-OFF AT ISA
+    12000KG 150KT 12500
+    11000KG 143KT 15200
+    10000KG 138KT 18000
+    9000KG 132KT 21000
+    ALTITUDE|CHECK`) },
+        { title: 'PROP OVERSPD', lines: L(`POWER LEVER|FLT IDL
+    COND LEVER|FEATHER
+    FLAPS|15
+    AIRSPEED|125 MIN
+    FEATHERING|CHECK
+    IF NOT FEATHERED
+    NP OVER 120%: SLOW
+    ELEC FEATHER|ON
+    STILL NOT FEATHERED
+    AIRSPEED|125-130
+    FLAPS|15
+    KEEP ENGINE RUNNING
+    LAND|NEAREST`) },
+        { title: 'EEC FAIL', lines: L(`POWER LEVER|FLT IDL
+    EEC SWITCH|MAN/RST
+    IF LIGHT STAYS ON
+    EEC SWITCH|MAN
+    MAX ALTITUDE|CHECK
+    POWER LEVER|AS REQD
+    KEEP TORQUE OVER 20%`) },
+        { title: 'OIL PRESS LO', lines: L(`40-55 PSI: FLT IDLE
+    BELOW 40 PSI
+    POWER LEVER|FLT IDL
+    COND LEVER|FEATHER
+    ELEC FEATHER|IF REQD
+    ONCE FEATHERED
+    COND LEVER|CUT OFF
+    MAIN/AUX GEN|OFF
+    AUTOFEATHER|OFF
+    PROP SYNC|OFF
+    FUEL PUMPS|1 OFF
+    EL HYD PUMPS|AS REQD
+    ENG BLEED|CLOSE
+    PACK|AS REQD
+    APU|START`) },
+        { title: 'CABIN SMOKE', lines: L(`OXY MASKS|ON 100%
+    RECIRC/GASP|OFF
+    GOGGLES|ON
+    CREW COMM|ESTAB
+    EXTINGUISHER|AS REQD
+    SMOKE EVAC|AS REQD
+    LAND|NEAREST`) },
+        { title: 'SMOKE EVAC', lines: L(`PRESSURIZED
+    CABIN KNOB|1 OCLK
+    CABIN MODE|MAN
+    CABIN KNOB|AS REQD
+    FASTER
+    CABIN MODE|DUMP
+    EMERG DESC|IF REQD
+    NOT PRESSURIZED
+    RAM AIR|OPEN
+    PACKS|OFF
+    BELOW 140 KIAS
+    WINDOWS|OPEN
+    CABIN MODE|DUMP
+    CABIN KNOB|UP`) },
+        { title: 'ELEC SMOKE', lines: L(`APU GEN|OFF
+    AUX GENS|OFF
+    EMERG SWITCH|EMERG
+    MAIN GENS|OFF
+    WAIT 1 MINUTE
+    IF IT STOPS
+    AUX GEN 1|ON
+    IF IT COMES BACK
+    AUX GEN 1|OFF
+    RADIO MASTER|OFF
+    MAIN GENS|ON
+    EMERG SWITCH|NORMAL
+    IF NOT
+    AUX GEN 2|ON
+    ALTITUDE|10000FT
+    IF IT DID NOT STOP
+    BUS TIE 1|OFF
+    MAIN GEN 2|ON
+    EMERG SWITCH|NORMAL
+    LAND|ASAP`) },
+        { title: 'CABIN PRESS', lines: L(`OXY MASKS|ON
+    CREW COMM|ESTAB
+    PAX OXYGEN|AS REQD
+    MAN ABOVE 14000 FT
+    EMERG DESC|IF REQD
+    NO SMOKING|ON`) },
+        { title: 'EMERG DESC', lines: L(`POWER LEVERS|FLT IDL
+    AIRSPEED|200 MAX
+    GEAR LEVER|DOWN
+    COND LEVERS|MAX RPM
+    MIN ALTITUDE|CHECK
+    ATC|NOTIFY
+    SEAT BELTS|ON
+    CABIN CREW|NOTIFY
+    TO 10000 FT OR MIN`) },
+        { title: 'ALL GENS OUT', lines: L(`ELEC LOAD|REDUCE
+    WITH APU
+    MAIN GENS|OFF
+    EMERG SWITCH|NORMAL
+    APU|START
+    APU GEN|ON
+    ELEC LOAD|RESTORE
+    WITHOUT APU
+    EMERG SWITCH|EMERG
+    ALTITUDE|10000FT
+    BATTERY ABOUT 30 MIN
+    NO ANTI-SKID
+    LDG DIST X 1.8`) },
+        { title: 'ELEC EMERG', lines: L(`EMERG SWITCH|EMERG
+    MAIN GENS|OFF
+    BACK TO NORMAL
+    MAIN GENS|OFF
+    EMERG SWITCH|NORMAL`) }, // Electrical power, emergency mode: the switch goes to EMERG before the generators go off
+        { title: 'BATT OVHT', lines: L(`PWR SELECT|OFF
+    ELEC SYSTEM|MONITOR
+    IF IT STAYS HOT
+    LAND|NEAREST`) },
+        { title: 'HYD BOTH OUT', lines: L(`AIRSPEED|<200 KT
+    EL HYD PUMPS|OFF
+    GEAR|FREE F
+    GEAR LEVER NOT DOWN
+    FLAPS 0-14 REF45+35
+    FLAPS 15-44 REF45+10
+    AFTER TOUCHDOWN
+    POWER LEVERS|REVERSE
+    EMERG BRAKE|ACTUATE
+    DO NOT TAXI`) },
+        { title: 'HYD ONE OUT', lines: L(`ELEC PUMP|OFF
+    GREEN OUT
+    GEAR|FREE F
+    GEAR LEVER NOT DOWN
+    DO NOT RESET FLAPS
+    FLAPS 0-14 REF45+35
+    FLAPS 15-44 REF45+10
+    LDG DIST +88%`) },
+        { title: 'GEAR OVRD', lines: L(`GREEN SYSTEM OK
+    GEAR LEVER|DOWN
+    OVERRIDE|DOORS
+    WAIT 3 SECONDS
+    OVERRIDE|GEAR/DR
+    GEAR LIGHTS|CHECK
+    IF IT IS DOWN
+    OVERRIDE|NORMAL
+    IF NOT: FREE FALL`) },
+        { title: 'GEAR FREE F', lines: L(`GREEN OUT: NO LEVER
+    GEAR LEVER|UP
+    FF LEVER|IN SEL
     SELECTOR|EMERG
     FF LEVER|IN SOCK
-    EACH GEAR|ACTUATE`) }, // Landing gear and brakes, p. 7
+    NOSE, LEFT, RIGHT
+    EACH GEAR|ACTUATE
+    DOWNLOCK|3 GREEN
+    GEAR LEVER|DOWN`) },
+        { title: 'FLAP FAULT', lines: L(`CONTROL FAULT
+    RADIO MASTER|ON
+    FLAP POS|CHECK
+    RESET BUTTON|PRESS
+    FLAP LEVER|AS REQD
+    DISAGREEMENT
+    NO RESET OR OVERRIDE
+    FLAP LEVER|BACK
+    SELECT AGAIN|ONCE`) },
+        { title: 'ICE LO SPEED', lines: L(`AIRSPEED|>165 KT
+    DEICERS|TIMER
+    ALARM OUT
+    AUTOPILOT|AS REQD
+    ICING|MONITOR`) },
+        { title: 'DEICER FAIL', lines: L(`ENG BLEED|LO/AUTO
+    DEICERS|OFF
+    WAIT 5 SECONDS
+    OTHER TIMER|ON
+    ONE OUT
+    APPR SPEEDS|+15 KT
+    LDG FLAPS|25
+    AIRSPEED|REF25+5
+    TWO OR MORE OUT
+    ICING|EXIT`) },
+        { title: 'DITCHING', lines: L(`CREW/ATC|NOTIFY
+    TRANSPONDER|7700
+    PITOT 1|IF REQD
+    ELT|ON
+    EMERG LIGHTS|ON
+    PASSENGERS|READY
+    CABIN|DEPRESS
+    HORN CB H8|PULL
+    GPWS CB|PULL
+    BACKUP BATT|OFF
+    AT 1000 FT
+    AIR COND|OFF
+    ENG BLEEDS|CLOSE
+    GEAR LEVER|UP
+    FLAPS|45
+    AIRSPEED|VREF45
+    DESCENT RATE|<180FPM
+    ATTITUDE|4 DEG
+    IN THE WATER
+    COND LEVERS|CUT OFF
+    FIRE HANDLES|PULL
+    OVERWING EXITS ONLY`) },
+        { title: 'FORCED LDG', lines: L(`AIRSPEED|1.3 VS
+    PITOT 1|IF REQD
+    CREW/ATC|NOTIFY
+    TRANSPONDER|7700
+    ELT|ON
+    EMERG LIGHTS|ON
+    PASSENGERS|READY
+    CABIN|DEPRESS
+    GEAR|AS REQD
+    FLAPS|45
+    AIRSPEED|VREF45
+    BEFORE A CRASH
+    FIRE HANDLES|PULL
+    APU SHUTOFF|CLOSE
+    PWR SELECT|OFF`) },
+        { title: 'EVACUATION', lines: L(`PARK BRAKE|SET
+    ATC|NOTIFY
+    ENGINES/APU|OFF
+    CABIN|DEPRESS
+    FIRE HANDLES|PULL
+    EXTG AGENTS|IF REQD
+    EMERG LIGHTS|ON
+    EVACUATE|START
+    BACKUP BATT|OFF
+    PWR SELECT|OFF`) },
         { title: 'START ABORT', lines: L(`NO IGN LIGHT
     NO T6 IN 10 SEC
     T6 FAST OR OVER LIM
     NO OIL PRESSURE
     SMOKE OR VIBRATION
     START SWITCH|ABORT`) }, // SOP, p. 5-41
-        { title: 'ELEC EMERG', lines: L(`EMERG SWITCH|EMERG
-    MAIN GENS|OFF
-    BACK TO NORMAL
-    MAIN GENS|OFF
-    EMERG SWITCH|NORMAL`) }, // Electrical power, emergency mode: the switch goes to EMERG before the generators go off
     ];
 
     /** Circuit breakers of the overhead (tools/breakers.mjs). Name = row + column, 'G22'. L:EMB120_CB_<name> = 1 when pulled. */
@@ -307,11 +589,25 @@
 
     /**
      * Figures of the EMB-120ER (PW118) for the tablet's tables and calculators. Weights in kilograms and distances in metres unless said otherwise.
-     * No table exists here for V speeds, takeoff torque, wind, slope or wet runway: the tablet leaves those to the pilot and says so.
+     * No table exists here for takeoff torque, wind, slope or wet runway: the tablet leaves those to the pilot and says so.
      */
     const KG = 2.204623;
     /** Structural limits. */
     const LIMIT = { mzfw: 10900, mtow: 11990, mlw: 11700, fuel: 2600, bagRear: 550};
+    /** V1, VR and V2, KIAS: flap 15, balanced field, bleed off, EEC on, set power on the brakes. Per pressure altitude, four temperatures, each with a column per weight; null = none. */
+    const VSPD = {
+        kg: [8000, 9000, 10000, 11000, 12000], alt: [0, 2000, 4000, 6000, 8000, 10000],
+        rows: [
+            [[-54, [[107, 113, 132], [106, 112, 128], [106, 112, 124], [107, 112, 121], [109, 112, 118]]], [-11, [[102, 109, 125], [101, 108, 120], [102, 108, 117], [104, 108, 114], [113, 115, 118]]], [30, [[97, 105, 118], [98, 105, 114], [100, 105, 111], [107, 110, 113], [116, 118, 118]]], [50, [[92, 96, 102], [97, 99, 102], [108, 109, 108], [115, 115, 116], [122, 122, 118]]]],
+            [[-54, [[105, 111, 129], [105, 111, 125], [104, 111, 121], [106, 111, 119], [110, 113, 118]]], [-17, [[100, 107, 122], [100, 107, 119], [102, 107, 115], [104, 108, 113], [114, 116, 118]]], [22, [[95, 104, 116], [97, 103, 112], [100, 103, 109], [108, 111, 113], [117, 119, 118]]], [46, [[91, 94, 99], [99, 101, 102], [108, 108, 108], [117, 117, 113], [124, 124, 118]]]],
+            [[-54, [[103, 110, 126], [103, 109, 122], [103, 109, 119], [105, 109, 116], [112, 114, 118]]], [-20, [[99, 106, 120], [98, 106, 116], [101, 106, 113], [106, 109, 113], [115, 117, 118]]], [15, [[94, 102, 113], [97, 102, 110], [100, 103, 108], [109, 112, 113], [118, 119, 118]]], [42, [[90, 93, 96], [101, 102, 102], [110, 110, 108], [119, 119, 113], [125, 125, 118]]]],
+            [[-54, [[101, 108, 123], [100, 107, 119], [102, 107, 116], [104, 107, 113], [114, 116, 118]]], [-24, [[96, 105, 118], [98, 105, 114], [100, 105, 111], [107, 110, 113], [116, 118, 118]]], [8, [[93, 101, 111], [96, 101, 108], [101, 104, 108], [110, 112, 113], [119, 119, 118]]], [38, [[92, 95, 96], [104, 104, 102], [112, 112, 108], [121, 121, 113], [127, 127, 128]]]],
+            [[-54, [[98, 106, 120], [98, 106, 116], [101, 106, 113], [106, 109, 113], [115, 117, 118]]], [-27, [[97, 103, 115], [97, 103, 112], [99, 103, 109], [108, 111, 113], [117, 119, 118]]], [0, [[93, 99, 108], [95, 99, 105], [102, 105, 108], [111, 113, 113], [120, 120, 118]]], [34, [[94, 96, 96], [105, 105, 102], [114, 114, 108], [122, 122, 113], [129, 129, 128]]]],
+            [[-54, [[97, 104, 117], [100, 104, 113], [102, 104, 110], [108, 110, 113], [116, 118, 118]]], [-6, [[94, 98, 105], [96, 98, 102], [105, 106, 108], [112, 114, 113], [121, 121, 118]]], [10, [[91, 94, 98], [100, 101, 102], [109, 109, 108], [118, 118, 113], [125, 125, 118]]], [30, [[97, 98, 96], [106, 106, 102], [115, 115, 103], null, null]]],
+        ],
+    };
+    /** Final segment climb speed and landing reference speeds by weight, KIAS. */
+    const VREF = { kg: [8000, 8500, 9000, 9500, 10000, 10500, 11000, 11500, 12000], vfs: [125, 128, 132, 135, 138, 140, 143, 146, 150], f25: [105, 107, 110, 113, 115, 118, 121, 124, 127], f45: [97, 99, 102, 105, 107, 110, 112, 115, 117] };
     /** Takeoff field length, flap 15, dry paved level runway, no wind, bleed off, EEC on. Rows: pressure altitude; columns: 8,250 to 12,000 kg every 250. */
     const TKOF = {
         kg0: 8250, step: 250, alt: [0, 2000, 4000, 6000, 8000],
@@ -430,6 +726,24 @@
         const a = row(TKOF.isa), b = row(TKOF.isa15);
         return { v: a + (b - a) * Math.min(1, dev / 15) };
     }
+    /** V1, VR and V2 for flap 15, whole knots. Beyond the climb limit the table goes on for a while, only to read between its columns: the caller warns about the weight. */
+    function vTakeoff(kg, pa, oat) {
+        const p = Math.max(0, pa), k = VSPD.alt.findIndex((a, i) => i > 0 && p <= a);
+        if (k < 0)
+            return { off: 'alt' };
+        if (kg > 12000)
+            return { off: 'weight' };
+        const hottest = lerp(VSPD.alt, VSPD.rows.map((r) => r[r.length - 1][0]), p);
+        if (oat > hottest)
+            return { off: 'temp' };
+        // the temperature lines of two altitudes differ, so each altitude is read at the same place between its own lines
+        const temps = VSPD.rows[0].map((_, j) => lerp(VSPD.alt, VSPD.rows.map((r) => r[j][0]), p)), place = lerp(temps, temps.map((_, j) => j), oat);
+        const at = (alt, n) => { const j = Math.min(Math.floor(place), 2), one = (q) => lerp(VSPD.kg, VSPD.rows[alt][q][1].map((v) => (v ? v[n] : NaN)), kg), f = place - j, a = f < 1 ? one(j) : 0, b = f > 0 ? one(j + 1) : 0; return a * (1 - f) + b * f; };
+        const w = (p - VSPD.alt[k - 1]) / 2000, get = (n) => Math.round((w < 1 ? at(k - 1, n) * (1 - w) : 0) + (w > 0 ? at(k, n) * w : 0)), v = { v1: get(0), vr: get(1), v2: get(2) };
+        return isFinite(v.v1 + v.vr + v.v2) ? v : { off: 'weight' };
+    }
+    /** Flap 0 climb speed and the reference speeds of flap 25 and 45, whole knots. */
+    const vByWeight = (kg) => { const g = (y) => Math.round(lerp(VREF.kg, y, kg)); return { vfs: g(VREF.vfs), vref25: g(VREF.f25), vref: g(VREF.f45) }; };
     /** Heaviest takeoff the climb allows, kg. */
     function climbLimit(pa, oat) {
         if (pa > 8000)
@@ -908,7 +1222,9 @@
         'Take off {0}.': ['Retirez {0}.', '{0} ausladen.', 'Togli {0}.', 'Quite {0}.'],
         'One engine, flap 15, bleed off.': ['Un moteur, volets 15, sans pr\u00e9l\u00e8vement.', 'Ein Triebwerk, Klappen 15, ohne Zapfluft.', 'Un motore, flap 15, senza spillamento.', 'Un motor, flap 15, sin sangrado.'],
         'Speeds': ['Vitesses', 'Geschwindigkeiten', 'Velocit\u00e0', 'Velocidades'],
-        'No reliable table. You type them and the tablet keeps them by weight.': ['Pas de tableau fiable. Vous les tapez et la tablette les garde par masse.', 'Keine verl\u00e4ssliche Tabelle. Sie geben sie ein, das Tablet merkt sie sich je Masse.', 'Nessuna tabella affidabile. Le scrivi tu e il tablet le ricorda per peso.', 'Sin tabla fiable. Usted las escribe y la tableta las guarda por peso.'],
+        'From the table, by weight, altitude and temperature. Tap to change.': ['Du tableau, selon masse, altitude et temp\u00e9rature. Toucher pour changer.', 'Aus der Tabelle, nach Masse, H\u00f6he und Temperatur. Zum \u00c4ndern tippen.', 'Dalla tabella, per peso, altitudine e temperatura. Tocca per cambiare.', 'De la tabla, por peso, altitud y temperatura. Toque para cambiar.'],
+        'Typed for this weight.': ['Tap\u00e9es pour cette masse.', 'F\u00fcr diese Masse eingegeben.', 'Scritte per questo peso.', 'Escritas para este peso.'],
+        'Use the table': ['Utiliser le tableau', 'Tabelle nehmen', 'Usa la tabella', 'Usar la tabla'],
         'Flap 0 from': ['Volets 0 d\u00e8s', 'Klappen 0 ab', 'Flap 0 da', 'Flap 0 desde'],
         'Climb, sea level': ['Mont\u00e9e, niveau mer', 'Steigen, Meeresh\u00f6he', 'Salita, livello mare', 'Ascenso, nivel del mar'],
         'Climb, FL200 and up': ['Mont\u00e9e, FL200 et plus', 'Steigen, ab FL200', 'Salita, da FL200 in su', 'Ascenso, FL200 y m\u00e1s'],
@@ -943,8 +1259,8 @@
         'Gear up once climbing': ['Train rentr\u00e9 une fois en mont\u00e9e', 'Fahrwerk ein, sobald es steigt', 'Carrello su quando sale', 'Tren arriba al subir'],
         'Flap 0 from V2 + 20': ['Volets 0 d\u00e8s V2 + 20', 'Klappen 0 ab V2 + 20', 'Flap 0 da V2 + 20', 'Flap 0 desde V2 + 20'],
         'Landing card': ["Carte d'atterrissage", 'Landekarte', 'Scheda di atterraggio', 'Tarjeta de aterrizaje'],
-        'You type the three; the tablet adds the wind.': ['Vous tapez les trois\u00a0; la tablette ajoute le vent.', 'Sie geben die drei ein; das Tablet addiert den Wind.', 'Scrivi le tre; il tablet aggiunge il vento.', 'Usted escribe las tres; la tableta suma el viento.'],
-        'On final': ['En finale', 'Im Endanflug', 'In finale', 'En final'],
+        'On final, flap 45': ['En finale, volets 45', 'Im Endanflug, Klappen 45', 'In finale, flap 45', 'En final, flap 45'],
+        'On final, flap 25': ['En finale, volets 25', 'Im Endanflug, Klappen 25', 'In finale, flap 25', 'En final, flap 25'],
         'Bugs: VREF yellow, V2 white, VFS green.': ['Rep\u00e8res\u00a0: VREF jaune, V2 blanc, VFS vert.', 'Marken: VREF gelb, V2 wei\u00df, VFS gr\u00fcn.', 'Indici: VREF giallo, V2 bianco, VFS verde.', 'Marcas: VREF amarilla, V2 blanca, VFS verde.'],
         'Send VREF to the FMC': ['Envoyer VREF au FMC', 'VREF ans FMC senden', "Invia VREF all'FMC", 'Enviar VREF al FMC'],
         'Performance': ['Performances', 'Leistung', 'Prestazioni', 'Rendimiento'],
@@ -1107,6 +1423,8 @@
         'Instrument ranges': ['Plages des instruments', 'Instrumentenbereiche', 'Campi degli strumenti', 'Rangos de los instrumentos'],
         'The pointers show the aircraft now': ["Les index montrent l'avion maintenant", 'Die Zeiger zeigen das Flugzeug jetzt', "Gli indici mostrano l'aereo ora", 'Los \u00edndices muestran el avi\u00f3n ahora'],
         'Highest': ['Maximales', 'H\u00f6chstwerte', 'Massime', 'M\u00e1ximas'],
+        'VMO, 8,000 ft and up': ['VMO, d\u00e8s 8 000 ft', 'VMO, ab 8.000 ft', 'VMO, da 8.000 ft in su', 'VMO, 8.000 ft y m\u00e1s'],
+        'VMO, below 8,000 ft': ['VMO, sous 8 000 ft', 'VMO, unter 8.000 ft', 'VMO, sotto 8.000 ft', 'VMO, bajo 8.000 ft'],
         'Gear': ['Train', 'Fahrwerk', 'Carrello', 'Tren'],
         'Manoeuvre and climb': ['Man\u0153uvre et mont\u00e9e', 'Man\u00f6ver und Steigen', 'Manovra e salita', 'Maniobra y ascenso'],
         'Climb, sea level to FL200': ['Mont\u00e9e, mer \u00e0 FL200', 'Steigen, Meer bis FL200', 'Salita, mare a FL200', 'Ascenso, hasta FL200'],
@@ -1946,10 +2264,19 @@
         speedKey(kind, kg) { return kind + Math.round(kg / 250) * 250; }
         setSpeed(key, name, v) { this.speeds[key] = Object.assign(Object.assign({}, this.speeds[key]), { [name]: v }); if (!v)
             delete this.speeds[key][name]; this.write('SPD', this.speeds); }
-        sendSpeeds(to, ld) {
-            var _a, _b, _c, _d, _e, _f, _g;
-            const a = (_a = this.speeds[to]) !== null && _a !== void 0 ? _a : {}, b = (_b = this.speeds[ld]) !== null && _b !== void 0 ? _b : {};
-            this.sv.sendSpeeds({ v1: (_c = a.v1) !== null && _c !== void 0 ? _c : 0, vr: (_d = a.vr) !== null && _d !== void 0 ? _d : 0, v2: (_e = a.v2) !== null && _e !== void 0 ? _e : 0, vfs: (_f = a.vfs) !== null && _f !== void 0 ? _f : 0, vref: (_g = b.vref) !== null && _g !== void 0 ? _g : 0 });
+        /** Speeds of a weight: the table's, and what the pilot typed over them. */
+        speedsFor(kind, kg) {
+            const f = this.field(kind === 'to' ? 'dep' : 'arr'), v = vTakeoff(kg, f.pa, f.oat), w = vByWeight(kg), out = { vfs: w.vfs };
+            if (!('off' in v))
+                Object.assign(out, kind === 'to' ? v : { v2: v.v2 });
+            if (kind === 'ld')
+                out.vref = w.vref;
+            return Object.assign(Object.assign({}, out), this.speeds[this.speedKey(kind, kg)]);
+        }
+        clearSpeeds(key) { delete this.speeds[key]; this.write('SPD', this.speeds); }
+        sendSpeeds(a, b) {
+            var _a, _b, _c, _d, _e;
+            this.sv.sendSpeeds({ v1: (_a = a.v1) !== null && _a !== void 0 ? _a : 0, vr: (_b = a.vr) !== null && _b !== void 0 ? _b : 0, v2: (_c = a.v2) !== null && _c !== void 0 ? _c : 0, vfs: (_d = a.vfs) !== null && _d !== void 0 ? _d : 0, vref: (_e = b.vref) !== null && _e !== void 0 ? _e : 0 });
             this.tell(this.t('Velocidades enviadas ao FMC', 'Speeds sent to the FMC'));
         }
         // ---- weights ----
@@ -2768,7 +3095,8 @@
             return h('div.item', { class: on ? 'on' : undefined, tap: () => { a.ticks[k] = !a.ticks[k]; } }, h('div.check', { class: on ? 'on' : undefined }, on ? h('i', null) : null), h('span.grow', null, q[0]), auto !== null ? h('span.auto', null, t('mede', 'auto')) : null, h('span.mono', null, (_a = q[1]) !== null && _a !== void 0 ? _a : ''));
         };
         const show = items.slice(from, from + PER);
-        return h('div.page', null, h('div.cols.whole', null, h('div.stack.w250', null, seg([['n', t('Normais', 'Normal')], ['e', t('Pane', 'Trouble')]], L.emerg ? 'e' : 'n', (v) => { a.list = { emerg: v === 'e', i: 0, page: 0 }; }, 'two'), all.map((x, i) => btn(x.title, () => { L.i = i; L.page = 0; }, { on: i === L.i, cls: 'line fill' }))), h('div.card.grow.col', null, title(c.title, h('span.dim', null, t('{0} de {1}', '{0} of {1}', n, real.length))), h('div.cols.items', { key: `${L.emerg}${L.i}${L.page}` }, h('div.half', null, show.slice(0, PER / 2).map(cell)), h('div.half.l', null, show.slice(PER / 2).map(cell))), h('span.grow', null), h('div.bar', null, h('span.dim.grow', null, L.emerg ? t('S\u00f3 os casos que t\u00eam procedimento conhecido.', 'Only the cases with a known procedure.') : t('Os itens com "mede" o avi\u00e3o marca sozinho. Tocar marca os outros.', 'Items with "auto" are ticked by the aircraft. Tap the others.')), btn(t('Limpar', 'Clear'), () => c.lines.forEach((_, i) => delete a.ticks[a.tickKey(i)])), pages > 1 ? btn(t('P\u00e1gina {0} de {1}', 'Page {0} of {1}', L.page + 1, pages), () => { L.page = (L.page + 1) % pages; }) : null, btn(L.page < pages - 1 ? t('Continuar', 'Go on') : t('Pr\u00f3xima lista', 'Next list'), next, { main: true })))));
+        return h('div.page', null, h('div.cols.whole', null, h('div.stack', { class: all.length > 16 ? 'w330' : 'w250' }, seg([['n', t('Normais', 'Normal')], ['e', t('Pane', 'Trouble')]], L.emerg ? 'e' : 'n', (v) => { a.list = { emerg: v === 'e', i: 0, page: 0 }; }, 'two'), all.length > 16 ? h('div.chapters', null, all.map((x, i) => btn(x.title, () => { L.i = i; L.page = 0; }, { on: i === L.i, cls: 'line' })))
+            : all.map((x, i) => btn(x.title, () => { L.i = i; L.page = 0; }, { on: i === L.i, cls: 'line fill' }))), h('div.card.grow.col', null, title(c.title, h('span.dim', null, t('{0} de {1}', '{0} of {1}', n, real.length))), h('div.cols.items', { key: `${L.emerg}${L.i}${L.page}` }, h('div.half', null, show.slice(0, PER / 2).map(cell)), h('div.half.l', null, show.slice(PER / 2).map(cell))), h('span.grow', null), h('div.bar', null, h('span.dim.grow', null, L.emerg ? t('S\u00f3 os casos que t\u00eam procedimento conhecido.', 'Only the cases with a known procedure.') : t('Os itens com "mede" o avi\u00e3o marca sozinho. Tocar marca os outros.', 'Items with "auto" are ticked by the aircraft. Tap the others.')), btn(t('Limpar', 'Clear'), () => c.lines.forEach((_, i) => delete a.ticks[a.tickKey(i)])), pages > 1 ? btn(t('P\u00e1gina {0} de {1}', 'Page {0} of {1}', L.page + 1, pages), () => { L.page = (L.page + 1) % pages; }) : null, btn(L.page < pages - 1 ? t('Continuar', 'Go on') : t('Pr\u00f3xima lista', 'Next list'), next, { main: true })))));
     }
 
     const X = (c) => 50 + c * 6.6, Y$1 = (lb) => 262 - ((lb - 14000) / 14000) * 234, at = (q) => `${X(q[0]).toFixed(1)} ${Y$1(q[1]).toFixed(1)}`;
@@ -2851,7 +3179,9 @@
         const { t, n } = a, end = which === 'dep' ? 'orig' : 'dest', ap = a[end], f = a.field(which), k = kgStep(a, kgKey, base), put = (key, v) => { a.over[key] = v; }, lb = a.set.unit === 'lb';
         return card(null, null, h('div.fields', null, step(which === 'dep' ? t('Peso de decolagem', 'Takeoff weight') : t('Peso de pouso', 'Landing weight'), a.w(lbOf(k.v)), k.by, typeIn(a, kgKey, t('Peso', 'Weight') + ` (${a.set.unit})`, 7500, 12000, lb ? 1 / 2.204623 : 1)), step(t('Temperatura', 'Temperature'), `${n(f.oat)} \u00b0C`, (d) => put(which + 'T', f.oat + d), typeIn(a, which + 'T', t('Temperatura (\u00b0C)', 'Temperature (\u00b0C)'), -40, 50)), step('QNH', `${n(f.qnh)} hPa`, (d) => put(which + 'Q', f.qnh + d), typeIn(a, which + 'Q', 'QNH (hPa)', 940, 1060))), h('div.wxbar', null, btn((_a = ap === null || ap === void 0 ? void 0 : ap.id) !== null && _a !== void 0 ? _a : 'ICAO', () => a.askAirport(end)), h('div.grow', null, ap ? wxLine(a, ap.id) : h('p.dim', null, t('Digite o aeroporto', 'Type the airport'))), which === 'dep' && a.atOrigin() ? btn(t('Tempo daqui', 'Weather here'), () => a.weatherHere()) : null, btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar([which]), { main: true })));
     }
-    const bugs = (a, key, names) => names.map(([k, l]) => { var _a; return type(a, l, (_a = a.speeds[key]) === null || _a === void 0 ? void 0 : _a[k], `${l} (kt)`, (v) => a.setSpeed(key, k, v >= 60 && v <= 200 ? Math.round(v) : 0)); });
+    const bugs = (a, key, all, names) => names.map(([k, l]) => type(a, l, all[k], `${l} (kt)`, (v) => a.setSpeed(key, k, v >= 60 && v <= 200 ? Math.round(v) : 0)));
+    /** Where the speeds come from: the table, or typed over it for this weight. */
+    const source = (a, key) => { var _a; return (Object.keys((_a = a.speeds[key]) !== null && _a !== void 0 ? _a : {}).length ? h('div.side', null, h('p.warnt.small.grow', null, a.t('Digitadas para este peso.', 'Typed for this weight.')), btn(a.t('Usar a tabela', 'Use the table'), () => a.clearSpeeds(key))) : small(a.t('Da tabela, por peso, altitude e temperatura. Toque para mudar.', 'From the table, by weight, altitude and temperature. Tap to change.'))); };
     const nextRw = (a, which) => () => { var _a, _b, _c; const r = (_b = (_a = (which === 'dep' ? a.orig : a.dest)) === null || _a === void 0 ? void 0 : _a.runways) !== null && _b !== void 0 ? _b : [], cur = (_c = a.runway(which)) === null || _c === void 0 ? void 0 : _c.id; if (r.length) {
         const x = r[(r.findIndex((q) => q.id === cur) + 1) % r.length].id;
         if (which === 'dep')
@@ -2870,11 +3200,11 @@
         return x.head >= 0 ? a.t('Vento: {0} kt de proa, {1} kt de trav\u00e9s.', 'Wind: {0} kt head, {1} kt across.', along, across) : a.t('Vento: {0} kt de cauda, {1} kt de trav\u00e9s.', 'Wind: {0} kt tail, {1} kt across.', along, across);
     }
     function takeoff(a) {
-        var _a, _b, _c, _d, _e;
-        const { t, n, w } = a, b = a.balance(), kg = kgStep(a, 'toKg', kgOf(b.tow)).v, f = a.field('dep'), r = a.runway('dep'), q = takeoffRunway(kg, f.pa, f.oat), c = climbLimit(f.pa, f.oat), key = a.speedKey('to', kg);
+        var _a, _b, _c;
+        const { t, n, w } = a, b = a.balance(), kg = kgStep(a, 'toKg', kgOf(b.tow)).v, f = a.field('dep'), r = a.runway('dep'), q = takeoffRunway(kg, f.pa, f.oat), c = climbLimit(f.pa, f.oat), key = a.speedKey('to', kg), v = a.speedsFor('to', kg), tab = vTakeoff(kg, f.pa, f.oat);
         const lim = c.v === undefined ? 11990 : Math.min(11990, c.v), heavy = kg > lim;
         return [h('div.grow.stack', null, conditions(a, 'dep', 'toKg', kgOf(b.tow)), card(t('Pista necess\u00e1ria, flap 15', 'Runway needed, flap 15'), h('div.side', null, room(a, q.v, (_a = r === null || r === void 0 ? void 0 : r.m) !== null && _a !== void 0 ? _a : 0), btn(t('Outra pista', 'Other runway'), nextRw(a, 'dep'), { off: !a.orig })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, (_b = r === null || r === void 0 ? void 0 : r.m) !== null && _b !== void 0 ? _b : 0, r ? `${(_c = a.orig) === null || _c === void 0 ? void 0 : _c.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(t('Seca, plana, sem sangria e sem contar o vento. {0}', 'Dry, level, bleed off, wind not counted. {0}', wind(a, 'dep')))), h('div.cols.grow', null, cardC('half', t('Se um motor falhar depois da V1', 'If an engine fails after V1'), null, h('ol', null, [t('Rodar a 7\u00b0, trem em cima subindo', 'Rotate to 7\u00b0, gear up climbing'), t('Subir na V2, nariz at\u00e9 12\u00b0', 'Climb at V2, nose no higher than 12\u00b0'), t('Nivelar; flap 0 a partir de V2 + 20', 'Level off; flap 0 from V2 + 20'), t('Seguir na VFS, m\u00e1xima cont\u00ednua', 'Go on at VFS, max continuous')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))), cardC('half l', t('Peso m\u00e1ximo', 'Highest weight'), null, row(t('Pela estrutura', 'Structure'), w(lbOf(11990))), row(t('Pela subida', 'Climb'), c.v ? w(lbOf(Math.min(12500, c.v))) : '---'), row(t('Este peso', 'This weight'), h('span', { class: heavy ? 'warnt' : undefined }, w(lbOf(kg)))), heavy ? h('p.warnt', null, t('Tire {0}.', 'Take off {0}.', w(lbOf(kg - lim)))) : small(c.off ? offText(a, c.off) : t('Com um motor, flap 15, sem sangria.', 'One engine, flap 15, bleed off.'))))),
-            cardC('w380', t('Velocidades', 'Speeds'), h('span.dim', null, w(lbOf(Math.round(kg / 250) * 250))), h('div.bugs', null, bugs(a, key, [['v1', 'V1'], ['vr', 'VR'], ['v2', 'V2'], ['vfs', 'VFS']])), h('p.warnt.small', null, t('Sem tabela confi\u00e1vel. Voc\u00ea digita, e o tablet guarda por peso.', 'No reliable table. You type them and the tablet keeps them by weight.')), row(t('Flap 0 a partir de', 'Flap 0 from'), ((_d = a.speeds[key]) === null || _d === void 0 ? void 0 : _d.v2) ? `${a.speeds[key].v2 + 20} kt` : 'V2 + 20'), row(t('Subida, n\u00edvel do mar', 'Climb, sea level'), '170 kt'), row(t('Subida, FL200 e acima', 'Climb, FL200 and up'), '155 kt'), row(t('M\u00ednima com gelo', 'Lowest in ice'), '160 kt'), h('span.grow', null), btn(t('Mandar V1, VR e V2 ao FMC', 'Send V1, VR and V2 to the FMC'), () => a.sendSpeeds(key, a.speedKey('ld', kgOf(b.ldw))), { main: true, cls: 'full', off: !((_e = a.speeds[key]) === null || _e === void 0 ? void 0 : _e.v2) }))];
+            cardC('w380', t('Velocidades', 'Speeds'), h('span.dim', null, w(lbOf(kg))), h('div.bugs', null, bugs(a, key, v, [['v1', 'V1'], ['vr', 'VR'], ['v2', 'V2'], ['vfs', 'VFS']])), 'off' in tab ? h('p.warnt.small', null, offText(a, tab.off)) : null, source(a, key), row(t('Flap 0 a partir de', 'Flap 0 from'), v.v2 ? `${v.v2 + 20} kt` : 'V2 + 20'), row(t('Subida, n\u00edvel do mar', 'Climb, sea level'), '170 kt'), row(t('Subida, FL200 e acima', 'Climb, FL200 and up'), '155 kt'), row(t('M\u00ednima com gelo', 'Lowest in ice'), '160 kt'), h('span.grow', null), btn(t('Mandar V1, VR e V2 ao FMC', 'Send V1, VR and V2 to the FMC'), () => a.sendSpeeds(v, a.speedsFor('ld', kgOf(b.ldw))), { main: true, cls: 'full', off: !v.v2 }))];
     }
     function descent(a) {
         const { t, n } = a, crz = a.cruise() || 16000, app = a.appAlt(), tod = Math.max(0, ((crz - app) / 1000) * 3 + 5), left = a.toDest(), gs = a.live.gs > 60 ? a.live.gs : 250, cab = a.dest ? Math.round(a.dest.elev - 300) : NaN;
@@ -2883,11 +3213,11 @@
             cardC('w380', t('Para a descida', 'For the descent'), null, row(t('Acima de 10.000 ft', 'Above 10,000 ft'), '262 kt'), row(t('Abaixo de 10.000 ft', 'Below 10,000 ft'), '250 kt'), row(t('Turbul\u00eancia', 'Turbulence'), '175 kt'), row(t('Com gelo, m\u00ednima', 'In ice, lowest'), '160 kt'), row(t('Raz\u00e3o perto do ch\u00e3o', 'Sink near the ground'), t('at\u00e9 1.000 ft/min', 'to 1,000 ft/min')), row(t('Cabine no cruzeiro', 'Cabin in cruise'), `${n(Math.round(cabinAlt(crz) / 100) * 100)} ft`), row(t('Bot\u00e3o ALT da cabine', 'Cabin ALT knob'), isFinite(cab) ? `${n(cab)} ft` : '---'), small(a.dest ? t('300 ft abaixo da eleva\u00e7\u00e3o de {0}, {1} ft.', '300 ft below {0}, {1} ft.', a.dest.id, n(a.dest.elev)) : t('Escolha o destino para ter este n\u00famero.', 'Choose a destination for this figure.')), h('span.grow', null), btn(t('Abrir checklist DESCENT', 'Open DESCENT checklist'), () => a.openList('DESCENT'), { main: true, cls: 'full' }))];
     }
     function landing(a) {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d;
         const { t, n } = a, b = a.balance(), kg = kgStep(a, 'ldKg', kgOf(b.ldw)).v, f = a.field('arr'), r = a.runway('arr'), there = r ? r.m - r.thr : 0, q = landingRunway(kg, f.pa), key = a.speedKey('ld', kg), m = a.dest ? a.metar[a.dest.id] : null;
-        const head = r && m && m.dir !== null ? windOn(r.crs, m.dir, m.kt).head : 0, st = (_a = a.over.wind) !== null && _a !== void 0 ? _a : Math.max(0, Math.round(head)), gu = (_c = (_b = a.over.gust) !== null && _b !== void 0 ? _b : m === null || m === void 0 ? void 0 : m.gust) !== null && _c !== void 0 ? _c : 0, add = windAdd(st, gu), vref = (_d = a.speeds[key]) === null || _d === void 0 ? void 0 : _d.vref, isa = Math.abs(f.oat - (15 - 1.98 * f.pa / 1000));
-        return [h('div.grow.stack', null, conditions(a, 'arr', 'ldKg', kgOf(b.ldw)), card(t('Pista necess\u00e1ria, flap 45', 'Runway needed, flap 45'), h('div.side', null, room(a, q.v, there), btn(t('Outra pista', 'Other runway'), nextRw(a, 'arr'), { off: !a.dest })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, there, r ? `${(_e = a.dest) === null || _e === void 0 ? void 0 : _e.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(isa > 5 ? t('Pista seca e plana, sem vento, temperatura padr\u00e3o (hoje s\u00e3o {0} \u00b0C de diferen\u00e7a). Molhada n\u00e3o tem n\u00famero confi\u00e1vel.', 'Dry, level runway, no wind, standard temperature (today is {0} \u00b0C off). There is no reliable figure for a wet one.', n(isa)) : t('Pista seca e plana, sem vento, temperatura padr\u00e3o. Molhada n\u00e3o tem n\u00famero confi\u00e1vel.', 'Dry, level runway, no wind, standard temperature. There is no reliable figure for a wet one.'))), h('div.cols.grow', null, cardC('half', t('Vento na final', 'Wind on final'), null, h('div.fields', null, step(t('Constante, proa', 'Steady, head'), `${st} kt`, (d) => { a.over.wind = Math.max(0, st + d); }), step(t('Rajada a mais', 'Gust above it'), `${gu} kt`, (d) => { a.over.gust = Math.max(0, gu + d); })), row(t('Somar \u00e0 VREF', 'Add to VREF'), `${add} kt`)), cardC('half l', t('Se arremeter', 'Going around'), null, h('ol', null, [t('Pot\u00eancia de arremetida', 'Go-around power'), 'Flap 15', t('Trem em cima, subindo', 'Gear up once climbing'), t('Flap 0 a partir de V2 + 20', 'Flap 0 from V2 + 20')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))))),
-            cardC('w380', t('Cart\u00e3o de pouso', 'Landing card'), h('span.dim', null, a.w(lbOf(Math.round(kg / 250) * 250))), h('div.bugs.three', null, bugs(a, key, [['vref', 'VREF'], ['v2', 'V2'], ['vfs', 'VFS']])), h('p.warnt.small', null, t('Voc\u00ea digita as tr\u00eas; o tablet soma o vento.', 'You type the three; the tablet adds the wind.')), row(t('Na final', 'On final'), vref ? `${vref + add} kt` : `VREF + ${add}`), row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), small(t('Marcadores: VREF amarelo, V2 branco, VFS verde.', 'Bugs: VREF yellow, V2 white, VFS green.')), h('span.grow', null), btn(t('Mandar a VREF ao FMC', 'Send VREF to the FMC'), () => a.sendSpeeds(a.speedKey('to', kgOf(b.tow)), key), { main: true, cls: 'full', off: !vref }))];
+        const head = r && m && m.dir !== null ? windOn(r.crs, m.dir, m.kt).head : 0, st = (_a = a.over.wind) !== null && _a !== void 0 ? _a : Math.max(0, Math.round(head)), gu = (_c = (_b = a.over.gust) !== null && _b !== void 0 ? _b : m === null || m === void 0 ? void 0 : m.gust) !== null && _c !== void 0 ? _c : 0, add = windAdd(st, gu), v = a.speedsFor('ld', kg), vref = v.vref, v25 = vByWeight(kg).vref25, isa = Math.abs(f.oat - (15 - 1.98 * f.pa / 1000));
+        return [h('div.grow.stack', null, conditions(a, 'arr', 'ldKg', kgOf(b.ldw)), card(t('Pista necess\u00e1ria, flap 45', 'Runway needed, flap 45'), h('div.side', null, room(a, q.v, there), btn(t('Outra pista', 'Other runway'), nextRw(a, 'arr'), { off: !a.dest })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, there, r ? `${(_d = a.dest) === null || _d === void 0 ? void 0 : _d.id} ${r.id}` : t('Sem aeroporto', 'No airport')), small(isa > 5 ? t('Pista seca e plana, sem vento, temperatura padr\u00e3o (hoje s\u00e3o {0} \u00b0C de diferen\u00e7a). Molhada n\u00e3o tem n\u00famero confi\u00e1vel.', 'Dry, level runway, no wind, standard temperature (today is {0} \u00b0C off). There is no reliable figure for a wet one.', n(isa)) : t('Pista seca e plana, sem vento, temperatura padr\u00e3o. Molhada n\u00e3o tem n\u00famero confi\u00e1vel.', 'Dry, level runway, no wind, standard temperature. There is no reliable figure for a wet one.'))), h('div.cols.grow', null, cardC('half', t('Vento na final', 'Wind on final'), null, h('div.fields', null, step(t('Constante, proa', 'Steady, head'), `${st} kt`, (d) => { a.over.wind = Math.max(0, st + d); }), step(t('Rajada a mais', 'Gust above it'), `${gu} kt`, (d) => { a.over.gust = Math.max(0, gu + d); })), row(t('Somar \u00e0 VREF', 'Add to VREF'), `${add} kt`)), cardC('half l', t('Se arremeter', 'Going around'), null, h('ol', null, [t('Pot\u00eancia de arremetida', 'Go-around power'), 'Flap 15', t('Trem em cima, subindo', 'Gear up once climbing'), t('Flap 0 a partir de V2 + 20', 'Flap 0 from V2 + 20')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))))),
+            cardC('w380', t('Cart\u00e3o de pouso', 'Landing card'), h('span.dim', null, a.w(lbOf(kg))), h('div.bugs.three', null, bugs(a, key, v, [['vref', 'VREF'], ['v2', 'V2'], ['vfs', 'VFS']])), source(a, key), row(t('Na final, flap 45', 'On final, flap 45'), `${vref + add} kt`), row(t('Na final, flap 25', 'On final, flap 25'), `${v25 + add} kt`), row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), small(t('Marcadores: VREF amarelo, V2 branco, VFS verde.', 'Bugs: VREF yellow, V2 white, VFS green.')), h('span.grow', null), btn(t('Mandar a VREF ao FMC', 'Send VREF to the FMC'), () => a.sendSpeeds(a.speedsFor('to', kgOf(b.tow)), v), { main: true, cls: 'full' }))];
     }
     function perf(a) {
         const changed = Object.keys(a.over).length > 0;
@@ -3194,7 +3524,7 @@
     }
     function speeds(a) {
         const { t } = a;
-        return h('div.cols.whole', null, h('div.stack.w330', null, card(t('M\u00e1ximas', 'Highest'), null, row('VMO', '272 kt'), row('MMO', a.n(0.52, 2)), row(t('Trem', 'Gear'), '200 kt'), row('Flap 15', '200 kt'), row('Flap 25', '150 kt'), row('Flap 45', '135 kt'), row(t('Turbul\u00eancia', 'Turbulence'), '175 kt')), cardC('grow', t('Manobra e subida', 'Manoeuvre and climb'), null, row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), row(t('Subida, mar a FL200', 'Climb, sea level to FL200'), '170-155 kt'), row(t('Etapa curta e baixa', 'Short and low leg'), '190 kt'), row(t('AP com um motor', 'AP on one engine'), t('m\u00edn. 120 kt', 'min 120 kt')))), cardC('grow', t('Perfis de voo', 'Flight profiles'), null, grid(['', t('Dois motores', 'Two engines'), t('Um motor', 'One engine')], [
+        return h('div.cols.whole', null, h('div.stack.w330', null, card(t('M\u00e1ximas', 'Highest'), null, row(t('VMO, 8.000 ft e acima', 'VMO, 8,000 ft and up'), '272 kt'), row(t('VMO, abaixo de 8.000 ft', 'VMO, below 8,000 ft'), '250 kt'), row('MMO', a.n(0.52, 2)), row(t('Trem', 'Gear'), '200 kt'), row('Flap 15', '200 kt'), row('Flap 25', '150 kt'), row('Flap 45', '135 kt'), row(t('Turbul\u00eancia', 'Turbulence'), '175 kt')), cardC('grow', t('Manobra e subida', 'Manoeuvre and climb'), null, row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), row(t('Subida, mar a FL200', 'Climb, sea level to FL200'), '170-155 kt'), row(t('Etapa curta e baixa', 'Short and low leg'), '190 kt'), row(t('AP com um motor', 'AP on one engine'), t('m\u00edn. 120 kt', 'min 120 kt')))), cardC('grow', t('Perfis de voo', 'Flight profiles'), null, grid(['', t('Dois motores', 'Two engines'), t('Um motor', 'One engine')], [
             { c: [t('Decolagem', 'Takeoff'), t('Flap 15, girar at\u00e9 7\u00b0, trem em cima subindo, flap 0 acima de V2 + 20', 'Flap 15, rotate to 7\u00b0, gear up climbing, flap 0 above V2 + 20'), t('V2, no m\u00e1ximo 12\u00b0, flap 0 a V2 + 20, subir na VFS com m\u00e1xima cont\u00ednua', 'V2, 12\u00b0 at most, flap 0 at V2 + 20, climb at VFS, max continuous')] },
             { c: [t('Espera e in\u00edcio', 'Hold and start'), t('160 kt, limpo', '160 kt, clean'), t('Igual', 'Same')] }, { c: [t('Intercepta\u00e7\u00e3o', 'Intercept'), t('Flap 15, 140 kt', 'Flap 15, 140 kt'), t('Igual', 'Same')] },
             { c: [t('Descida final', 'Final descent'), t('Trem e flap 25, 130 kt', 'Gear and flap 25, 130 kt'), t('Trem e flap 25, j\u00e1 \u00e9 o final', 'Gear and flap 25, the final setting')] }, { c: [t('Final', 'Final'), t('Flap 45 ou 25, VREF + vento', 'Flap 45 or 25, VREF + wind'), t('VREF de flap 25 + vento', 'Flap 25 VREF + wind')] },

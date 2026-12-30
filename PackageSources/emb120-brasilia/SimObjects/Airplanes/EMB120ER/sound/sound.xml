@@ -549,12 +549,8 @@
 				<Point SimValue="450" Output="1.25"/>
 			</PitchCurve>
 		</Sound>
-		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_10" FileName="warn_chime" SimVar="OVERSPEED WARNING" Units="Bool" Index="0" Continuous="true" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
-			<Range LowerBound="0.5"/>
-			<VolumeCurve SimVar="OVERSPEED WARNING" Units="Bool">
-				<Point SimValue="0" Output="0"/>
-				<Point SimValue="1" Output="90"/>
-			</VolumeCurve>
+		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_10" FileName="warn_chime" LocalVar="EMB120_SND_VMO" Units="number" Index="0" Continuous="true" BreakOnStop="true" ViewPoint="Inside">
+			<Range LowerBound="1" UpperBound="1"/>
 		</Sound>
 		<Sound WwiseData="false" WwiseEvent="custom_ground_sound_11" FileName="airstair_open" SimVar="INTERACTIVE POINT OPEN" Units="Percent" Index="0" Continuous="false" ViewPoint="Inside" FadeOutType="1" FadeOutTime="0.25">
 			<Range LowerBound="2" UpperBound="98"/>

@@ -138,17 +138,17 @@ export function drawOverhead(o, brk, svg, hsvg, extraFace) {
       if (m) tx(u + (r + 0.0052 + m.length * 0.0009) * s, v + (r + 0.0060) * c + dy, m, 0.0022);
     });
     const make = (S) => {
-      const F = o.F, w = W0, K = turned(u, v, a), I = C('ckWiper');
-      S.gloss.lathe(F, u, v, [[r, w - 0.001], [r, w + 0.0050], [r * 0.95, w + 0.0066], [r * 0.80, w + 0.0082], [r * 0.45, w + 0.0092]], I, { seg: 44, smooth: true });
-      const TOP = [[0.94, 0.0070], [0.70, 0.0118], [0.35, 0.0165], [-0.10, 0.0196], [-0.60, 0.0212], [-1.32, 0.0206]], hgt = (y) => { const t = y / r; for (let i = 0; i < TOP.length - 1; i++) { const [p, z] = TOP[i], [q, k] = TOP[i + 1]; if (t >= q) return lerp(z, k, Math.min(1, Math.max(0, (p - t) / (p - q)))); } return TOP[TOP.length - 1][1]; };
+      const F = o.F, w = W0, K = turned(u, v, a), I = C('ckWiper'), H = Math.min(1, r / 0.0084);   // the small ones are lower too
+      S.gloss.lathe(F, u, v, [[r, w - 0.001], [r, w + 0.0050 * H], [r * 0.95, w + 0.0066 * H], [r * 0.80, w + 0.0082 * H], [r * 0.45, w + 0.0092 * H]], I, { seg: 44, smooth: true });
+      const TOP = [[0.94, 0.0070], [0.70, 0.0118], [0.35, 0.0165], [-0.10, 0.0196], [-0.60, 0.0212], [-1.32, 0.0206]].map(([y, z]) => [y, z * H]), hgt = (y) => { const t = y / r; for (let i = 0; i < TOP.length - 1; i++) { const [p, z] = TOP[i], [q, k] = TOP[i + 1]; if (t >= q) return lerp(z, k, Math.min(1, Math.max(0, (p - t) / (p - q)))); } return TOP[TOP.length - 1][1]; };
       // sections from the index end to the nose: half widths at the foot and at the top, both x r
       const SEC = [[0.94, 0.30, 0.16], [0.70, 0.46, 0.24], [0.35, 0.60, 0.33], [-0.10, 0.70, 0.40], [-0.60, 0.72, 0.44], [-1.05, 0.60, 0.42], [-1.32, 0.40, 0.32]];
-      const rows = SEC.map(([y, f, t]) => { const z = w + hgt(y * r), b = w + 0.0036, m = lerp(b, z, 0.72); return [[-t, z], [-t * 0.5, z + 0.0004], [t * 0.5, z + 0.0004], [t, z], [lerp(f, t, 0.5), m], [f, b], [-f, b], [-lerp(f, t, 0.5), m]].map(([x, h]) => toG(K.at(x * r, y * r, h))); });
+      const rows = SEC.map(([y, f, t]) => { const z = w + hgt(y * r), b = w + 0.0036 * H, m = lerp(b, z, 0.72); return [[-t, z], [-t * 0.5, z + 0.0004], [t * 0.5, z + 0.0004], [t, z], [lerp(f, t, 0.5), m], [f, b], [-f, b], [-lerp(f, t, 0.5), m]].map(([x, h]) => toG(K.at(x * r, y * r, h))); });
       S.gloss.grid(rows, I); S.gloss.cap([...rows[rows.length - 1]], I); S.gloss.cap([...rows[0]].reverse(), I);
       const band = (hw, lift, col, y0, y1) => { const n = 10, R = []; for (let i = 0; i <= n; i++) { const y = lerp(y0, y1, i / n) * r, z = w + hgt(y) + 0.0004 + lift; R.push([toG(K.at(-hw, y, z)), toG(K.at(hw, y, z))]); } S.paint.grid(R, C(col), false); };
       band(0.00145, 0.00020, 'ckBlack', 0.93, -0.46); band(0.00052, 0.00036, 'ckWhite', 0.92, -0.38);
     };
-    if (node) SWITCHES.push({ id: node, u, v, w: W0, make, axis: 'w', deg }); else o.add(make);
+    if (node) SWITCHES.push({ id: node, u, v, w: W0, make, axis: 'w', deg, ...(r < 0.008 && { hit: [u, v - 0.0005, 0.0085, 0.0085] }) }); else o.add(make);
   };
   /** Pale round fluted knob (temperature, panel light). */
   const iknob = (u, v, a = 0, r = 0.0125, node = null, deg = null) => {
@@ -397,7 +397,7 @@ export function drawOverhead(o, brk, svg, hsvg, extraFace) {
       N.T(x(0.275), 0.275, 'bat', { node: `TMODE${s + 1}` }); (s ? ['AUTO', 'MAN', 'CAB AT'] : ['AUTO', 'MAN']).forEach((t, i) => N[r](x(0.232), (s ? 0.240 : 0.266) + i * (s ? 0.037 : 0.045), t, 0.0017)); N.tx(x(0.205), 0.368, s ? 'CABIN|TEMP CONTROL' : 'COCKPIT|TEMP CONTROL', 0.0016);
       N.T(x(0.117), 0.435, 'bat', { node: s ? 'GASP' : 'WSDEF' }); (s ? ['MIX', 'AUTO', 'OFF'] : ['ON', 'OFF']).forEach((t, i) => N[r](x(0.079), (s ? 0.402 : 0.410) + i * (s ? 0.036 : 0.055), t, 0.0016)); N.tx(x(0.104), 0.514, s ? 'GASPER' : 'W/S DEFOG', 0.0016); N.T(x(0.275), 0.455, 'bat', { node: `RECIRC${s + 1}` }); ['HIGH', 'LOW', 'OFF'].forEach((t, i) => N[r](x(0.232), 0.425 + i * 0.038, t, 0.0017)); N.tx(x(0.290), 0.545, 'RECIRC', 0.0018);
       N.ln(x(0.320), 0.455, x(0.355), 0.455); N.ln(x(0.355), 0.600, x(0.355), 0.390); tri(o.px(N.X(x(0.355)), N.Y(0.385)), true); N.ln(x(0.275), 0.600, x(0.500), 0.600); N.ln(x(0.385), 0.804, x(0.430), 0.804);
-      ['PACK', 'BOH', 'DLK'].forEach((id, i) => N.A(x(0.104), 0.590 + i * 0.112, { id: id + (s + 1) })); N.A(x(0.110), 0.925, { id: `BCL${s + 1}` }); N.K(x(0.300), 0.747, 0, [[-58, 'OFF'], [-20, 'LOW'], [20, 'NORM'], [58, 'HI']], 0.0092, `PACK${s + 1}`, [-58, -20, 20, 58]); N.T(x(0.290), 0.885, 'bat', { node: `BLD${s + 1}` });
+      ['PACK', 'BOH', 'DLK'].forEach((id, i) => N.A(x(0.104), 0.590 + i * 0.112, { id: id + (s + 1) })); N.A(x(0.110), 0.925, { id: `BCL${s + 1}` }); N.K(x(0.300), 0.735, 0, [[-58, 'OFF'], [-20, 'LOW'], [20, 'NORM'], [58, 'HI']], 0.0072, `PACK${s + 1}`, [-58, -20, 20, 58]); N.T(x(0.290), 0.885, 'bat', { node: `BLD${s + 1}` }); { const q = SWITCHES[SWITCHES.length - 1]; q.hit = [q.u, q.v - 0.0015, 0.0078, 0.0085]; };
       ['AUTO', 'LOW', 'CLOSE'].forEach((t, i) => N[l](x(0.335), 0.860 + i * 0.037, t, 0.0016)); N.tx(x(0.235), 0.947, s ? 'BLEED 2' : 'BLEED 1', 0.0018);   // AUTO / LOW / CLOSE
     }
     N.ln(0.500, 0.600, 0.500, 0.630); N.T(0.500, 0.660, 'lock', { node: 'RAM' }); N.L(0.547, 0.625, 'OPEN', 0.0016); N.L(0.547, 0.659, 'CLOSE', 0.0015); N.tx(0.500, 0.725, 'RAM AIR INLET', 0.0016);

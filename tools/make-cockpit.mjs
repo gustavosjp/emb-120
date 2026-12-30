@@ -1340,7 +1340,7 @@ function build(name, lod) {
         const o = over.F.at(s.u, s.v, s.w), pv = addSolid(g, nm, null, null, o), T = set(); s.make(T); put(`${nm}_MESH`, T, o, pv, o);
         const [ax, p, to] = AX[s.axis], sg = dot(turn(quatAxis(ax, 20), D.toG(p)), D.toG(to)) > 0 ? 1 : -1, N = s.deg.length - 1, fine = s.deg.flatMap((d, i) => (i && Math.abs(d - s.deg[i - 1]) > 90 ? [[(i - 0.5) / N, (d + s.deg[i - 1]) / 2], [i / N, d]] : [[i / N, d]]));
         g.animate(nm, pv, 'rotation', fine.map(([f]) => f * 100), fine.map(([, d]) => quatAxis(ax, sg * d)));
-        const [hu0, hv0, ru, rv] = s.hit || [s.u, s.v, s.axis === 'w' ? 0.0120 : 0.0078, s.axis === 'w' ? 0.0120 : 0.0130], side = s.axis === 'w' || s.axis === 'v';
+        const [hu0, hv0, ru, rv] = s.hit || [s.u, s.v, s.axis === 'w' ? 0.0120 : 0.0078, s.axis === 'w' ? 0.0120 : /^(TMODE|RECIRC)/.test(s.id) ? 0.0110 : 0.0130], side = s.axis === 'w' || s.axis === 'v';
         if (lg.n === 2) hit(`OH_${s.id}`, hu0, hv0, ru, rv);
         else for (const q of [-1, 1]) hit(`OH_${s.id}_${q < 0 ? 'D' : 'U'}`, hu0 + (side ? (q * ru) / 2 : 0), hv0 + (side ? 0 : (q * rv) / 2), side ? ru / 2 : ru, side ? rv : rv / 2);
       }

@@ -16,6 +16,7 @@ Versão atual: **0.9.10** (protótipo). Ela passou nas verificações feitas for
 - Porta da cabine e janelas laterais inteiras: a parte vista por fora se mexe junto com a de dentro.
 - Colunas dos manches alinhadas com os volantes e com o meio do assento, com coifa de couro mais estreita, e o vão das alavancas do trem de emergência todo livre.
 - Painéis mais próximos dos reais: FUEL TOTALIZER com o combustível usado e o restante (FCTN alterna entre os dois; segure PULL TO SET por três segundos para ajustar e gire para corrigir), escalas de T6, NP e FUEL FLOW, e painel do ar condicionado com W/S DEFOG, GASPER, CAB AT, RAM AIR INLET e CROSS BLEED. A chave APU MASTER vai primeiro para ON, e um segundo toque dá a partida. A luz SERVICE acende com uma das tampas de abastecimento aberta.
+- Performance mais próxima dos manuais: torque do motor em altitude, arrasto com um motor parado, velocidades de estol, e o limite de 250 nós abaixo de 8.000 pés no velocímetro e no aviso de excesso de velocidade. O tablet dá V1, VR, V2, VFS e VREF por peso, altitude e temperatura, e o MFD e o tablet trazem 29 checklists de emergência em vez de 6.
 - Caixa LOW SPEED ALARM no tamanho e no lugar da real, logo atrás da borda da cobertura do painel, barra de puxar ao longo do peitoril das janelas laterais, e vidros sem reflexo do lado dos pilotos.
 - Piloto automático que segura a altitude e o nivelamento, e trem de emergência em que cada perna desce quando se puxa a dela.
 - Mais 11 pinturas, cada uma como opção separada na escolha de aeronaves, com a matrícula dela no painel.
