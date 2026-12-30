@@ -37,6 +37,16 @@ Some functions are estimates, such as the MODE, A/B and RNG keys of the TCAS pan
 
 ![Cockpit of version 0.8.39, rendered outside the simulator](docs/cabine-0839.jpg)
 
+## Liveries
+
+Each one is its own option in the aircraft selection, with its registration on the instrument panel. To make your own, see the [paintkit](docs/paintkit/README.md). The pictures are renders of the model, made outside the simulator.
+
+| ![Passaredo, PT-SLE](docs/liveries/PT-SLE.jpg)<br>**Passaredo**<br>`PT-SLE` | ![InterBrasil Star, PP-ISE](docs/liveries/PP-ISE.jpg)<br>**InterBrasil Star**<br>`PP-ISE` | ![Rio-Sul, Varig colors, PT-SLD](docs/liveries/PT-SLD.jpg)<br>**Rio-Sul, Varig colors**<br>`PT-SLD` |
+|:---:|:---:|:---:|
+| ![Rio-Sul, 1990, PT-SRC](docs/liveries/PT-SRC.jpg)<br>**Rio-Sul, 1990**<br>`PT-SRC` | ![Nordeste, Varig colors, PT-MNG](docs/liveries/PT-MNG.jpg)<br>**Nordeste, Varig colors**<br>`PT-MNG` | ![Brazilian Air Force C-97, white, FAB2008](docs/liveries/FAB-2008.jpg)<br>**Brazilian Air Force C-97, white**<br>`FAB2008` |
+| ![Brazilian Air Force C-97, gray, FAB2020](docs/liveries/FAB-2020.jpg)<br>**Brazilian Air Force C-97, gray**<br>`FAB2020` | ![OceanAir, blue letters, PT-SLC](docs/liveries/PT-SLC.jpg)<br>**OceanAir, blue letters**<br>`PT-SLC` | ![OceanAir, red letters, PT-SRF](docs/liveries/PT-SRF.jpg)<br>**OceanAir, red letters**<br>`PT-SRF` |
+| ![SETE Linhas Aéreas, PR-STE](docs/liveries/PR-STE.jpg)<br>**SETE Linhas Aéreas**<br>`PR-STE` | ![Rico Linhas Aéreas, PT-WJG](docs/liveries/PT-WJG.jpg)<br>**Rico Linhas Aéreas**<br>`PT-WJG` | ![Embraer, demonstrator, PP-PSC](docs/liveries/PP-PSC.jpg)<br>**Embraer, demonstrator**<br>`PP-PSC` |
+
 ## How to use it
 
 There are three commands, run from the repository folder:
