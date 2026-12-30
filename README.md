@@ -15,6 +15,7 @@ Current version: **0.9.10** (prototype). It has passed the checks we run outside
 - Clean textures in the passenger cabin and in the cockpit, with no stains or stripes, and light, crisp wear on the fuselage of every livery and of the paintkit.
 - Cockpit door and side windows in one piece: the part seen from outside moves with the inside one.
 - Control columns in line with their wheels and with the middle of the seat, with a narrower leather boot, and the well of the emergency gear levers fully open.
+- Panels closer to the real ones: FUEL TOTALIZER with fuel used and fuel remaining (FCTN changes between them; hold PULL TO SET for three seconds to set it, turn it to correct), scales of T6, NP and FUEL FLOW, and an air conditioning panel with W/S DEFOG, GASPER, CAB AT, RAM AIR INLET and CROSS BLEED. The APU MASTER goes to ON first, and a second push starts the APU. The SERVICE light comes on with either fueling hatch open.
 - LOW SPEED ALARM box at the size and place of the real one, just behind the edge of the glareshield, pull bar along the sill of the side windows, and windows without a mirror on the pilots' side.
 - An autopilot that holds altitude and level flight, and an emergency gear extension where each leg drops when its own handle is pulled.
 - 11 more liveries, each one its own option in the aircraft selection, with its registration on the instrument panel.

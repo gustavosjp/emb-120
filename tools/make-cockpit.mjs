@@ -15,9 +15,9 @@ import { PALETTE, uvOf, writePng } from './lib/palette.mjs';
 import { Solid, addSolid, rectL, circL, octL } from './lib/solid.mjs';
 import { drawFmc } from './fmc.mjs';
 import { drawOverhead, GAUGES, SWITCHES, ANNS } from './overhead.mjs';
-import { SWITCH_LOGIC, PUSH } from './overhead-switches.mjs';
+import { APU_MASTER, SWITCH_LOGIC, PUSH } from './overhead-switches.mjs';
 import { OVH_LIGHTS, OVH_PX, CELL } from '../instruments/src/units/ovhmap.ts';
-import { APX, CAT2, EFSW, PANEL_X, FF, PAX_OXY, AIL_TRIM, RUD_TRIM, FLAP, LSA, UNITS, auxUv, RADIOS, PANEL, GLARE, WING, PED, PED1, PED3, CDU, OVER, BREAK, faceFrame, corners } from './cockpit-layout.mjs';
+import { TOTALIZER, APX, CAT2, EFSW, PANEL_X, FF, PAX_OXY, AIL_TRIM, RUD_TRIM, FLAP, LSA, UNITS, auxUv, RADIOS, PANEL, GLARE, WING, PED, PED1, PED3, CDU, OVER, BREAK, faceFrame, corners } from './cockpit-layout.mjs';
 import { MFD_INT, MFD_KEYS, MFD_PWR, MFD_STICK } from './lib/mfd-keys.mjs';
 import { boardHalf } from './breakers.mjs';
 import { CKDOOR, DOOR_AT, SLIDE } from './lib/cockpit-openings.mjs';
@@ -241,6 +241,17 @@ class Face {
   }
   vent(u, v, r) { this.circle(u, v, r, COL.face); this.add((S) => { S.gloss.bezel(this.F, circL(u, v, r * 1.22, 7), circL(u, v, r, 7), 0, 0.007, 0.002, 0, C('ckBlack')); S.gloss.lathe(this.F, u, v, [[r * 0.92, 0], [r * 0.85, 0.006], [r * 0.55, 0.012], [r * 0.35, 0.013]], C('ckKnob'), { seg: 24, smooth: true }); for (let i = 0; i < 3; i++) S.gloss.prism(this.F, rectL(u - r * 0.5, v - r * 0.34 + i * r * 0.3, u + r * 0.5, v - r * 0.26 + i * r * 0.3, 0.0005, 1), 0.008, 0.0145, 0.0004, C('ckBlack')); }); return this; }
 }
+/** Controls of the FUEL TOTALIZER: black FCTN button and the PULL TO SET knob, whose cap carries its arrow and legend. */
+function totalizer(P) {
+  const [a, b, q] = TOTALIZER.fctn, [u, v, r] = TOTALIZER.knob, k = P.ppm, [x, y] = P.px(u, v);
+  P.circle(a, b, q * 1.25, '#2a2c2e'); P.text(a + 0.0036, b, 'FCTN', 0.0017, { anchor: 'start' }); P.text(u - 0.0066, 0.1112, 'DEC', 0.0016, { anchor: 'end' }); P.text(u + 0.0066, 0.1112, 'INC', 0.0016, { anchor: 'start' });
+  P.circle(u, v, r * 1.12, '#111214'); P.draw(`<polygon points="${x},${y - r * 0.80 * k} ${x - r * 0.24 * k},${y - r * 0.22 * k} ${x + r * 0.24 * k},${y - r * 0.22 * k}" fill="#e6e6e0"/>`);
+  [...'PULL TO SET'].forEach((c, i) => { const t = 112 - i * 22.4; if (c !== ' ') P.draw(`<text x="${x}" y="${y + r * 0.70 * k}" font-size="${0.0019 * k}" font-weight="700" fill="#e6e6e0" text-anchor="middle" dominant-baseline="central" transform="rotate(${t} ${x} ${y})">${c}</text>`); });
+  P.add((S) => {
+    S.gloss.lathe(P.F, a, b, [[q, 0.002], [q, 0.0062], [q * 0.8, 0.0070]], C('ckBlack'), { seg: 20 });
+    S.gloss.lathe(P.F, u, v, [[r * 1.02, 0.002], [r, 0.0118]], C('ckBlack'), { seg: 40, flutes: 0.05 }); S.tex.prism(P.F, circL(u, v, r * 0.99, 8), 0.0110, 0.0126, 0.0004, P.uv(u, v + r * 0.95), { top: P.uv });
+  });
+}
 // small flat swatches inside each face's atlas area (its first corner): bezel grey and dark
 const GREY = (f) => [f.u0 - 0.0012, f.v1 + 0.0012], DARK = (f) => f.dark;
 
@@ -408,7 +419,7 @@ main.plateTag(-0.222, -0.1685, 0.078, 0.013, 'AVOID NP ABOVE 60% BELOW 75%|DURIN
     P.add((S) => {   // red PUSH-AND-PULL disconnect handles on the pillars
       const F = P.F, u = s * 0.1695, v = 0.122; S.gloss.lathe(F, u, v - 0.004, [[0.0105, 0.0], [0.0095, 0.022]], C('ckRed'), { seg: 24 }); S.gloss.prism(F, s < 0 ? rectL(u - 0.0125, v - 0.030, u + 0.0125, v + 0.026, 0.0075, 5) : rectL(u - 0.034, v - 0.0125, u + 0.028, v + 0.0125, 0.0075, 5), 0.018, 0.033, 0.0055, C('ckRed'), { round: 5, bottom: true }); S.gloss.lathe(F, u, v, [[0.0120, 0.030], [0.0120, 0.0380], [0.0095, 0.0410]], C('ckRed'), { seg: 6 }); S.paint.prism(F, rectL(u - 0.0050, v - 0.0005, u + 0.0050, v + 0.0005, 0.0002, 1), 0.0408, 0.0412, 0.0001, C('ckWhite')); }); }
   P.groove(0, -t, 0, t);
-  P.sub(-0.150, -0.048, -0.003, 0.147, null, { col: '#575859' }); P.octo(-0.117, 0.108, -0.040, 0.142, 0.008, '#6e6f70'); P.text(-0.0785, 0.1375, 'FUEL TOTALIZER', 0.0027); for (const u of [-0.1080, -0.0690]) P.rect(u - (u < -0.08 ? 0.004 : 0), 0.121, u + (u < -0.08 ? 0.020 : 0.024), 0.1315, '#0a0a0b', { r: 0.0012 }); P.knob(-0.0785, 0.120, 0.0048, { h: 0.010 }); P.text(-0.100, 0.1135, 'FF', 0.0026); P.text(-0.056, 0.1135, 'FU', 0.0026); P.btn(-0.024, 0.126, 0.012, 0.022, null, { fill: '#141517' });
+  P.sub(-0.150, -0.048, -0.003, 0.147, null, { col: '#575859' }); P.octo(-0.117, 0.108, -0.040, 0.142, 0.008, '#6e6f70'); P.text(-0.0785, 0.1375, 'FUEL TOTALIZER', 0.0027); for (const u of [-0.1080, -0.0690]) P.rect(u - (u < -0.08 ? 0.004 : 0), 0.121, u + (u < -0.08 ? 0.020 : 0.024), 0.1315, '#0a0a0b', { r: 0.0012 }); totalizer(P); P.btn(-0.024, 0.126, 0.012, 0.022, null, { fill: '#141517' });
   P.sub(-0.150, -0.146, -0.003, -0.054, null, { col: '#6a6b6c' }); P.text(-0.100, -0.068, 'FLIGHT NO.', 0.0032); P.rect(-0.130, -0.105, -0.066, -0.076, '#0b0c0d', { r: 0.001 });
   for (let k = 0; k < 4; k++) { const u = -0.121 + k * 0.0155; P.rect(u - 0.0052, -0.1025, u + 0.0052, -0.0785, '#c9c8c0', { r: 0.0006 }); P.text(u, -0.0905, '0', 0.0090, { col: '#101112' }); P.add((S) => S.gloss.prism(P.F, rectL(u - 0.0070, -0.103, u - 0.0055, -0.078, 0.0004, 1), 0.002, 0.0065, 0.0003, C('ckBlack'))); } P.btn(-0.034, -0.088, 0.020, 0.0095, 'EVENT', { fill: '#2a2d31', th: 0.0030 });
   for (const [a, b] of [[-0.130, -0.104], [-0.088, -0.028]]) P.rect(a, -0.122, b, -0.1175, '#17191b', { r: 0.0004 });
@@ -1325,7 +1336,7 @@ function build(name, lod) {
       // axis, a point that shows the turn, and where it goes for a positive angle
       const AX = { u: [U, W, V], v: [V, W, U], w: [W, V, U], lid: [U, V.map((x) => -x), W] }, hit = (id, u, v, hu, hv) => { const H = new Solid(); H.prism(over.F, rectL(u - hu, v - hv, u + hu, v + hv, 0.002, 1), 0.004, 0.026, 0.001, C('ckBlack')); addSolid(g, id, H, MClick.hit, over.F.at(u, v, 0.012)); };
       for (const s of SWITCHES) {   // moving switches: frames 0..100 from the lowest (counter-clockwise) position to the highest
-        const apu = s.id.startsWith('APU_SW_'), nm = apu ? s.id : `OV_${s.id}`, lg = apu ? { n: 2 } : SWITCH_LOGIC[s.id]; if (!lg) throw new Error(`switch without logic: ${s.id}`);
+        const apu = s.id.startsWith('APU_SW_'), nm = apu ? s.id : `OV_${s.id}`, lg = s.id === 'APU_SW_MASTER' ? APU_MASTER : apu ? { n: 2 } : SWITCH_LOGIC[s.id]; if (!lg) throw new Error(`switch without logic: ${s.id}`);
         const o = over.F.at(s.u, s.v, s.w), pv = addSolid(g, nm, null, null, o), T = set(); s.make(T); put(`${nm}_MESH`, T, o, pv, o);
         const [ax, p, to] = AX[s.axis], sg = dot(turn(quatAxis(ax, 20), D.toG(p)), D.toG(to)) > 0 ? 1 : -1, N = s.deg.length - 1, fine = s.deg.flatMap((d, i) => (i && Math.abs(d - s.deg[i - 1]) > 90 ? [[(i - 0.5) / N, (d + s.deg[i - 1]) / 2], [i / N, d]] : [[i / N, d]]));
         g.animate(nm, pv, 'rotation', fine.map(([f]) => f * 100), fine.map(([, d]) => quatAxis(ax, sg * d)));

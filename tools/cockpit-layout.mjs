@@ -77,7 +77,7 @@ function auxParts() {
   dial('HOR', PANEL, -0.122, 0.131, 0.0265); dial('FLAP', PANEL, 0.279, 0.133, 0.0245); dial('OXY', PANEL, 0.691, 0.093, 0.0225); dial('CLK1', PANEL, -0.742, 0.036, 0.0235); dial('CLK2', PANEL, 0.742, 0.036, 0.0235);
   dial('PRESS', PED3, -0.0850, -0.0150, 0.0330); dial('CABCT', PED3, -0.0850, -0.0960, 0.0330);
   p('SETALT', GLARE, -0.335, 0.00375, 0.044, 0.0165); p('OAT', PANEL, -0.337, -0.1305, 0.032, 0.013); p('CABALT', PANEL, 0.607, -0.1305, 0.032, 0.013);
-  p('FF', PED1, -0.100, 0.12625, 0.024, 0.0105); p('FU', PED1, -0.057, 0.12625, 0.024, 0.0105); p('PBRK', PANEL, 0.147, 0.1035, 0.0196, 0.0083, { lift: 0.0046 });
+  p('TOTM', PED1, -0.100, 0.12625, 0.024, 0.0105); p('TOTV', PED1, -0.057, 0.12625, 0.024, 0.0105); p('PBRK', PANEL, 0.147, 0.1035, 0.0196, 0.0083, { lift: 0.0046 });
   for (let k = 0; k < 3; k++) { const u = 0.2263 + k * 0.0206; p(`RED${k}`, PANEL, u, 0.0710, 0.0174, 0.0180, { lift: 0.0046 }); p(`GRN${k}`, PANEL, u, 0.0504, 0.0174, 0.0180, { lift: 0.0046 }); }
   for (const s of [-1, 1]) { p('MW', GLARE, s * 0.4000, 0.0125, 0.0345, 0.0200, { lift: 0.0084 }); p('MC', GLARE, s * 0.4000, -0.0125, 0.0345, 0.0200, { lift: 0.0084 }); }
   p('ALARM', PANEL, 0.1092, 0.1425, 0.2580, 0.0400);
@@ -130,4 +130,6 @@ export const FF = { x0: 5.170, x1: 5.530, y0: 0.232, y1: 0.332, deep: 0.125, zp:
 export const RUD_TRIM = { u: -0.122, v: -0.180, r: 0.042 };
 export const AIL_TRIM = { F: { at: (u, v, w = 0) => [PED.D[0] - w, u, PED.D[1] + v] }, u: -0.112, v: -0.055, r: 0.034 };
 /** SET ALTITUDE knob on the glareshield. */
+/** FUEL TOTALIZER: FCTN push button and PULL TO SET knob. */
+export const TOTALIZER = { fctn: [-0.1085, 0.1155, 0.0024], knob: [-0.0785, 0.1165, 0.0058] };
 export const ALT_KNOB = { u: -0.309, v: -0.0135, r: 0.0050 };

@@ -711,6 +711,14 @@
 				<EMISSIVE_CODE>(E:TIME OF DAY, enum) 3 == if{ 0.68 } els{ (E:TIME OF DAY, enum) 2 == if{ 0.82 } els{ 1 } }</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="PR_TOT_FCTN" Node="PR_TOT_FCTN">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>PR_TOT_FCTN</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_PRS_TOT_FCTN, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_PRS_TOT_FCTN, number) - 0.22 &lt; and 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>900</ANIM_LAG>
+			</UseTemplate>
+		</Component>
 		<Component ID="PR_OH_APU_STOP" Node="PR_OH_APU_STOP">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>PR_OH_APU_STOP</ANIM_NAME>
@@ -829,6 +837,19 @@
 				<ANIM_CODE>(L:EMB120_PRS_ALTN, number) 5 * 100 % 100 + 100 %</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_WRAP>True</ANIM_WRAP>
+			</UseTemplate>
+		</Component>
+		<Component ID="PR_TOT_KNOB" Node="PR_TOT_KNOB">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>PR_TOT_KNOB</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_TOT_KN, number) 10 * 100 % 100 + 100 %</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_WRAP>True</ANIM_WRAP>
+			</UseTemplate>
+		</Component>
+		<Component ID="Light_PR_TOT_KNOB_EMIS" Node="PR_TOT_KNOB_EMIS">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_ELEC_V_6, number) 18 &gt; if{ (L:EMB120_LT_PANEL_L, number) (E:TIME OF DAY, enum) 1 == if{ 0.08 * } els{ (E:TIME OF DAY, enum) 3 == if{ 0.88 * } els{ 0.55 * } } } els{ 0 }</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="PR_PRESS_RATE" Node="PR_PRESS_RATE">
@@ -6594,7 +6615,7 @@
 		<Component ID="ApuMaster" Node="APU_SW_MASTER">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>APU_SW_MASTER</ANIM_NAME>
-				<ANIM_CODE>(L:EMB120_APU_MASTER, bool) if{ (A:APU SWITCH, bool) (A:APU PCT RPM, percent) 5 &lt; and if{ 100 } els{ 50 } } els{ 0 }</ANIM_CODE>
+				<ANIM_CODE>(L:EMB120_APU_MASTER, bool) if{ (L:EMB120_SW_APUM_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_SW_APUM_T, number) - 0.7 &lt; and if{ 100 } els{ 50 } } els{ 0 }</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>600</ANIM_LAG>
 			</UseTemplate>
@@ -10761,6 +10782,25 @@
 				<ANIM_WRAP>True</ANIM_WRAP>
 			</UseTemplate>
 		</Component>
+		<Component ID="TOT_FCTN_HIT" Node="TOT_FCTN_HIT">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>FUEL TOTALIZER, FCTN: FUEL USED / FUEL REMAINING</TOOLTIPID>
+				<TOOLTIP_TITLE>FUEL TOTALIZER, FCTN: FUEL USED / FUEL REMAINING</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>(E:SIMULATION TIME, second) (&gt;L:EMB120_PRS_TOT_FCTN, number) 2 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_TOT_FR_ON, number) ! (&gt;L:EMB120_TOT_FR_ON, number)</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="TotKnobHit" Node="TOT_KNOB_HIT">
+			<UseTemplate Name="ASOBO_GT_Interaction_WheelLeftDrag_Axis">
+				<TOOLTIPID>FUEL TOTALIZER, PULL TO SET: hold 3 s / turn</TOOLTIPID>
+				<TOOLTIP_TITLE>FUEL TOTALIZER, PULL TO SET: hold 3 s / turn</TOOLTIP_TITLE>
+				<AXIS>Y</AXIS>
+				<DOWN_CODE>(E:SIMULATION TIME, second) (&gt;L:EMB120_TOT_PULL_T, number)</DOWN_CODE>
+				<RELEASE_CODE>0 (&gt;L:EMB120_TOT_PULL_T, number)</RELEASE_CODE>
+				<DRAG_CODE></DRAG_CODE>
+				<POSITIVE_AXIS_CODE>3 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_TOT_KN, number) 1 + (&gt;L:EMB120_TOT_KN, number) (L:EMB120_TOT_FR_ON, number) if{ (L:EMB120_TOT_FR, number) 10 + 0 max 9990 min (&gt;L:EMB120_TOT_FR, number) }</POSITIVE_AXIS_CODE>
+				<NEGATIVE_AXIS_CODE>3 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_TOT_KN, number) -1 + (&gt;L:EMB120_TOT_KN, number) (L:EMB120_TOT_FR_ON, number) if{ (L:EMB120_TOT_FR, number) -10 + 0 max 9990 min (&gt;L:EMB120_TOT_FR, number) }</NEGATIVE_AXIS_CODE>
+			</UseTemplate>
+		</Component>
 		<Component ID="AltKnobHit" Node="ALT_KNOB_HIT">
 			<UseTemplate Name="ASOBO_GT_Interaction_WheelLeftDrag_Axis">
 				<TOOLTIPID>SET ALTITUDE</TOOLTIPID>
@@ -11515,10 +11555,14 @@
 			</UseTemplate>
 		</Component>
 		<Component ID="APU_SW_MASTER_GRIP" Node="APU_SW_MASTER_GRIP">
-			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
 				<TOOLTIPID>APU MASTER: OFF / ON / START</TOOLTIPID>
 				<TOOLTIP_TITLE>APU MASTER: OFF / ON / START</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ 0 (&gt;L:EMB120_APU_MASTER, bool) (&gt;K:APU_OFF_SWITCH) } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) (&gt;K:APU_STARTER) }</LEFT_SINGLE_CODE>
+				<CURSOR>Hand</CURSOR>
+				<MOUSEFLAGS_DEFAULT_IM>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS_DEFAULT_IM>
+				<MOUSEFLAGS_DRAG_IM>LeftAll+WheelUp+WheelDown+Lock+Unlock</MOUSEFLAGS_DRAG_IM>
+				<CALLBACKCODE_DEFAULT_IM>(M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } els{ (M:Event) 'LeftSingle' scmi 0 == if{ (M:RelativeY) 0 &gt; if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } } } }</CALLBACKCODE_DEFAULT_IM>
+				<CALLBACKCODE_DRAG_IM>(M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } els{ (M:Event) 'Lock' scmi 0 == if{ (M:RelativeY) (&gt;O:_Start) (M:RelativeY) (&gt;O:_Last) 0 (&gt;O:_Moved) } els{ (M:Event) 'LeftDrag' scmi 0 == if{ (M:RelativeY) (O:_Last) - abs 0.05 &gt; if{ 1 (&gt;O:_Moved) (M:RelativeY) (O:_Last) - 0 &gt; if{ (M:RelativeY) (&gt;O:_Last) 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ (M:RelativeY) (&gt;O:_Last) 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } } } els{ (M:Event) 'Unlock' scmi 0 == (O:_Moved) 0 == and if{ (O:_Start) 0 &gt; if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } } } } } }</CALLBACKCODE_DRAG_IM>
 			</UseTemplate>
 		</Component>
 		<Component ID="EFS_ATTX_1_GRIP" Node="EFS_ATTX_1_GRIP">
@@ -11699,13 +11743,6 @@
 				<CALLBACKCODE_DRAG_IM>(M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_AUXG2, number) 0 &gt; if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_AUXG2_T, number) 0 (&gt;L:EMB120_AUXG2_TRIP, bool) } els{ 1 (&gt;L:EMB120_SW_AUXG2, number) } } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_SW_AUXG2, number) } els{ (M:Event) 'Lock' scmi 0 == if{ (M:RelativeY) (&gt;O:_Start) (M:RelativeY) (&gt;O:_Last) 0 (&gt;O:_Moved) } els{ (M:Event) 'LeftDrag' scmi 0 == if{ (M:RelativeY) (O:_Last) - abs 0.05 &gt; if{ 1 (&gt;O:_Moved) (M:RelativeY) (O:_Last) - 0 &gt; if{ (M:RelativeY) (&gt;O:_Last) 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_AUXG2, number) 0 &gt; if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_AUXG2_T, number) 0 (&gt;L:EMB120_AUXG2_TRIP, bool) } els{ 1 (&gt;L:EMB120_SW_AUXG2, number) } } els{ (M:RelativeY) (&gt;O:_Last) 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_SW_AUXG2, number) } } } els{ (M:Event) 'Unlock' scmi 0 == (O:_Moved) 0 == and if{ (O:_Start) 0 &gt; if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_AUXG2, number) 0 &gt; if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_AUXG2_T, number) 0 (&gt;L:EMB120_AUXG2_TRIP, bool) } els{ 1 (&gt;L:EMB120_SW_AUXG2, number) } } els{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_SW_AUXG2, number) } } } } } }</CALLBACKCODE_DRAG_IM>
 			</UseTemplate>
 		</Component>
-		<Component ID="OV_BAGG_GRIP" Node="OV_BAGG_GRIP">
-			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>BAGGAGE COMPARTMENT AIR</TOOLTIPID>
-				<TOOLTIP_TITLE>BAGGAGE COMPARTMENT AIR</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_BAGG, number) ! (&gt;L:EMB120_SW_BAGG, number)</LEFT_SINGLE_CODE>
-			</UseTemplate>
-		</Component>
 		<Component ID="OV_BCN_GRIP" Node="OV_BCN_GRIP">
 			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
 				<TOOLTIPID>BEACON</TOOLTIPID>
@@ -11853,18 +11890,15 @@
 				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_FTHR2_LID, number) if{ (L:EMB120_SW_FTHR2, number) ! (&gt;L:EMB120_SW_FTHR2, number) }</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
-		<Component ID="OV_GASP1_GRIP" Node="OV_GASP1_GRIP">
-			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>GASPER 1</TOOLTIPID>
-				<TOOLTIP_TITLE>GASPER 1</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP1, number) ! (&gt;L:EMB120_SW_GASP1, number)</LEFT_SINGLE_CODE>
-			</UseTemplate>
-		</Component>
-		<Component ID="OV_GASP2_GRIP" Node="OV_GASP2_GRIP">
-			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>GASPER 2</TOOLTIPID>
-				<TOOLTIP_TITLE>GASPER 2</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP2, number) ! (&gt;L:EMB120_SW_GASP2, number)</LEFT_SINGLE_CODE>
+		<Component ID="OV_GASP_GRIP" Node="OV_GASP_GRIP">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
+				<TOOLTIPID>GASPER: OFF / AUTO / MIX</TOOLTIPID>
+				<TOOLTIP_TITLE>GASPER: OFF / AUTO / MIX</TOOLTIP_TITLE>
+				<CURSOR>Hand</CURSOR>
+				<MOUSEFLAGS_DEFAULT_IM>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS_DEFAULT_IM>
+				<MOUSEFLAGS_DRAG_IM>LeftAll+WheelUp+WheelDown+Lock+Unlock</MOUSEFLAGS_DRAG_IM>
+				<CALLBACKCODE_DEFAULT_IM>(M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'LeftSingle' scmi 0 == if{ (M:RelativeY) 0 &gt; if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } } } }</CALLBACKCODE_DEFAULT_IM>
+				<CALLBACKCODE_DRAG_IM>(M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'Lock' scmi 0 == if{ (M:RelativeY) (&gt;O:_Start) (M:RelativeY) (&gt;O:_Last) 0 (&gt;O:_Moved) } els{ (M:Event) 'LeftDrag' scmi 0 == if{ (M:RelativeY) (O:_Last) - abs 0.05 &gt; if{ 1 (&gt;O:_Moved) (M:RelativeY) (O:_Last) - 0 &gt; if{ (M:RelativeY) (&gt;O:_Last) 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ (M:RelativeY) (&gt;O:_Last) 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } } } els{ (M:Event) 'Unlock' scmi 0 == (O:_Moved) 0 == and if{ (O:_Start) 0 &gt; if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } } } } } }</CALLBACKCODE_DRAG_IM>
 			</UseTemplate>
 		</Component>
 		<Component ID="OV_GEN1_GRIP" Node="OV_GEN1_GRIP">
@@ -12122,6 +12156,13 @@
 				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_PSYNC, number) ! (&gt;L:EMB120_SW_PSYNC, number)</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="OV_RAM_GRIP" Node="OV_RAM_GRIP">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>RAM AIR INLET</TOOLTIPID>
+				<TOOLTIP_TITLE>RAM AIR INLET</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_RAM, number) ! (&gt;L:EMB120_SW_RAM, number)</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
 		<Component ID="OV_RECIRC1_GRIP" Node="OV_RECIRC1_GRIP">
 			<UseTemplate Name="ASOBO_GT_MouseRect">
 				<TOOLTIPID>RECIRCULATION FAN 1</TOOLTIPID>
@@ -12241,10 +12282,21 @@
 			</UseTemplate>
 		</Component>
 		<Component ID="OV_TMODE2_GRIP" Node="OV_TMODE2_GRIP">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
+				<TOOLTIPID>CABIN TEMPERATURE MODE: CAB AT / MAN / AUTO</TOOLTIPID>
+				<TOOLTIP_TITLE>CABIN TEMPERATURE MODE: CAB AT / MAN / AUTO</TOOLTIP_TITLE>
+				<CURSOR>Hand</CURSOR>
+				<MOUSEFLAGS_DEFAULT_IM>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS_DEFAULT_IM>
+				<MOUSEFLAGS_DRAG_IM>LeftAll+WheelUp+WheelDown+Lock+Unlock</MOUSEFLAGS_DRAG_IM>
+				<CALLBACKCODE_DEFAULT_IM>(M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'LeftSingle' scmi 0 == if{ (M:RelativeY) 0 &gt; if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } } } }</CALLBACKCODE_DEFAULT_IM>
+				<CALLBACKCODE_DRAG_IM>(M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'Lock' scmi 0 == if{ (M:RelativeY) (&gt;O:_Start) (M:RelativeY) (&gt;O:_Last) 0 (&gt;O:_Moved) } els{ (M:Event) 'LeftDrag' scmi 0 == if{ (M:RelativeY) (O:_Last) - abs 0.05 &gt; if{ 1 (&gt;O:_Moved) (M:RelativeY) (O:_Last) - 0 &gt; if{ (M:RelativeY) (&gt;O:_Last) 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:RelativeY) (&gt;O:_Last) 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } } } els{ (M:Event) 'Unlock' scmi 0 == (O:_Moved) 0 == and if{ (O:_Start) 0 &gt; if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } } } } } }</CALLBACKCODE_DRAG_IM>
+			</UseTemplate>
+		</Component>
+		<Component ID="OV_WSDEF_GRIP" Node="OV_WSDEF_GRIP">
 			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>CABIN TEMPERATURE MODE</TOOLTIPID>
-				<TOOLTIP_TITLE>CABIN TEMPERATURE MODE</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) ! (&gt;L:EMB120_SW_TMODE2, number)</LEFT_SINGLE_CODE>
+				<TOOLTIPID>WINDSHIELD DEFOG</TOOLTIPID>
+				<TOOLTIP_TITLE>WINDSHIELD DEFOG</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_WSDEF, number) ! (&gt;L:EMB120_SW_WSDEF, number)</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="OV_WSH1_GRIP" Node="OV_WSH1_GRIP">
@@ -12274,8 +12326,8 @@
 		</Component>
 		<Component ID="OV_XBLD_GRIP" Node="OV_XBLD_GRIP">
 			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>CROSSBLEED</TOOLTIPID>
-				<TOOLTIP_TITLE>CROSSBLEED</TOOLTIP_TITLE>
+				<TOOLTIPID>CROSS BLEED</TOOLTIPID>
+				<TOOLTIP_TITLE>CROSS BLEED</TOOLTIP_TITLE>
 				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_XBLD, number) ! (&gt;L:EMB120_SW_XBLD, number)</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
@@ -12420,11 +12472,28 @@
 				<LEFT_SINGLE_CODE>5 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SEAT_R_AFT, bool) ! (&gt;L:EMB120_SEAT_R_AFT, bool)</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
-		<Component ID="OH_APU_SW_MASTER" Node="OH_APU_SW_MASTER">
-			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+		<Component ID="OH_APU_SW_MASTER_U" Node="OH_APU_SW_MASTER_U">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
 				<TOOLTIPID>APU MASTER: OFF / ON / START</TOOLTIPID>
 				<TOOLTIP_TITLE>APU MASTER: OFF / ON / START</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ 0 (&gt;L:EMB120_APU_MASTER, bool) (&gt;K:APU_OFF_SWITCH) } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) (&gt;K:APU_STARTER) }</LEFT_SINGLE_CODE>
+				<CURSOR>Hand</CURSOR>
+				<DISABLE_INTERACTION_LOCK>True</DISABLE_INTERACTION_LOCK>
+				<MOUSEFLAGS_DEFAULT_IM>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS_DEFAULT_IM>
+				<MOUSEFLAGS_DRAG_IM>Lock+WheelUp+WheelDown</MOUSEFLAGS_DRAG_IM>
+				<CALLBACKCODE_DEFAULT_IM>(M:Event) 'LeftSingle' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } } }</CALLBACKCODE_DEFAULT_IM>
+				<CALLBACKCODE_DRAG_IM>(M:Event) 'Lock' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } } }</CALLBACKCODE_DRAG_IM>
+			</UseTemplate>
+		</Component>
+		<Component ID="OH_APU_SW_MASTER_D" Node="OH_APU_SW_MASTER_D">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
+				<TOOLTIPID>APU MASTER: OFF / ON / START</TOOLTIPID>
+				<TOOLTIP_TITLE>APU MASTER: OFF / ON / START</TOOLTIP_TITLE>
+				<CURSOR>Hand</CURSOR>
+				<DISABLE_INTERACTION_LOCK>True</DISABLE_INTERACTION_LOCK>
+				<MOUSEFLAGS_DEFAULT_IM>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS_DEFAULT_IM>
+				<MOUSEFLAGS_DRAG_IM>Lock+WheelUp+WheelDown</MOUSEFLAGS_DRAG_IM>
+				<CALLBACKCODE_DEFAULT_IM>(M:Event) 'LeftSingle' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } } }</CALLBACKCODE_DEFAULT_IM>
+				<CALLBACKCODE_DRAG_IM>(M:Event) 'Lock' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_APU_MASTER, bool) if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_APUM_T, number) (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) } } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) 0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH) } } }</CALLBACKCODE_DRAG_IM>
 			</UseTemplate>
 		</Component>
 		<Component ID="OH_APU_STOP" Node="OH_APU_STOP">
@@ -14370,46 +14439,80 @@
 		<Component ID="Ovh_TMODE2" Node="OV_TMODE2">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>OV_TMODE2</ANIM_NAME>
-				<ANIM_CODE>(L:EMB120_SW_TMODE2, number) 100 *</ANIM_CODE>
+				<ANIM_CODE>(L:EMB120_SW_TMODE2, number) 100 * 2 /</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>600</ANIM_LAG>
 			</UseTemplate>
 		</Component>
-		<Component ID="OH_TMODE2" Node="OH_TMODE2">
-			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>CABIN TEMPERATURE MODE</TOOLTIPID>
-				<TOOLTIP_TITLE>CABIN TEMPERATURE MODE</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) ! (&gt;L:EMB120_SW_TMODE2, number)</LEFT_SINGLE_CODE>
+		<Component ID="OH_TMODE2_U" Node="OH_TMODE2_U">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
+				<TOOLTIPID>CABIN TEMPERATURE MODE: CAB AT / MAN / AUTO</TOOLTIPID>
+				<TOOLTIP_TITLE>CABIN TEMPERATURE MODE: CAB AT / MAN / AUTO</TOOLTIP_TITLE>
+				<CURSOR>Hand</CURSOR>
+				<DISABLE_INTERACTION_LOCK>True</DISABLE_INTERACTION_LOCK>
+				<MOUSEFLAGS_DEFAULT_IM>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS_DEFAULT_IM>
+				<MOUSEFLAGS_DRAG_IM>Lock+WheelUp+WheelDown</MOUSEFLAGS_DRAG_IM>
+				<CALLBACKCODE_DEFAULT_IM>(M:Event) 'LeftSingle' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } } }</CALLBACKCODE_DEFAULT_IM>
+				<CALLBACKCODE_DRAG_IM>(M:Event) 'Lock' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } } }</CALLBACKCODE_DRAG_IM>
 			</UseTemplate>
 		</Component>
-		<Component ID="Ovh_GASP1" Node="OV_GASP1">
+		<Component ID="OH_TMODE2_D" Node="OH_TMODE2_D">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
+				<TOOLTIPID>CABIN TEMPERATURE MODE: CAB AT / MAN / AUTO</TOOLTIPID>
+				<TOOLTIP_TITLE>CABIN TEMPERATURE MODE: CAB AT / MAN / AUTO</TOOLTIP_TITLE>
+				<CURSOR>Hand</CURSOR>
+				<DISABLE_INTERACTION_LOCK>True</DISABLE_INTERACTION_LOCK>
+				<MOUSEFLAGS_DEFAULT_IM>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS_DEFAULT_IM>
+				<MOUSEFLAGS_DRAG_IM>Lock+WheelUp+WheelDown</MOUSEFLAGS_DRAG_IM>
+				<CALLBACKCODE_DEFAULT_IM>(M:Event) 'LeftSingle' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } } }</CALLBACKCODE_DEFAULT_IM>
+				<CALLBACKCODE_DRAG_IM>(M:Event) 'Lock' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 + 2 min (&gt;L:EMB120_SW_TMODE2, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_TMODE2, number) 1 - 0 max (&gt;L:EMB120_SW_TMODE2, number) } } }</CALLBACKCODE_DRAG_IM>
+			</UseTemplate>
+		</Component>
+		<Component ID="Ovh_WSDEF" Node="OV_WSDEF">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>OV_GASP1</ANIM_NAME>
-				<ANIM_CODE>(L:EMB120_SW_GASP1, number) 100 *</ANIM_CODE>
+				<ANIM_NAME>OV_WSDEF</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_SW_WSDEF, number) 100 *</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>600</ANIM_LAG>
 			</UseTemplate>
 		</Component>
-		<Component ID="OH_GASP1" Node="OH_GASP1">
+		<Component ID="OH_WSDEF" Node="OH_WSDEF">
 			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>GASPER 1</TOOLTIPID>
-				<TOOLTIP_TITLE>GASPER 1</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP1, number) ! (&gt;L:EMB120_SW_GASP1, number)</LEFT_SINGLE_CODE>
+				<TOOLTIPID>WINDSHIELD DEFOG</TOOLTIPID>
+				<TOOLTIP_TITLE>WINDSHIELD DEFOG</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_WSDEF, number) ! (&gt;L:EMB120_SW_WSDEF, number)</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
-		<Component ID="Ovh_GASP2" Node="OV_GASP2">
+		<Component ID="Ovh_GASP" Node="OV_GASP">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>OV_GASP2</ANIM_NAME>
-				<ANIM_CODE>(L:EMB120_SW_GASP2, number) 100 *</ANIM_CODE>
+				<ANIM_NAME>OV_GASP</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_SW_GASP, number) 100 * 2 /</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>600</ANIM_LAG>
 			</UseTemplate>
 		</Component>
-		<Component ID="OH_GASP2" Node="OH_GASP2">
-			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>GASPER 2</TOOLTIPID>
-				<TOOLTIP_TITLE>GASPER 2</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP2, number) ! (&gt;L:EMB120_SW_GASP2, number)</LEFT_SINGLE_CODE>
+		<Component ID="OH_GASP_U" Node="OH_GASP_U">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
+				<TOOLTIPID>GASPER: OFF / AUTO / MIX</TOOLTIPID>
+				<TOOLTIP_TITLE>GASPER: OFF / AUTO / MIX</TOOLTIP_TITLE>
+				<CURSOR>Hand</CURSOR>
+				<DISABLE_INTERACTION_LOCK>True</DISABLE_INTERACTION_LOCK>
+				<MOUSEFLAGS_DEFAULT_IM>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS_DEFAULT_IM>
+				<MOUSEFLAGS_DRAG_IM>Lock+WheelUp+WheelDown</MOUSEFLAGS_DRAG_IM>
+				<CALLBACKCODE_DEFAULT_IM>(M:Event) 'LeftSingle' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } } }</CALLBACKCODE_DEFAULT_IM>
+				<CALLBACKCODE_DRAG_IM>(M:Event) 'Lock' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } } }</CALLBACKCODE_DRAG_IM>
+			</UseTemplate>
+		</Component>
+		<Component ID="OH_GASP_D" Node="OH_GASP_D">
+			<UseTemplate Name="ASOBO_GT_MouseRect">
+				<TOOLTIPID>GASPER: OFF / AUTO / MIX</TOOLTIPID>
+				<TOOLTIP_TITLE>GASPER: OFF / AUTO / MIX</TOOLTIP_TITLE>
+				<CURSOR>Hand</CURSOR>
+				<DISABLE_INTERACTION_LOCK>True</DISABLE_INTERACTION_LOCK>
+				<MOUSEFLAGS_DEFAULT_IM>LeftSingle+WheelUp+WheelDown</MOUSEFLAGS_DEFAULT_IM>
+				<MOUSEFLAGS_DRAG_IM>Lock+WheelUp+WheelDown</MOUSEFLAGS_DRAG_IM>
+				<CALLBACKCODE_DEFAULT_IM>(M:Event) 'LeftSingle' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } } }</CALLBACKCODE_DEFAULT_IM>
+				<CALLBACKCODE_DRAG_IM>(M:Event) 'Lock' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelUp' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 + 2 min (&gt;L:EMB120_SW_GASP, number) } els{ (M:Event) 'WheelDown' scmi 0 == if{ 1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_GASP, number) 1 - 0 max (&gt;L:EMB120_SW_GASP, number) } } }</CALLBACKCODE_DRAG_IM>
 			</UseTemplate>
 		</Component>
 		<Component ID="Ovh_RECIRC1" Node="OV_RECIRC1">
@@ -14614,24 +14717,24 @@
 		</Component>
 		<Component ID="OH_XBLD" Node="OH_XBLD">
 			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>CROSSBLEED</TOOLTIPID>
-				<TOOLTIP_TITLE>CROSSBLEED</TOOLTIP_TITLE>
+				<TOOLTIPID>CROSS BLEED</TOOLTIPID>
+				<TOOLTIP_TITLE>CROSS BLEED</TOOLTIP_TITLE>
 				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_XBLD, number) ! (&gt;L:EMB120_SW_XBLD, number)</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
-		<Component ID="Ovh_BAGG" Node="OV_BAGG">
+		<Component ID="Ovh_RAM" Node="OV_RAM">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
-				<ANIM_NAME>OV_BAGG</ANIM_NAME>
-				<ANIM_CODE>(L:EMB120_SW_BAGG, number) 100 *</ANIM_CODE>
+				<ANIM_NAME>OV_RAM</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_SW_RAM, number) 100 *</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>600</ANIM_LAG>
 			</UseTemplate>
 		</Component>
-		<Component ID="OH_BAGG" Node="OH_BAGG">
+		<Component ID="OH_RAM" Node="OH_RAM">
 			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
-				<TOOLTIPID>BAGGAGE COMPARTMENT AIR</TOOLTIPID>
-				<TOOLTIP_TITLE>BAGGAGE COMPARTMENT AIR</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_BAGG, number) ! (&gt;L:EMB120_SW_BAGG, number)</LEFT_SINGLE_CODE>
+				<TOOLTIPID>RAM AIR INLET</TOOLTIPID>
+				<TOOLTIP_TITLE>RAM AIR INLET</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_SW_RAM, number) ! (&gt;L:EMB120_SW_RAM, number)</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="LAMP_TEST_GLARE" Node="LAMP_TEST_GLARE">

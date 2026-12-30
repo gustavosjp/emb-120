@@ -8,6 +8,7 @@ import { LV, Sim } from '../sim';
 import { Aural } from './aural';
 import { GPWS_WORDS, Gpws } from './gpws';
 import { AUXMAP } from './auxmap';
+import { totalizer } from './totalizer';
 import { OverheadSys, RULES, brightness, flapBit, meters } from './overhead-sys';
 import { deadFront, LAMPS, night, paintDialFace, panelLevel, withLamp } from '../lamp';
 import { VoiceWord } from './voices';
@@ -125,7 +126,7 @@ export const ALARMS: [legend: string, on: (s: Sim) => boolean, red?: boolean][] 
   ['ELEC', any('GEN1', 'GEN2', 'BUS1', 'BUS2', 'CBUS', 'EMBUS', 'XFER', 'ESS115', 'EMG115')],
   ['TRIM|FAIL', (s) => Math.abs(A(s, 'ELEVATOR TRIM PCT', 'percent')) > 95 || A(s, 'L:EMB120_TRIM_FAIL') > 0, true],   // red
   ['DUCT|LEAK', any('DLK1', 'DLK2', 'APU_DUCT'), true],
-  ['DOORS', (s) => ([0, 1, 2].some((i) => A(s, `${i > 1 ? 'EXIT' : 'INTERACTIVE POINT'} OPEN:${i}`, 'percent') > 2) || A(s, 'L:EMB120_DOOR_OPEN') > 0) && !cb(s, 'A32'), true],
+  ['DOORS', (s) => ([0, 1].some((i) => A(s, `INTERACTIVE POINT OPEN:${i}`, 'percent') > 2) || ['DOOR_OPEN', 'FUEL_HATCH', 'ADAPTER_HATCH'].some((k) => A(s, `L:EMB120_${k}`) > 0)) && !cb(s, 'A32'), true],
   ['AUTO PLT|FAIL', (s) => A(s, 'L:EMB120_AP_FAIL') > 0 || A(s, 'L:EMB120_YD_FAIL') > 0, true],   // red; a failure or an automatic disengagement, not the pilot's button
   ['AURAL|WARNING', (s) => any('BUS1')(s) || cb(s, 'H8')],   // the aural warning unit is on DC bus 1
   ['CREW|OXY', (s) => A(s, 'L:EMB120_OXY_PSI') > 0 && A(s, 'L:EMB120_OXY_PSI') < 400],
@@ -273,11 +274,11 @@ export class Aux implements Unit {
   }
 
   private windows(at: (k: Key, f: Draw) => void, pw: boolean, t: number): void {
-    const s = this.sim, sum = (n: string, u: string): number => s.get(`${n}:1`, u) + s.get(`${n}:2`, u), r = (v: number, q: number): string => String(Math.round(v / q) * q || 0);
+    const s = this.sim, r = (v: number, q: number): string => String(Math.round(v / q) * q || 0);
     const v = (k: Key, str: string, ...brk: string[]): void => at(k, (c, cw, ch) => { c.fillStyle = '#0a0706'; c.fillRect(0, 0, cw, ch); if (pw && !cb(s, ...brk)) text(c, str, cw / 2, ch * 0.54, LCD, ch * 0.66, 'center'); });
     const cabAltW = A(s, 'L:EMB120_ELEC_READY') > 0 ? A(s, 'L:EMB120_CAB_ALT') : s.get('PRESSURIZATION CABIN ALTITUDE', 'feet');
     v('SETALT', r(preselected(s), 100), 'H31'); v('OAT', r(s.get('AMBIENT TEMPERATURE', 'celsius'), 1), 'F23'); v('CABALT', r(cabAltW, 50));
-    v('FF', r(sum('TURB ENG FUEL FLOW PPH', 'pounds per hour'), 10), 'F33'); v('FU', r(sum('GENERAL ENG FUEL USED SINCE START', 'pounds'), 1), 'F33');
+    const [mode, lb] = totalizer(s); v('TOTM', mode, 'F33'); v('TOTV', lb, 'F33');
     at('CABCT', (c, q) => withLamp(s, LAMPS.warm, (face, _l, g) => {   // cabin altitude selector [v3-17m59]: one turn of the outer scale = 10,000 ft, the flight altitude that goes with it on the inner one
       const m = q / 2, R = m * 0.95, goal = Math.max(0, s.get('PRESSURIZATION CABIN ALTITUDE GOAL', 'feet')) / 1000, pt = (a: number, k: number): [number, number] => [m + Math.sin(rad(a)) * R * k, m - Math.cos(rad(a)) * R * k];
       paintDialFace(c, m, m, m * 0.97, face([8, 9, 10]), g);

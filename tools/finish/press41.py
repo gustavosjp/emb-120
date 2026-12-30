@@ -117,7 +117,7 @@ for s in 'LR':
     if abs(a[2] - b[2]) > .1: n['translation'] = [float(x) for x in np.array(n.get('translation', [0, 0, 0]), float) + [0, .081, -.274]]
 
 PUSH = ['ALARM_CANCEL', 'MASTER_ACK_WL', 'MASTER_ACK_WR', 'MASTER_ACK_CL', 'MASTER_ACK_CR', 'LAMP_TEST_GEAR_A', 'LAMP_TEST_GEAR_B', 'DOWN_LOCK_REL', 'ATTMON_HIT', 'BAG_TEST_HIT', 'STALL_TEST_1', 'STALL_TEST_2', 'GS_INH_HIT', 'GPWS_TEST_HIT', 'LAMP_TEST_GLARE', 'LS_TEST_HIT',
-    *[f'MFD_HIT_{k}' for k in 'RDR NAV RMT PGE EMG LS1 LS2 LS3 LS4 UP DN RCL SKP CLR PWR'.split()], 'FLP_RST_HIT', 'FLP_CFD_HIT', 'FLP_BIT_HIT', 'AP_YAW_HIT', 'AP_ENG_HIT', 'AP_SR_HIT', 'AP_HB_HIT', 'AP_XFRL_HIT', 'AP_XFRR_HIT', 'CAT2_HIT_1', 'CAT2_HIT_2',
+    *[f'MFD_HIT_{k}' for k in 'RDR NAV RMT PGE EMG LS1 LS2 LS3 LS4 UP DN RCL SKP CLR PWR'.split()], 'FLP_RST_HIT', 'FLP_CFD_HIT', 'FLP_BIT_HIT', 'AP_YAW_HIT', 'AP_ENG_HIT', 'AP_SR_HIT', 'AP_HB_HIT', 'AP_XFRL_HIT', 'AP_XFRR_HIT', 'CAT2_HIT_1', 'CAT2_HIT_2', 'TOT_FCTN_HIT',
     'OH_APU_STOP', 'OH_BATTT', 'OH_ICETEST', 'OH_BRKT_O', 'OH_BRKT_I', 'OH_SLPS1', 'OH_SLPS2', 'OH_NPOS1', 'OH_NPOS2', 'OH_PAUX1', 'OH_PAUX2']
 if __name__ == '__main__':
     miss = []
@@ -140,6 +140,7 @@ if __name__ == '__main__':
         lift('FLP_BRT', 'FLP_BRT_HIT', kind='turn', span=(-245, 0), code=f'{Lv("FLP_BRT_SET")} if{{ {Lv("FLP_BRT")} 100 * }} els{{ 100 }}', lag=400, overhead=True),
         lift('PRESS_MAN', 'PRESS_DN_HIT', with_='PRESS_UP_HIT', kind='turn', span=(-35, 35), code=f'{Lv("SW_PRMAN")} 50 * 50 +', lag=400, wh=(.0095, .0095)),
         lift('PRESS_ALT', 'PRESS_ALT_HIT', kind='turn', span=(0, 360), code=turns('PRS_ALTN', 5), wrap=True, only='CkPlastic', wh=(.006, .006)),
+        lift('TOT_KNOB', 'TOT_KNOB_HIT', kind='turn', span=(0, 360), code=turns('TOT_KN', 10), wrap=True),
         lift('PRESS_RATE', 'PRESS_RATE_HIT', kind='turn', span=(-108, 192), code=f'{Lv("SW_PRATE")} 9 + 4 *', lag=400, only='CkPlastic', wh=(.005, .005)),
         lift('MFD_INT', 'MFD_HIT_INT', kind='turn', span=(0, 360), code=turns('PRS_MINT', 5), wrap=True, only='CkPlastic'),
         lift('AP_PITCH', 'AP_DN_HIT', with_='AP_UP_HIT', kind='turn', axis=0, sink=.0008, span=(0, 6.4), code=turns('PRS_APW', 34), wrap=True, only='CkPlastic', wh=(.0112, .0112)),

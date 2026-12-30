@@ -5,11 +5,13 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { SWITCH_LOGIC, PUSH } from './overhead-switches.mjs';
-const root = fileURLToPath(new URL('..', import.meta.url)), tmpDir = mkdtempSync(join(tmpdir(), 'ovh-')), tmp = join(tmpDir, 'm.mjs'), tmpEng = join(tmpDir, 'e.mjs'), tmpAux = join(tmpDir, 'a.mjs');
+import { APU_MASTER, SWITCH_LOGIC, PUSH } from './overhead-switches.mjs';
+const root = fileURLToPath(new URL('..', import.meta.url)), tmpDir = mkdtempSync(join(tmpdir(), 'ovh-')), tmp = join(tmpDir, 'm.mjs'), tmpEng = join(tmpDir, 'e.mjs'), tmpAux = join(tmpDir, 'a.mjs'), tmpTot = join(tmpDir, 't.mjs');
 execSync(`npx rollup build/units/overhead-sys.js -f es -o "${tmp}" -p node-resolve --silent`, { cwd: join(root, 'instruments'), stdio: 'pipe' });
 execSync(`npx rollup build/units/eng.js -f es -o "${tmpEng}" -p node-resolve --silent`, { cwd: join(root, 'instruments'), stdio: 'pipe' });
 execSync(`npx rollup build/units/aux-page.js -f es -o "${tmpAux}" -p node-resolve --silent`, { cwd: join(root, 'instruments'), stdio: 'pipe' });
+execSync(`npx rollup build/units/totalizer.js -f es -o "${tmpTot}" -p node-resolve --silent`, { cwd: join(root, 'instruments'), stdio: 'pipe' });
+const { totalizer, totalizerOn } = await import(pathToFileURL(tmpTot));
 const { OverheadSys, RULES, brightness } = await import(pathToFileURL(tmp)), { ENGINE, FUEL, Dials, dialState, oilTempColor, readTorquePct } = await import(pathToFileURL(tmpEng)), { ALARMS, AlarmTracker, GSL_LIGHTS, GPWS_WORDS, Gpws, Aural } = await import(pathToFileURL(tmpAux)), { OVH_LIGHTS } = await import(pathToFileURL(join(root, 'instruments/src/units/ovhmap.ts')));
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 
@@ -20,7 +22,7 @@ function world(init = {}) {
     log.push(`${k} ${a}`); let m;
     const T = { CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE: 'CABIN SEATBELTS ALERT SWITCH', CABIN_NO_SMOKING_ALERT_SWITCH_TOGGLE: 'CABIN NO SMOKING ALERT SWITCH', TOGGLE_CABIN_LIGHTS: 'LIGHT CABIN', TOGGLE_TAXI_LIGHTS: 'LIGHT TAXI', TOGGLE_NAV_LIGHTS: 'LIGHT NAV', TOGGLE_BEACON_LIGHTS: 'LIGHT BEACON', STROBES_TOGGLE: 'LIGHT STROBE', TOGGLE_WING_LIGHTS: 'LIGHT WING', TOGGLE_LOGO_LIGHTS: 'LIGHT LOGO', TOGGLE_MASTER_BATTERY: 'ELECTRICAL MASTER BATTERY:1', TOGGLE_EXTERNAL_POWER: 'EXTERNAL POWER ON:1', WINDSHIELD_DEICE_TOGGLE: 'WINDSHIELD DEICE SWITCH', ANTISKID_BRAKES_TOGGLE: 'ANTISKID BRAKES ACTIVE', TOGGLE_STRUCTURAL_DEICE: 'STRUCTURAL DEICE SWITCH', TOGGLE_PROPELLER_DEICE: 'PROP DEICE SWITCH:1', PITOT_HEAT_TOGGLE: 'PITOT HEAT', TOGGLE_AUTOFEATHER_ARM: 'PROP AUTO FEATHER ARMED:1', TOGGLE_PROPELLER_SYNC: 'PROP SYNC ACTIVE:1' }[k];
     if (T) flip(T); else if (k === 'LANDING_LIGHTS_TOGGLE') flip(`LIGHT LANDING:${a}`); else if (k === 'ALTERNATOR_ON' || k === 'ALTERNATOR_OFF') V[`GENERAL ENG MASTER ALTERNATOR:${a}`] = k === 'ALTERNATOR_ON' ? 1 : 0;
-    else if (k === 'HYDRAULIC_SWITCH_TOGGLE') flip(`HYDRAULIC SWITCH:${a}`); else if (k === 'ENGINE_BLEED_AIR_SOURCE_TOGGLE') flip(`BLEED AIR ENGINE:${a}`); else if (k === 'APU_OFF_SWITCH') V['APU SWITCH'] = 0; else if (k === 'AUTOPILOT_OFF') V['AUTOPILOT MASTER'] = 0;
+    else if (k === 'HYDRAULIC_SWITCH_TOGGLE') flip(`HYDRAULIC SWITCH:${a}`); else if (k === 'ENGINE_BLEED_AIR_SOURCE_TOGGLE') flip(`BLEED AIR ENGINE:${a}`); else if (k === 'APU_OFF_SWITCH') V['APU SWITCH'] = 0; else if (k === 'APU_STARTER') V['APU SWITCH'] = 1; else if (k === 'AUTOPILOT_OFF') V['AUTOPILOT MASTER'] = 0;
     else if ((m = /^PROP_PITCH(\d)_SET$/.exec(k))) V[`GENERAL ENG PROPELLER LEVER POSITION:${m[1]}`] = a / 163.83; else if ((m = /^MIXTURE(\d)_SET$/.exec(k))) V[`GENERAL ENG MIXTURE LEVER POSITION:${m[1]}`] = a / 163.83; else if (k === 'PRESSURIZATION_PRESSURE_DUMP_SWITCH') flip('PRESSURIZATION DUMP SWITCH');
     else if ((m = /^PRESSURIZATION_PRESSURE_ALT_(INC|DEC)$/.exec(k))) V['PRESSURIZATION CABIN ALTITUDE GOAL'] = get('PRESSURIZATION CABIN ALTITUDE GOAL') + (m[1] === 'INC' ? 100 : -100);
     else if (k === 'FUELSYSTEM_PUMP_TOGGLE') flip(`FUELSYSTEM PUMP SWITCH:${a}`);
@@ -329,6 +331,26 @@ for (const id in PUSH) { const w = world(); w.run(2); ok(w.rpn(PUSH[id]).length 
   ok(w.V['L:EMB120_STALL_PUSHER'] === 0, 'stall pusher inhibited > 173 KIAS');
 }
 { const l = world({ ...running }); l.run(1); ok(['L', 'R'].every((k) => l.V[`L:EMB120_LT_PANEL_${k}`] === 1 && ['FLOOD', 'CHART', 'MAP'].every((n) => l.V[`L:EMB120_LT_${n}_${k}`] === 0)), 'glareshield dimmers: PANEL bright, the others off'); }
+// APU MASTER: ON does not start, START springs back, OFF stops; service hatches; fuel totalizer; air conditioning switches
+{
+  const w = world({ 'SIM ON GROUND': 1, 'ELECTRICAL MASTER BATTERY:1': 1 }), go = (k) => { ok(w.rpn(APU_MASTER[k]).length === 0, `APU_MASTER.${k}`); w.run(0.2); }, at = () => w.rpn(APU_MASTER.state)[0]; w.run(2); ok(at() === 0, 'APU MASTER OFF');
+  go('up'); ok(at() === 50 && !w.V['APU SWITCH'] && !w.lit('APU_FSOV'), 'first click: ON, no start, fuel valve open'); go('up'); ok(at() === 100 && w.V['APU SWITCH'] === 1, 'second click: START'); w.run(1); ok(at() === 50, 'springs back to ON');
+  const n = w.log.filter((x) => x.startsWith('APU_STARTER')).length; go('up'); ok(w.log.filter((x) => x.startsWith('APU_STARTER')).length === n, 'START with the APU on does nothing'); go('down'); ok(at() === 0 && !w.V['APU SWITCH'], 'OFF stops it');
+}
+{ const w = world(running); w.run(2); ok(!w.lit('DR_SVC'), 'SERVICE dark'); for (const k of ['FUEL_HATCH', 'ADAPTER_HATCH']) { w.V[`L:EMB120_${k}`] = 1; w.run(0.4); ok(w.lit('DR_SVC') && ALARMS.find(([n]) => n === 'DOORS')[1](w.sim), `${k} open: SERVICE and DOORS`); w.V[`L:EMB120_${k}`] = 0; w.run(0.4); ok(!w.lit('DR_SVC'), `${k} shut`); } }
+{
+  const U = (i) => `GENERAL ENG FUEL USED SINCE START:${i}`, w = world({ ...running, 'FUEL LEFT QUANTITY': 200, 'FUEL RIGHT QUANTITY': 200, 'FUEL WEIGHT PER GALLON': 6.7, [U(1)]: 50, [U(2)]: 50 }), show = () => totalizer(w.sim).join(' ');
+  w.run(2); ok(show() === 'Fr 2680', `starts as the indicators: ${show()}`); w.V[U(1)] += 60; w.V[U(2)] += 45; w.run(1); ok(show() === 'Fr 2570', `remaining: ${show()}`); w.V['L:EMB120_TOT_FR_ON'] = 0; ok(show() === 'FU 100', `used: ${show()}`);
+  const pull = (secs) => { w.V['L:EMB120_TOT_PULL_T'] = w.sim.get('E:SIMULATION TIME'); w.run(secs); w.V['L:EMB120_TOT_PULL_T'] = 0; w.run(0.4); };
+  pull(1); ok(show() === 'FU 100', 'a short pull sets nothing'); pull(3.6); ok(show() === 'FU 0', 'held 3 s in FU: zero'); w.V['L:EMB120_TOT_FR_ON'] = 1; ok(show() === 'Fr 2570', 'and FR kept'); pull(3.6); ok(show() === 'Fr 2680', 'held in FR: the indicators');
+  w.V[U(1)] = 0; w.run(1); ok(show() === 'Fr 2680', 'counter of the sim back at zero: nothing moves'); ok(totalizerOn(w.sim), 'on'); w.V['L:EMB120_CB_F33'] = 1; ok(!totalizerOn(w.sim), 'F33 out: dark');
+}
+{
+  const w = world(running); w.run(2); ok(w.at('TMODE1') === 100 && w.at('TMODE2') === 100 && w.at('GASP') === 50 && w.at('WSDEF') === 0 && w.at('RAM') === 0, 'air conditioning at load: AUTO, AUTO, AUTO, OFF, CLOSE');
+  w.V['L:EMB120_SW_TEMP2'] = 100; w.click('TMODE2', 'down'); w.run(200); let hot = 0; for (let i = 0; i < 60; i++) { w.run(5); hot += w.lit('DOH2') ? 1 : 0; } ok(hot > 0, 'cabin MAN full hot: overheats'); w.click('TMODE2', 'down'); w.run(900); ok(!w.lit('DOH2') && Math.abs(w.temps()[1] - 23.85) < 0.3, `CAB AT: mild, no overheat (${w.temps()[1]})`);
+  w.V['AMBIENT TEMPERATURE'] = -10; w.click('RAM'); w.run(3000); ok(w.temps()[0] < 11, `RAM AIR open: packs off (${w.temps()})`);
+}
+{ const [t6, , , np] = ENGINE.rows, [ff] = FUEL.rows; ok(t6.min === 200 && t6.max === 1200 && np.min === 30 && np.max === 130 && ff.min === 0 && ff.max === 1200, 'scales of T6, NP and FUEL FLOW'); }
 // 9. APU panel, AHRS alignment and autopilot disengagement
 {
   const a = world({ 'SIM ON GROUND': 1 }); a.run(2); a.click('SELECT', 'up'); a.click('TIE1'); a.click('TIE2'); a.click('INV1'); a.click('INV2'); a.run(1);

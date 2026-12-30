@@ -7,7 +7,7 @@
 //
 // Usage: node tools/make-cfgs.mjs <aircraft dir>
 import * as FP from './fuel-logic.mjs';
-import { SWITCH_LOGIC, PUSH, hold } from './overhead-switches.mjs';
+import { APU_MASTER, SWITCH_LOGIC, PUSH, hold } from './overhead-switches.mjs';
 import { LIST } from './lib/breaker-nodes.mjs';
 import { generateSound } from './make-sound.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -1344,15 +1344,15 @@ int.push(`\t\t<Component ID="GearLever" Node="GEAR_LEVER">
   for (const [node, code] of Object.entries(FFL.CLICK)) at(node, `${node}_MESH`, code);
   int.push(`\t\t<Component ID="GearFreeFall">\n\t\t\t<UseTemplate Name="ASOBO_GT_Update">\n\t\t\t\t<FREQUENCY>20</FREQUENCY>\n\t\t\t\t<UPDATE_CODE>\n${X(FFL.UPDATE)}\n\t\t\t\t</UPDATE_CODE>\n\t\t\t</UseTemplate>\n\t\t</Component>`);
 }
-// APU. Master OFF / ON (ON keeps the APU and its gauges alive) / START (momentary): a click on OFF starts, a click on ON shuts down.
+// APU. Master OFF / ON (wakes the panel, opens the fuel valve) / START (momentary, springs back to ON): code in overhead-switches.mjs.
 // STOP shuts the APU down but leaves the master ON, so rpm and EGT can be watched while it spools down.
 const click = (id, code) => `\t\t<Component ID="${id}" Node="${id}">
 \t\t\t<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
 \t\t\t\t<LEFT_SINGLE_CODE>${code}</LEFT_SINGLE_CODE>
 \t\t\t</UseTemplate>
 \t\t</Component>`;
-const LAG = '\n\t\t\t\t<ANIM_LAG>600</ANIM_LAG>', MASTER = '(L:EMB120_APU_MASTER, bool)';
-int.push(anim('ApuMaster', 'APU_SW_MASTER', `${MASTER} if{ (A:APU SWITCH, bool) (A:APU PCT RPM, percent) 5 &lt; and if{ 100 } els{ 50 } } els{ 0 }`, LAG));
+const LAG = '\n\t\t\t\t<ANIM_LAG>600</ANIM_LAG>';
+int.push(anim('ApuMaster', 'APU_SW_MASTER', APU_MASTER.state, LAG));
 int.push(anim('ApuGen', 'APU_SW_GEN', '(A:APU GENERATOR SWITCH:1, bool) 50 *', LAG));
 int.push(anim('ApuBleed', 'APU_SW_BLEED', '(A:BLEED AIR APU, bool) 100 *', LAG));
 // flap computer on the overhead: RST clears the faults, CFD stops the flashing, BIT tests (lever at 0), BRT dims the bars
@@ -1373,6 +1373,9 @@ int.push(anim('AltKnob', 'ALT_KNOB', `${ALTSEL} 1000 % 10 /`, '\n\t\t\t\t<ANIM_W
 const turnKnob = (id, node, up, down, press, release) => `\t\t<Component ID="${id}" Node="${node}">
 ${mouse({ up, down, press, release })}
 \t\t</Component>`;
+// FUEL TOTALIZER: FCTN changes between fuel used and fuel remaining; the knob held for 3 s sets, turned in FR it corrects by 10 lb a notch (instruments/src/units/totalizer.ts)
+{ const T = (k) => `(L:EMB120_TOT_${k}, number)`, to = (k) => `(&gt;L:EMB120_TOT_${k}, number)`, turn = (d) => `${T('KN')} ${d} + ${to('KN')} ${T('FR_ON')} if{ ${T('FR')} ${d * 10} + 0 max 9990 min ${to('FR')} }`;
+  int.push(click('TOT_FCTN_HIT', `${T('FR_ON')} ! ${to('FR_ON')}`), turnKnob('TotKnobHit', 'TOT_KNOB_HIT', turn(1), turn(-1), `(E:SIMULATION TIME, second) ${to('PULL_T')}`, `0 ${to('PULL_T')}`)); }
 int.push(turnKnob('AltKnobHit', 'ALT_KNOB_HIT', altSet('100'), altSet('-100'), altSet('1000')));
 // autopilot panel of the aft pedestal and the switches on the control wheels; the modes themselves are in instruments/src/autoflight.ts
 { const whl = (d) => `(L:EMB120_AP_WHL, number) ${d} + (&gt;L:EMB120_AP_WHL, number)`, W = [whl(1), whl(-1)];
@@ -1432,7 +1435,7 @@ for (const k of O2_SWITCHES) int.push(anim(`Flip_${k.node}`, k.node, `(${k.lvar}
     press: `(${V}, number) 0.5 &gt; if{ -1 } els{ (${V}, number) 1 + } (&gt;${V}, number) ${step}`, up: `(${V}, number) 1 + 1 min (&gt;${V}, number) ${step}`, down: `(${V}, number) 1 - -1 max (&gt;${V}, number) ${step}` })}\n\t\t</Component>`); }
 for (const k of MASK_TEST) int.push(click(`${k.node}_HIT`, '(E:SIMULATION TIME, second) (&gt;L:EMB120_O2_PRESS_T, number)'));
 int.push(anim('O2Press', 'O2_PRESS', '(E:SIMULATION TIME, second) (L:EMB120_O2_PRESS_T, number) - 0.5 &lt; 100 *', '\n\t\t\t\t<ANIM_LAG>900</ANIM_LAG>'), click('O2_PRESS_HIT', '(E:SIMULATION TIME, second) (&gt;L:EMB120_O2_PRESS_T, number)'));
-int.push(click('OH_APU_SW_MASTER', `${MASTER} if{ 0 (&gt;L:EMB120_APU_MASTER, bool) (&gt;K:APU_OFF_SWITCH) } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) (&gt;K:APU_STARTER) }`));
+int.push(click('OH_APU_SW_MASTER_U', APU_MASTER.up), click('OH_APU_SW_MASTER_D', APU_MASTER.down));
 int.push(click('OH_APU_STOP', '(&gt;K:APU_OFF_SWITCH)'));
 int.push(click('OH_APU_SW_GEN', '1 (&gt;K:APU_GENERATOR_SWITCH_TOGGLE)'));
 int.push(click('OH_APU_SW_BLEED', '1 (&gt;K:APU_BLEED_AIR_SOURCE_TOGGLE)'));
@@ -1545,7 +1548,7 @@ const ROTARY = new Set(['VSEL', 'EEC1', 'EEC2', 'SMKDET', 'WIP1', 'WIP2', 'TEMP1
 const clickKind = (id) => {
   if (/^CB_/.test(id)) return 'breaker';
   if (/_LID$|^FF_GUARD$/.test(id)) return 'guard';
-  if (/^(FmcKey_|MFD_HIT_|ALARM_CANCEL$|MASTER_ACK_|LAMP_TEST_|DOWN_LOCK_REL$|STALL_TEST_|FLP_\w+_HIT|BAG_TEST_HIT|LS_TEST_HIT|GPWS_TEST_HIT|GS_INH_HIT|(CAB|ATD)_CALL_[LR]|O2_PRESS_HIT|MASK_TEST_[LR]_HIT|AP_\w+_HIT|DCP_HIT_\w+|CAT2_HIT_\d|GA_HIT_\d|ATTMON_HIT|YK_[LR]_|OH_APU_STOP$)/.test(id) || (id.startsWith('OH_') && id.slice(3) in PUSH)) return 'push';
+  if (/^(FmcKey_|MFD_HIT_|ALARM_CANCEL$|MASTER_ACK_|LAMP_TEST_|DOWN_LOCK_REL$|STALL_TEST_|FLP_\w+_HIT|BAG_TEST_HIT|LS_TEST_HIT|GPWS_TEST_HIT|GS_INH_HIT|(CAB|ATD)_CALL_[LR]|O2_PRESS_HIT|MASK_TEST_[LR]_HIT|AP_\w+_HIT|DCP_HIT_\w+|CAT2_HIT_\d|GA_HIT_\d|ATTMON_HIT|YK_[LR]_|OH_APU_STOP$|TOT_FCTN_HIT$)/.test(id) || (id.startsWith('OH_') && id.slice(3) in PUSH)) return 'push';
   if (id === 'FF_SW') return 'switch';
   if (/^(FF_(SOCK|LEV)\w*|GearLever|GustLock|FIRE_HANDLE_\d_HIT|PARK_BRAKE_HIT|FEATHER_STOP_HIT|(ELEV|AIL)_DISC_HIT|CkptDoor|SideWin[LR]Hit)$/.test(id)) return 'lever';
   if (id.startsWith('OH_') && ROTARY.has(id.slice(3).replace(/_[UD]$/, ''))) return 'rotary';
@@ -1561,7 +1564,7 @@ const withClicks = int.map((c) => {
   if (id === 'FlapLever') return c.replace(/\(&gt;K:FLAPS_(INCR|DECR)\)/g, (v) => `${v} ${clk('lever')}`);
   if (id === 'AltKnobHit') { before('POSITIVE_AXIS_CODE', clk('rotary')); before('NEGATIVE_AXIS_CODE', clk('rotary')); before('DOWN_CODE', clk('rotary')); return c; }
   if (/^PRESS_(ALT|RATE)_HIT$/.test(id)) { for (const k of ['POSITIVE_AXIS_CODE', 'NEGATIVE_AXIS_CODE', 'DOWN_CODE']) before(k, clk('rotary')); return c; }
-  if (/^(DcpKnob_|ApTurnKnob)/.test(id)) { for (const t of ['POSITIVE_AXIS_CODE', 'NEGATIVE_AXIS_CODE']) before(t, clk('rotary')); return c; }
+  if (/^(DcpKnob_|ApTurnKnob|TotKnobHit)/.test(id)) { for (const t of ['POSITIVE_AXIS_CODE', 'NEGATIVE_AXIS_CODE']) before(t, clk('rotary')); return c; }
   if (/^ApWheel/.test(id)) { for (const t of ['POSITIVE_AXIS_CODE', 'NEGATIVE_AXIS_CODE', 'DOWN_CODE']) before(t, clk('rotary')); return c; }
   if (/^(Rud|Ail)TrimHit$/.test(id)) { before('POSITIVE_AXIS_CODE', clk('rotary')); before('NEGATIVE_AXIS_CODE', clk('rotary')); return c; }
   if (c.includes('<LEFT_SINGLE_CODE>')) before('LEFT_SINGLE_CODE', clk(clickKind(id)));

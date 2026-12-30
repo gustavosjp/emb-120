@@ -55,9 +55,13 @@ export const SWITCH_LOGIC = {
   WSTEST: { n: 3, state: `${held('WSTL')} if{ 0 } els{ ${held('WSTR')} if{ 100 } els{ 50 } }`, up: press('WSTR'), down: press('WSTL') },
   SMKDET: LN('SMKDET', 6), WIP1: LN('WIP1', 4), WIP2: LN('WIP2', 4),
   // air
-  TEMP1: LN('TEMP1', 101, 10), TEMP2: LN('TEMP2', 101, 10), TMODE1: L2('TMODE1'), TMODE2: L2('TMODE2'), GASP1: L2('GASP1'), GASP2: L2('GASP2'), RECIRC1: LN('RECIRC1', 3), RECIRC2: LN('RECIRC2', 3),
-  PACK1: LN('PACK1', 4), PACK2: LN('PACK2', 4), BLD1: LN('BLD1', 3), BLD2: LN('BLD2', 3), XBLD: L2('XBLD'), BAGG: L2('BAGG'),
+  TEMP1: LN('TEMP1', 101, 10), TEMP2: LN('TEMP2', 101, 10), TMODE1: L2('TMODE1'), TMODE2: LN('TMODE2', 3), WSDEF: L2('WSDEF'), GASP: LN('GASP', 3), RECIRC1: LN('RECIRC1', 3), RECIRC2: LN('RECIRC2', 3),
+  PACK1: LN('PACK1', 4), PACK2: LN('PACK2', 4), BLD1: LN('BLD1', 3), BLD2: LN('BLD2', 3), XBLD: L2('XBLD'), RAM: L2('RAM'),
 };
+/** APU MASTER (node APU_SW_MASTER): OFF / ON / START. ON wakes the control unit and opens the fuel valve; START springs back to ON and turns the starter. */
+export const APU_MASTER = { n: 3, state: `(L:EMB120_APU_MASTER, bool) if{ ${held('APUM')} if{ 100 } els{ 50 } } els{ 0 }`,
+  up: `(L:EMB120_APU_MASTER, bool) if{ ${press('APUM')} (A:APU SWITCH, bool) ! if{ (&gt;K:APU_STARTER) } } els{ 1 (&gt;L:EMB120_APU_MASTER, bool) }`,
+  down: `0 (&gt;L:EMB120_APU_MASTER, bool) 0 (&gt;L:EMB120_SW_APUM_T, number) (&gt;K:APU_OFF_SWITCH)` };
 /** TEST buttons that work for as long as they are held: L:EMB120_SW_<id>_DN is 1 meanwhile; letting go after more than 1 s ends the test, a short click runs it whole (overhead-sys.ts, pressed). */
 export const hold = (id) => ({ down: `${press(id)} 1 (&gt;L:EMB120_SW_${id}_DN, number)`, up: `0 (&gt;L:EMB120_SW_${id}_DN, number) ${TM} (L:EMB120_SW_${id}_T, number) - 1 &gt; if{ 0 (&gt;L:EMB120_SW_${id}_T, number) }` });
 /** Push buttons: no travel, the click starts a timer. */

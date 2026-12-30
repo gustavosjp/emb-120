@@ -15,6 +15,7 @@ Versão atual: **0.9.10** (protótipo). Ela passou nas verificações feitas for
 - Texturas limpas na cabine de passageiros e na cabine dos pilotos, sem manchas nem listras, e desgaste leve e nítido na fuselagem de todas as pinturas e do paintkit.
 - Porta da cabine e janelas laterais inteiras: a parte vista por fora se mexe junto com a de dentro.
 - Colunas dos manches alinhadas com os volantes e com o meio do assento, com coifa de couro mais estreita, e o vão das alavancas do trem de emergência todo livre.
+- Painéis mais próximos dos reais: FUEL TOTALIZER com o combustível usado e o restante (FCTN alterna entre os dois; segure PULL TO SET por três segundos para ajustar e gire para corrigir), escalas de T6, NP e FUEL FLOW, e painel do ar condicionado com W/S DEFOG, GASPER, CAB AT, RAM AIR INLET e CROSS BLEED. A chave APU MASTER vai primeiro para ON, e um segundo toque dá a partida. A luz SERVICE acende com uma das tampas de abastecimento aberta.
 - Caixa LOW SPEED ALARM no tamanho e no lugar da real, logo atrás da borda da cobertura do painel, barra de puxar ao longo do peitoril das janelas laterais, e vidros sem reflexo do lado dos pilotos.
 - Piloto automático que segura a altitude e o nivelamento, e trem de emergência em que cada perna desce quando se puxa a dela.
 - Mais 11 pinturas, cada uma como opção separada na escolha de aeronaves, com a matrícula dela no painel.

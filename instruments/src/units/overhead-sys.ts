@@ -6,6 +6,7 @@ import { DARK, GATE, REST, breakerIds, cb, gearLever, gearLoose } from '../break
 import { Sim } from '../sim';
 import { readTorquePct } from './eng';
 import { Light } from './ovhmap';
+import { Totalizer } from './totalizer';
 
 /**
  * Systems behind the overhead switches. The levers write L:EMB120_SW_<id> (tools/overhead-switches.mjs); this sets them at load, passes them on to the sim
@@ -126,6 +127,7 @@ export class OverheadSys {
   private resAir = NaN;
   private ec = ENG.map(() => ({ on: false, seen: false, out: 50, sent: NaN, hold: 0 }));
   private ice = { ref: NaN, until: -1 }; private lowSpd = { was: false, quiet: false, ack: NaN };
+  private tot = new Totalizer();
   private batTest = 0; private propT = 0; private pumpLow = [true, true]; private hydT = [NaN, NaN]; private hydHot = [false, false];
   private apuUp = 0; private apuBad = 0; private call = { t: 0, left: 0, at: -1e9 }; private manAt = 0; private pre = 0; private airSince = 0;
   private gov = ENG.map(() => ({ back: -1, sent: 0, at: 0 })); private duct = [40, 40]; private ductHot = [false, false];
@@ -150,6 +152,7 @@ export class OverheadSys {
 
   /** Cold and dark: ALL switches OFF. Engines running (runway/flight): everything ready for flight. */
   private init(s: Sim): void {
+    this.tot.init(s);
     const run = ENG.some((i) => is(s, `GENERAL ENG COMBUSTION:${i}`)) ? 1 : 0, set = (o: Record<string, number>): void => { for (const k in o) s.setL(`EMB120_SW_${k}`, o[k]); };
     // Every time the aircraft loads: L: variables outlive a flight, and a cold start left behind used to leave the next flight (engines running)
     // with heaters, pumps and hydraulics off, INOP lights and a master caution.
@@ -157,11 +160,11 @@ export class OverheadSys {
       INIT: 1, INV1: run, INV2: run, AUXG1: run, AUXG2: run, TIE1: run, TIE2: run, ALARM: run, NOSMK: run, CABLT: run ? 2 : 0, EMLT: run,
       APUSOV: 0, EEC1: run, EEC2: run, RUD1: run, RUD2: run, ASK_O: run, ASK_I: run, SMKDET: 0, LEHVY: run,
       PMP_LF: run, PMP_LR: run, PMP_RF: run, PMP_RR: run, HYD1: run, HYD2: run, PIT2: run, PITX: run, SLIP: run, AOA1: run, AOA2: run, TAT: run, WSH1: run, WSH2: run,
-      TEMP1: 50, TEMP2: 50, TMODE1: run, TMODE2: run, GASP1: run, GASP2: run, RECIRC1: run, RECIRC2: run,
+      TEMP1: 50, TEMP2: 50, TMODE1: run, TMODE2: run * 2, WSDEF: 0, GASP: run, RECIRC1: run, RECIRC2: run,
       PACK1: run ? 2 : 0, PACK2: run ? 2 : 0, BLD1: run ? 2 : 0, BLD2: run ? 2 : 0,
       BKB: run, BKBT_T: 0, BELTS: is(s, 'CABIN SEATBELTS ALERT SWITCH') ? 1 : 0,
       RMN: run, RME: run,   // RADIO MASTER NORMAL and EMERG on the main panel
-      PRSYS: 0, PRMAN: 0, PRATE: 0, XBLD: 0, BAGG: 0, XFEED: 0, EMERG: 0, EXT: 0, VSEL: 0, WIP1: 0, WIP2: 0,
+      PRSYS: 0, PRMAN: 0, PRATE: 0, XBLD: 0, RAM: 0, XFEED: 0, EMERG: 0, EXT: 0, VSEL: 0, WIP1: 0, WIP2: 0,
       LETMR: run && is(s, 'STRUCTURAL DEICE SWITCH') ? 2 : 1,
       PRTMR: run && is(s, 'PROP DEICE SWITCH:1') ? 2 : 1,
       INL1: run && is(s, 'ENG ANTI ICE:1') ? 1 : 0,
@@ -498,7 +501,7 @@ export class OverheadSys {
     s.setL('EMB120_HYD_BLU_PSI', Math.round(this.hydPsi[1]));
     s.setL('EMB120_HYD_READY', 1);
     // either engine or the APU keeps both reservoirs at 30 psi, light below 12 psi; the slow leak is [EST]
-    const airGoal = this.air(s, 1) || this.air(s, 2) ? 30 : 0; if (Number.isNaN(this.resAir)) this.resAir = airGoal;
+    const airGoal = bleedOk(s, 1) || bleedOk(s, 2) ? 30 : 0; if (Number.isNaN(this.resAir)) this.resAir = airGoal;
     this.resAir += (airGoal - this.resAir) * (1 - Math.exp(-dt / (airGoal ? 5 : 1800))); s.setL('EMB120_HYD_RES_PSI', Math.round(this.resAir * 10) / 10);
 
     // Pacote 6 — Fuel manifold pressure: 14 psi motive jet pump when NH >= 50 % & fuel available; 18 psi electric boost pump
@@ -515,7 +518,7 @@ export class OverheadSys {
 
     // Pacotes 8, 9, 10, 11, 12, 13 — Pressurization, Boots, Fire/Smoke, Panel Light, Rudder/Pusher, AP disconnect
     for (const i of ENG) if (is(s, `L:EMB120_PACK_FAIL_${i}`) && sw(s, `PACK${i}`) === 0) s.setL(`EMB120_PACK_FAIL_${i}`, 0);   // 218 C shut the pack; only its selector at OFF resets it
-    const packsRunning = ENG.some((i) => sw(s, `PACK${i}`) > 0 && !is(s, `L:EMB120_PACK_FAIL_${i}`) && this.air(s, i));
+    const packsRunning = ENG.some((i) => packOn(s, i));
     // PRESS SYS at MAN: the DN / UP knob moves the cabin, here through the altitude the sim's controller aims at
     const man = sw(s, 'PRSYS') === 1 ? sw(s, 'PRMAN') : 0; if (man && now - this.manAt > 500) { this.manAt = now; s.key(man > 0 ? 'PRESSURIZATION_PRESSURE_ALT_INC' : 'PRESSURIZATION_PRESSURE_ALT_DEC'); }
     const pressAlt = s.get('PRESSURE ALTITUDE', 'feet'), simCab = s.get('PRESSURIZATION CABIN ALTITUDE', 'feet');
@@ -583,20 +586,22 @@ export class OverheadSys {
     s.setL('EMB120_YD_DISC_ALERT', !ydOn && now < this.ydDiscUntil ? 1 : 0);
 
     if (now < this.from) { this.last = now; return; }   // the variables just set take a moment to read back; after that every link is sent once
-    this.ignition(s, now); this.steering(s, now); this.rudderTrim(s, now);
+    this.tot.step(s); this.ignition(s, now); this.steering(s, now); this.rudderTrim(s, now);
     LINKS.forEach((k, n) => {
       const q = this.st[n], want = k.want(s), cur = is(s, k.get);
       if (want !== q.want && (q.want === null || now > q.hold || !k.back)) { if (cur !== want) s.key(...k.toggle); q.hold = now + 1500; q.want = want; } else if (cur !== q.cur && cur !== want && now > q.hold && k.back) { k.back(s, cur); q.want = cur; q.hold = now + 1500; }
       q.cur = cur;
     });
     // Supply ducts: in MAN the knob moves the mixing valve itself, and full hot leads to DUCT OVERHEAT at 118 C; the limiter then shuts the hot air until 107 C. Duct temperatures and times [EST]
+    // CAB AT hands the cabin to the attendant's selector, which is not modelled: AUTO with the knob in the middle [EST]
+    const knob = (i: number): number => (i === 2 && sw(s, 'TMODE2') === 0 ? 50 : sw(s, `TEMP${i}`)), manual = (i: number): boolean => sw(s, `TMODE${i}`) === i - 1;
     ENG.forEach((i, j) => {
-      const on = sw(s, `PACK${i}`) > 0 && !is(s, `L:EMB120_PACK_FAIL_${i}`) && this.air(s, i), goal = !on || this.ductHot[j] ? 30 : sw(s, `TMODE${i}`) > 0 ? 15 + sw(s, `TEMP${i}`) * 0.6 : 5 + sw(s, `TEMP${i}`) * 1.3;
+      const on = packOn(s, i), goal = !on || this.ductHot[j] ? 30 : manual(i) ? 5 + knob(i) * 1.3 : 15 + knob(i) * 0.6;
       this.duct[j] += (goal - this.duct[j]) * (1 - Math.exp(-dt / 40)); if (this.duct[j] > 118) this.ductHot[j] = true; else if (this.duct[j] < 107) this.ductHot[j] = false; s.setL(`EMB120_DUCT_HOT_${i}`, this.ductHot[j] ? 1 : 0);
     });
     // cockpit and cabin temperature: 15.5 to 32.2 C on the knobs with air to the packs, otherwise slowly to the outside air [EST]
     this.last = now;
-    ENG.forEach((i, j) => { const airOk = sw(s, `PACK${i}`) > 0 && !is(s, `L:EMB120_PACK_FAIL_${i}`) && this.air(s, i), goal = airOk ? 15.5 + sw(s, `TEMP${i}`) * 0.167 : oat; this.temp[j] = Number.isNaN(this.temp[j]) ? goal : this.temp[j] + (goal - this.temp[j]) * (1 - Math.exp(-dt / (airOk ? 90 : 900))); });
+    ENG.forEach((i, j) => { const airOk = packOn(s, i), goal = airOk ? 15.5 + knob(i) * 0.167 : oat; this.temp[j] = Number.isNaN(this.temp[j]) ? goal : this.temp[j] + (goal - this.temp[j]) * (1 - Math.exp(-dt / (airOk ? 90 : 900))); });
   }
 
   /** Each AHRS takes 70 s to align on the ground, 18 s in the air, from the moment it gets power. L:EMB120_AHRSn_ALIGN = share still to go, 1 to 0. */
@@ -613,11 +618,6 @@ export class OverheadSys {
 
   /** Boots inflated now: 1 outboard wings, 2 middle wings, 3 inboard wings and stabilizers, 4 outboard stabilizers and fin, 0 none. */
   bootStage(): number { return this.bootTimer > 0 && this.bootTimer < 24 ? Math.floor(this.bootTimer / 6) + 1 : 0; }
-
-  /** Bleed air at pack i: its engine, or the other engine or the APU through the crossbleed valve. */
-  private air(s: Sim, i: number): boolean {
-    return bleedOk(s, i);
-  }
 
   /** Cockpit, cabin; degrees Celsius. */
   temps(): number[] { return this.temp.map((t) => (Number.isNaN(t) ? 22 : t)); }
@@ -677,10 +677,13 @@ const boots = (s: Sim): boolean => ENG.some((i) => nh(s, i) >= 80);
 const monLit = (s: Sim): boolean => held(s, 'MON', 4) && !held(s, 'MON', 2);
 const mon = (r: Rule): Rule => [r[0], r[1], (s) => (held(s, 'MON', 7) ? monLit(s) : !!r[2]?.(s))];
 const boot = (t: string): Rule => [t, Y, (s) => sw(s, 'LETMR') !== 1 && !boots(s)];
+/** Bleed air at pack i: its engine, or the other engine or the APU through the crossbleed valve. */
 const bleedOk = (s: Sim, i: number): boolean => {
   const eng = (k: number): boolean => engBleed(s, k) && is(s, `GENERAL ENG COMBUSTION:${k}`), apu = apuBleed(s);
   return eng(i) || (i === 1 && apu) || (sw(s, 'XBLD') > 0 && (eng(3 - i) || apu));
 };
+/** Pack i runs: knob out of OFF, no failure, bleed air, and RAM AIR INLET shut (it must be, to operate the packs). */
+const packOn = (s: Sim, i: number): boolean => sw(s, `PACK${i}`) > 0 && !is(s, `L:EMB120_PACK_FAIL_${i}`) && bleedOk(s, i) && sw(s, 'RAM') === 0;
 const air = (i: number): Record<string, Rule> => ({
   DOH: ['DUCT|OVHT', Y, (s) => s.get(`L:EMB120_DUCT_OVHT_${i}`, 'bool') > 0 || is(s, `L:EMB120_DUCT_HOT_${i}`)],
   PACK: ['PACK|FAIL', Y, (s) => (sw(s, `PACK${i}`) > 0 && !bleedOk(s, i)) || s.get(`L:EMB120_PACK_FAIL_${i}`, 'bool') > 0],
@@ -702,7 +705,7 @@ const TABLE: Record<string, Rule> = {
   DR_ACT: ['FWD|ACTUATOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2 && hydSidePsi(s, 1) < 1000],
   DR_FWD: ['FWD|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2],
   DR_CRG: ['CARGO|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:1', 'percent') > 2],
-  DR_SVC: ['SERVICE', R, (s) => s.get('EXIT OPEN:2', 'percent') > 2],
+  DR_SVC: ['SERVICE', R, (s) => is(s, 'L:EMB120_FUEL_HATCH') || is(s, 'L:EMB120_ADAPTER_HATCH')],
   APU_START: ['START|CONTACTOR', W, (s) => is(s, 'APU SWITCH') && apuRpm(s) < 50],
   APU_OIL: ['LOW|PRESS', Y, (s) => (apuOn(s) && apuRpm(s) < 50) || s.get('L:EMB120_APU_OIL_FAIL', 'bool') > 0],
   APU_FUEL: ['LOW|PRESS', Y, (s) => (apuOn(s) && (sw(s, 'APUSOV') > 0 || (s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, 2) < 9))) || s.get('L:EMB120_APU_FUEL_FAIL', 'bool') > 0],

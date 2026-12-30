@@ -7,7 +7,7 @@ import { PAGE, PAGEMAP } from './lib/page.mjs';
 import * as D from './dims.mjs';
 import { breakerNodes } from './lib/breaker-nodes.mjs';
 import { uvOf } from './lib/palette.mjs';
-import { UNITS, APX, AP_TURN, CAT2, CHPK, EFSW, PANEL_X, MASK_TEST, PAX_OXY, AIL_TRIM, RUD_TRIM, AUXMAP, ALT_KNOB, CONSOLE_L, GLARE, LSA, LIGHT_KNOBS, O2_KNOBS, O2_SWITCHES, OVER, PANEL, PED, PED1, PED3, WING } from './cockpit-layout.mjs';
+import { UNITS, TOTALIZER, APX, AP_TURN, CAT2, CHPK, EFSW, PANEL_X, MASK_TEST, PAX_OXY, AIL_TRIM, RUD_TRIM, AUXMAP, ALT_KNOB, CONSOLE_L, GLARE, LSA, LIGHT_KNOBS, O2_KNOBS, O2_SWITCHES, OVER, PANEL, PED, PED1, PED3, WING } from './cockpit-layout.mjs';
 import { MFD_INT, MFD_KEYS, MFD_PWR, MFD_STICK } from './lib/mfd-keys.mjs';
 import { FLAP_BARS, OVH_PX } from '../instruments/src/units/ovhmap.ts';
 
@@ -219,6 +219,7 @@ for (const name of ['EMB120ER_INTERIOR', 'EMB120ER_INTERIOR_LOD1']) {
       const T = { at: (u, v, w) => { const a = rad(STOP) + v / 0.197; return DRUM.at((0.197 + w) * Math.sin(a), (0.197 + w) * Math.cos(a), u); } };
       bin = addQuads(g, bin, 'FEATHER_STOP_HIT', box(0.065, 0, 0.028, 0.013, 0), hit, T);
     }
+    { const [a, b] = TOTALIZER.fctn, [u, v] = TOTALIZER.knob; bin = addQuads(g, bin, 'TOT_FCTN_HIT', box(a, b, 0.0045, 0.0045, 0.0110), hit, PED1.F); bin = addQuads(g, bin, 'TOT_KNOB_HIT', box(u, v, 0.0078, 0.0072, 0.0180), hit, PED1.F); }
     bin = splitPart(g, bin, turner('CK_GLARESHIELD', 'ALT_KNOB', GLARE.F, ALT_KNOB, 100, [0, 90, 180, 270, 360])); bin = addQuads(g, bin, 'ALT_KNOB_HIT', box(ALT_KNOB.u, ALT_KNOB.v, 0.0095, 0.0095, 0.0190), hit, GLARE.F);
     for (const k of O2_KNOBS) { bin = splitPart(g, bin, turner('CK_CONSOLE_L', k.node, CONSOLE_L, k, 100, [-135, -67.5, 0, 67.5, 135])); bin = addQuads(g, bin, `${k.node}_HIT`, box(k.u, k.v, 0.017, 0.017, 0.0220), hit, CONSOLE_L); }
     bin = splitPart(g, bin, { ...turner('CK_CONSOLE_R', PAX_OXY.node, PAX_OXY.F, PAX_OXY, 60, [-46, -23, 0, 23, 46]), mine: (u, v, w) => w > 0.0032 && Math.hypot(u, v) < PAX_OXY.r * 1.2 }); bin = addQuads(g, bin, 'PAX_OXY_HIT', box(PAX_OXY.u, PAX_OXY.v, 0.019, 0.019, 0.0260), hit, PAX_OXY.F);

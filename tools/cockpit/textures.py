@@ -45,6 +45,7 @@ hn=hg*255+.55*fractal(N,900,2); hn=gb(hn,.8); k=.055; nx=-np.gradient(hn,axis=1)
 if sys.argv[1:]==['atlas']: sys.exit()
 # ---- large clean parts
 save('EMB120_PARTS_ALBD.png',L(B+'parts_col.png','RGB')); save('EMB120_PARTS_COMP.png',L(B+'parts_orm.png','RGB')); save('EMB120_PARTS_NORM.png',L(B+'parts_nrm.png','RGB'))
+if not os.path.exists(B+'tripo_col.png'): sys.exit()   # the cockpit that ships no longer has pieces of that model
 # ---- pieces from the owner's model: curvature -> worn edges, cavities -> dirt
 c=L(B+'tripo_col.png','RGB'); mk=L(D+'tripo_mask.png','RGB'); ao=L(B+'tripo_ao.png'); pt=mk[...,0]; cv=mk[...,1]; ok=(mk.sum(-1)>.05)
 v=pt[ok]; print('pointiness',np.percentile(v,[1,10,50,90,99]))

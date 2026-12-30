@@ -359,8 +359,8 @@ export function drawOverhead(o, brk, svg, hsvg, extraFace) {
     for (const s of [0, 1]) {
       const x = (f) => (s ? 1 - f : f), l = s ? 'Rt' : 'L';
       const hy = `HY${s + 1}_`; H.A(x(0.110), 0.150, { id: hy + 'LP' }); H.A(x(0.110), 0.263, { id: hy + 'LL' }); H[l](x(0.192), 0.215, 'RESERVOIR', 0.0021); H.A(x(0.110), 0.405, { id: hy + 'OH' }); H.A(x(0.110), 0.518, { id: hy + 'FL' }); H.A(x(0.258), 0.405, { id: hy + 'MP' }); H.ln(x(0.258), 0.470, x(0.258), 0.545);
-      H.T(x(0.258), 0.590, 'lock', { node: `HYD${s + 1}` }); ONOFF(H, x(0.308), 0.540, 0.655, l, ['ON', 'AUTO', 'OFF']); H.ln(x(0.055), 0.640, x(0.200), 0.640); H.ln(x(0.055), 0.640, x(0.055), 0.930); H.tx(x(0.135), 0.700, 'ELEC PUMP', 0.0019); H.A(x(0.258), 0.810, { id: hy + 'EP' });
-      H[l](x(0.066), 0.830, s ? 'INBD BRK|INBD FLAP|GEAR ACT|THR REV' : 'OUTBD BRK|OUTBD FLAP|GEAR/RUD|STEER', 0.0015); H.tx(x(0.258), 0.920, s ? 'BLUE' : 'GREEN', 0.0021);
+      H.T(x(0.258), 0.590, 'lock', { node: `HYD${s + 1}` }); ONOFF(H, x(0.308), 0.540, 0.655, l, ['ON', 'AUTO', 'OFF']); H.ln(x(0.055), 0.640, x(0.200), 0.640); H.ln(x(0.055), 0.640, x(0.055), 0.930); H.tx(x(0.135), 0.700, 'ELEC PUMP', 0.0019); H.A(x(0.274), 0.810, { id: hy + 'EP' });
+      H[l](x(0.061), 0.822, s ? 'INBD/EMERG BRK|INBD/NAC FLAP|RUD' : 'OUTBD BRK|OUTBD FLAP|GEAR/RUD|STEER/FWD ACT', 0.0013); H.tx(x(0.274), 0.920, s ? 'BLUE' : 'GREEN', 0.0021);
     }
     H.s(0.048, 0.075, 0.0021); H.s(0.952, 0.075, 0.0021);
   }
@@ -393,14 +393,15 @@ export function drawOverhead(o, brk, svg, hsvg, extraFace) {
     for (const s of [0, 1]) {
       const x = (f) => (s ? 1 - f : f), l = s ? 'Rt' : 'L', r = s ? 'L' : 'Rt', c = [N.X(x(0.110)), N.Y(0.215)], q = (a) => o.px(c[0] + 0.0142 * Math.sin(a * R2D), c[1] + 0.0142 * Math.cos(a * R2D));
       N.IK(x(0.110), 0.215, 0, 0.0120, `TEMP${s + 1}`, [-140, -70, 0, 70, 140]); N.tx(x(0.110), 0.085, 'COLD', 0.0019);
-      svg.push(`<path d="${Array.from({ length: 15 }, (_, i) => `${i ? 'L' : 'M'}${q(lerp(24, 104, i / 14))}`).join('')}" fill="none" stroke="${LINE}" stroke-width="${0.0005 * o.ppm}"/>`); tri(q(104), false);
-      N.T(x(0.275), 0.275, 'bat', { node: `TMODE${s + 1}` }); N[r](x(0.232), 0.245, 'AUTO', 0.0018); N[r](x(0.232), 0.315, 'MAN', 0.0018); N.tx(x(0.215), 0.375, s ? 'CAB TEMP CONT' : 'TEMP CONT', 0.0017);
-      N.T(x(0.117), 0.440, 'bat', { node: `GASP${s + 1}` }); N[r](x(0.079), 0.410, 'AUTO', 0.0016); N[r](x(0.079), 0.475, 'OFF', 0.0016); N.T(x(0.275), 0.455, 'bat', { node: `RECIRC${s + 1}` }); ['HIGH', 'LOW', 'OFF'].forEach((t, i) => N[r](x(0.232), 0.425 + i * 0.038, t, 0.0017)); N.tx(x(0.290), 0.545, 'RECIRC', 0.0018);
-      N.ln(x(0.320), 0.455, x(0.355), 0.455); N.ln(x(0.355), 0.600, x(0.355), 0.390); tri(o.px(N.X(x(0.355)), N.Y(0.385)), true); N.ln(x(0.275), 0.600, x(0.500), 0.600); N.ln(x(0.385), 0.800, x(0.430), 0.800);
+      svg.push(`<path d="${Array.from({ length: 15 }, (_, i) => `${i ? 'L' : 'M'}${q(lerp(24, s ? 104 : 80, i / 14))}`).join('')}" fill="none" stroke="${LINE}" stroke-width="${0.0005 * o.ppm}"/>`); tri(q(s ? 104 : 80), false);
+      N.T(x(0.275), 0.275, 'bat', { node: `TMODE${s + 1}` }); (s ? ['AUTO', 'MAN', 'CAB AT'] : ['AUTO', 'MAN']).forEach((t, i) => N[r](x(0.232), (s ? 0.240 : 0.266) + i * (s ? 0.037 : 0.045), t, 0.0017)); N.tx(x(0.205), 0.368, s ? 'CABIN|TEMP CONTROL' : 'COCKPIT|TEMP CONTROL', 0.0016);
+      N.T(x(0.117), 0.435, 'bat', { node: s ? 'GASP' : 'WSDEF' }); (s ? ['MIX', 'AUTO', 'OFF'] : ['ON', 'OFF']).forEach((t, i) => N[r](x(0.079), (s ? 0.402 : 0.410) + i * (s ? 0.036 : 0.055), t, 0.0016)); N.tx(x(0.104), 0.514, s ? 'GASPER' : 'W/S DEFOG', 0.0016); N.T(x(0.275), 0.455, 'bat', { node: `RECIRC${s + 1}` }); ['HIGH', 'LOW', 'OFF'].forEach((t, i) => N[r](x(0.232), 0.425 + i * 0.038, t, 0.0017)); N.tx(x(0.290), 0.545, 'RECIRC', 0.0018);
+      N.ln(x(0.320), 0.455, x(0.355), 0.455); N.ln(x(0.355), 0.600, x(0.355), 0.390); tri(o.px(N.X(x(0.355)), N.Y(0.385)), true); N.ln(x(0.275), 0.600, x(0.500), 0.600); N.ln(x(0.385), 0.804, x(0.430), 0.804);
       ['PACK', 'BOH', 'DLK'].forEach((id, i) => N.A(x(0.104), 0.590 + i * 0.112, { id: id + (s + 1) })); N.A(x(0.110), 0.925, { id: `BCL${s + 1}` }); N.K(x(0.300), 0.747, 0, [[-58, 'OFF'], [-20, 'LOW'], [20, 'NORM'], [58, 'HI']], 0.0092, `PACK${s + 1}`, [-58, -20, 20, 58]); N.T(x(0.290), 0.885, 'bat', { node: `BLD${s + 1}` });
       ['AUTO', 'LOW', 'CLOSE'].forEach((t, i) => N[l](x(0.335), 0.860 + i * 0.037, t, 0.0016)); N.tx(x(0.235), 0.947, s ? 'BLEED 2' : 'BLEED 1', 0.0018);   // AUTO / LOW / CLOSE
     }
-    N.ln(0.500, 0.600, 0.500, 0.630); N.T(0.500, 0.663, 'lock', { node: 'XBLD' }); N.L(0.547, 0.628, 'OPEN', 0.0016); N.L(0.547, 0.666, 'CLOSE', 0.0016); N.tx(0.500, 0.746, 'CROSSBLEED', 0.0017); N.A(0.500, 0.822, { id: 'XBLD' }); N.T(0.500, 0.893, 'bat', { node: 'BAGG' }); N.tx(0.545, 0.947, 'BAGG', 0.0018);   // (?)
+    N.ln(0.500, 0.600, 0.500, 0.630); N.T(0.500, 0.660, 'lock', { node: 'RAM' }); N.L(0.547, 0.625, 'OPEN', 0.0016); N.L(0.547, 0.659, 'CLOSE', 0.0015); N.tx(0.500, 0.725, 'RAM AIR INLET', 0.0016);
+    N.A(0.500, 0.804, { id: 'XBLD' }); N.T(0.500, 0.907, 'bat', { node: 'XBLD' }); N.L(0.547, 0.884, 'OPEN', 0.0016); N.L(0.547, 0.923, 'CLOSE', 0.0015); N.Rt(0.453, 0.905, 'CROSS|BLEED', 0.0016);   // the light is the crossbleed valve's
   }
 
   // ==== circuit breakers: rows, names, ratings and supplies (tools/breakers.mjs) ====

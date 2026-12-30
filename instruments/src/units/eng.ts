@@ -57,7 +57,7 @@ export function readTorquePct(s: Sim, i: number): number {
 }
 
 /** PW118 real fuel qty (lb): reads legacy Left/Right tanks with fallback to modern FUELSYSTEM tanks and Jet-A 6.7 lb/gal. */
-function readFuelQtyLb(s: Sim, i: number): number {
+export function fuelQtyLb(s: Sim, i: number): number {
   const t0 = s.get('L:EMB120_FP_TEST_T', 'number'); if (t0 > 0 && s.get('E:SIMULATION TIME', 'second') - t0 < 5) return 3000;   // test button of the fueling panel: to full scale
   let gal = s.get(i === 1 ? 'FUEL LEFT QUANTITY' : 'FUEL RIGHT QUANTITY', 'gallons');
   if (gal <= 0) gal = s.get(`FUELSYSTEM TANK QUANTITY:${i}`, 'gallons');
@@ -68,7 +68,7 @@ function readFuelQtyLb(s: Sim, i: number): number {
 /** Main panel: five pairs, 416 x 1024, 3200 px per metre (T6, torque, NH, NP, oil), calibrated to PW118. */
 export const ENGINE: Grid = { pitchX: 211, pitchY: 204.8, r: 92, rows: [
   {
-    brk: ['E1', 'E2'], emerg: true, label: 'T6', unit: '°C x100', min: 200, max: 1000, major: 100, scale: 100,
+    brk: ['E1', 'E2'], emerg: true, label: 'T6', unit: '°C x100', min: 200, max: 1200, major: 100, scale: 100,
     read: (s, i) => s.get(`TURB ENG ITT:${i}`, 'celsius'),
     fmt: (v) => v.toFixed(0),
     bands: [[400, 800, C.green], [800, 816, C.amber]],
@@ -101,15 +101,15 @@ export const ENGINE: Grid = { pitchX: 211, pitchY: 204.8, r: 92, rows: [
     redline: 100,
   },
   {
-    brk: ['E5', 'E6'], label: 'NP', unit: '% x10', min: 0, max: 110, major: 10, scale: 10,
+    brk: ['E5', 'E6'], label: 'NP', unit: '% RPM', min: 30, max: 130, major: 10,
     read: (s, i) => (s.get(`PROP RPM:${i}`, 'rpm') / 1300) * 100 - s.get(`L:EMB120_NP_DIP_${i}`, 'number'),   // dip: propeller tests, overhead-sys.ts
     fmt: (v) => v.toFixed(0),
-    // green 50..100 %, redline 100 %
+    // scale 30..130 as drawn in the manual; below it (feathered, about 20 %) the needle rests on its stop. Green 50..100 %, redline 100 %
     bands: [[50, 100, C.green]],
     redline: 100,
     extra: (ctx, s, i, cx, cy, r) => {
       const fthr = s.get(`PROP FEATHERED:${i}`, 'bool') > 0 || s.get(`PROP BETA:${i}`, 'degrees') > 65;
-      if (fthr) text(ctx, 'FTHR', cx + r * 0.42, cy + r * 0.30, C.amber, 12, 'center');
+      if (fthr) text(ctx, 'FTHR', cx - r * 0.42, cy + r * 0.26, C.amber, 12, 'center');
     },
   },
   {
@@ -124,7 +124,7 @@ export const ENGINE: Grid = { pitchX: 211, pitchY: 204.8, r: 92, rows: [
     direct: true,
     extra: (ctx, s, i, cx, cy, r) => {
       const temp = s.get(`GENERAL ENG OIL TEMPERATURE:${i}`, 'celsius');
-      text(ctx, `${temp.toFixed(0)}°C`, cx + r * 0.50, cy + r * 0.30, oilTempColor(temp), 14, 'center');
+      text(ctx, `${temp.toFixed(0)}°C`, cx - r * 0.46, cy + r * 0.20, oilTempColor(temp), 14, 'center');
     },
   },
 ] };
@@ -132,14 +132,14 @@ export const ENGINE: Grid = { pitchX: 211, pitchY: 204.8, r: 92, rows: [
 /** Centre console: fuel flow over fuel quantity, 424 x 424. */
 export const FUEL: Grid = { pitchX: 211, pitchY: 211, r: 92, rows: [
   {
-    brk: ['F31', 'F32'], label: 'FUEL FLOW', unit: 'PPH x100', min: 0, max: 1000, major: 100, scale: 100,
+    brk: ['F31', 'F32'], label: 'FUEL FLOW', unit: 'PPH x100', min: 0, max: 1200, major: 100, scale: 100,
     read: (s, i) => s.get(`TURB ENG FUEL FLOW PPH:${i}`, 'pounds per hour') || s.get(`ENG FUEL FLOW PPH:${i}`, 'pounds per hour'),
     fmt: (v) => v.toFixed(0),
     bands: [],
   },
   {
     brk: ['F29', 'F30'], lamp: LAMPS.qty, label: 'FUEL QTY', unit: 'LB x1000', min: 0, max: 3000, major: 500, scale: 1000,
-    read: readFuelQtyLb,
+    read: fuelQtyLb,
     fmt: (v) => (Math.round(v / 10) * 10).toFixed(0),
     bands: [[0, 300, C.amber]],
     warnLow: 300,

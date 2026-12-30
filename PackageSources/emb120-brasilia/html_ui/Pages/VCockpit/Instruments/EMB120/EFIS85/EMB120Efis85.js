@@ -1650,7 +1650,7 @@
         "HOR": [0, 256, 192, 192], "FLAP": [192, 256, 192, 192], "OXY": [384, 256, 160, 160], "CLK1": [544, 256, 160, 160], "CLK2": [704, 256, 160, 160],
         "CMP": [864, 256, 160, 64], "CHR": [864, 320, 160, 64], "PBRK": [864, 386, 120, 51],
         "PRESS": [0, 448, 240, 240], "O2C": [240, 448, 192, 192], "CABCT": [784, 634, 152, 152], "SETALT": [432, 530, 240, 90],
-        "OAT": [672, 448, 160, 65], "CABALT": [832, 448, 160, 65], "FF": [672, 515, 120, 53], "FU": [794, 515, 120, 53], "FLPTXT": [676, 574, 344, 30],
+        "OAT": [672, 448, 160, 65], "CABALT": [832, 448, 160, 65], "TOTM": [672, 515, 120, 53], "TOTV": [794, 515, 120, 53], "FLPTXT": [676, 574, 344, 30],
         "GRN0": [0, 700, 74, 60], "GRN1": [78, 700, 74, 60], "GRN2": [156, 700, 74, 60], "RED0": [234, 700, 74, 60], "RED1": [312, 700, 74, 60], "RED2": [390, 700, 74, 60],
         "MW": [470, 692, 144, 86], "MC": [616, 692, 144, 86], "ALARM": [0, 790, 1024, 126],
         "PSTR": [434, 624, 72, 66], "GPUA": [510, 624, 108, 34], "XFO": [622, 624, 38, 66],
@@ -1660,55 +1660,6 @@
         "LSPD": [664, 624, 60, 60], "BGS": [940, 608, 84, 42], "GPWSL": [940, 652, 84, 42],
         "GSL": [0, 920, 1008, 84]
     };
-
-    /**
-     * Category II monitor, started with the CAT II REQUEST switches of the glareshield. Writes, per side: EMB120_CAT2_OK_n (0 dark, 1 amber, 2 green), _LOCCMP_n and _GSCMP_n (the two receivers
-     * differ), _EXLOC_n and _EXGS_n (excessive deviation). The manual names the limits "CAT II limits" without a figure: localizer a third of a dot, glide slope one dot, comparators a third and two thirds [EST].
-     */
-    const LOC = 1 / 3, GS = 1, CLOC = 1 / 3, CGS = 2 / 3;
-    class Cat2 {
-        constructor() {
-            this.locAt = 0;
-            this.gsAt = 0;
-            this.sent = {};
-        }
-        put(s, k, v) { const q = Number(v); if (this.sent[k] !== q) {
-            this.sent[k] = q;
-            s.setL(`EMB120_CAT2_${k}`, q);
-        } }
-        step(s, now) {
-            const L = (n) => s.get(`L:${n}`, 'number'), S = [1, 2], req = S.map((k) => L(LV.cat2(k)) > 0);
-            if (!req[0] && !req[1]) {
-                this.locAt = this.gsAt = 0;
-                for (const k of S)
-                    for (const n of ['OK', 'LOCCMP', 'GSCMP', 'EXLOC', 'EXGS'])
-                        this.put(s, `${n}_${k}`, 0);
-                return;
-            }
-            const own = S.map((k) => nav(s, k, 0)), act = S.map((k) => nav(s, k)), m = apModes(s), ra = cb(s, 'H27') ? -1 : s.get('RADIO HEIGHT', 'feet');
-            if (!own.every((n) => n.loc && n.valid))
-                this.locAt = 0;
-            else if (!this.locAt)
-                this.locAt = now;
-            if (!this.locAt || !own.every((n) => n.gs))
-                this.gsAt = 0;
-            else if (!this.gsAt)
-                this.gsAt = now;
-            const locOk = this.locAt > 0 && now - this.locAt >= 15000, gsOk = this.gsAt > 0 && now - this.gsAt >= 15000, ga = m.vert === 'GA', low = ra >= 0 && ra < 1000, band = ra >= 100 && ra <= 600;
-            const ils = S.map((k, i) => dcpOk(s, k) && receiver(k, L(LV.navSource(k))) !== 0 && act[i].loc && act[i].valid && !act[i].bc);
-            const exLoc = S.map((_, i) => req[i] && ils[i] && band && !ga && Math.abs(act[i].dev) > LOC), exGs = S.map((_, i) => req[i] && ils[i] && act[i].gs && band && !ga && Math.abs(act[i].gsDev) > GS);
-            const all = locOk && gsOk && !own.some((n) => n.bc) && ra >= 0 && ils[0] && ils[1] && S.every((k) => ahrsOk(s, k) && fgcOk(s, k) && L(LV.ehsiFormat(k)) < 2 && [LV.composite, LV.dspXfr, LV.attXfr, LV.hdgXfr, LV.devLin].every((f) => L(f(k)) <= 0))
-                && m.fd && m.ap && (m.lat === 'LOC' || m.latArm === 'LOC') && Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - 25) < 1.5;
-            S.forEach((k, i) => {
-                const cmp = req[i] && ils[i] && low && !ga;
-                this.put(s, `OK_${k}`, req[i] ? (all ? 2 : 1) : 0);
-                this.put(s, `LOCCMP_${k}`, cmp && locOk && Math.abs(own[0].dev - own[1].dev) > CLOC);
-                this.put(s, `GSCMP_${k}`, cmp && gsOk && Math.abs(own[0].gsDev - own[1].gsDev) > CGS);
-                this.put(s, `EXLOC_${k}`, exLoc[i] || (exLoc[1 - i] && act[i].loc));
-                this.put(s, `EXGS_${k}`, exGs[i] || (exGs[1 - i] && act[i].loc)); // what one side finds shows on both
-            });
-        }
-    }
 
     /** Cohesive tungsten bulb palette calibrated to the night cockpit (subtle bulb-to-bulb temperature variation without flat orange discs). */
     const LAMPS = {
@@ -1820,7 +1771,7 @@
         return ftlb > 0 ? (ftlb / 7272) * 100 : pct;
     }
     /** PW118 real fuel qty (lb): reads legacy Left/Right tanks with fallback to modern FUELSYSTEM tanks and Jet-A 6.7 lb/gal. */
-    function readFuelQtyLb(s, i) {
+    function fuelQtyLb(s, i) {
         const t0 = s.get('L:EMB120_FP_TEST_T', 'number');
         if (t0 > 0 && s.get('E:SIMULATION TIME', 'second') - t0 < 5)
             return 3000; // test button of the fueling panel: to full scale
@@ -1833,7 +1784,7 @@
     /** Main panel: five pairs, 416 x 1024, 3200 px per metre (T6, torque, NH, NP, oil), calibrated to PW118. */
     const ENGINE = { pitchX: 211, pitchY: 204.8, r: 92, rows: [
             {
-                brk: ['E1', 'E2'], emerg: true, label: 'T6', unit: '\u00b0C x100', min: 200, max: 1000, major: 100, scale: 100,
+                brk: ['E1', 'E2'], emerg: true, label: 'T6', unit: '\u00b0C x100', min: 200, max: 1200, major: 100, scale: 100,
                 read: (s, i) => s.get(`TURB ENG ITT:${i}`, 'celsius'),
                 fmt: (v) => v.toFixed(0),
                 bands: [[400, 800, C.green], [800, 816, C.amber]],
@@ -1870,16 +1821,16 @@
                 redline: 100,
             },
             {
-                brk: ['E5', 'E6'], label: 'NP', unit: '% x10', min: 0, max: 110, major: 10, scale: 10,
+                brk: ['E5', 'E6'], label: 'NP', unit: '% RPM', min: 30, max: 130, major: 10,
                 read: (s, i) => (s.get(`PROP RPM:${i}`, 'rpm') / 1300) * 100 - s.get(`L:EMB120_NP_DIP_${i}`, 'number'), // dip: propeller tests, overhead-sys.ts
                 fmt: (v) => v.toFixed(0),
-                // green 50..100 %, redline 100 %
+                // scale 30..130 as drawn in the manual; below it (feathered, about 20 %) the needle rests on its stop. Green 50..100 %, redline 100 %
                 bands: [[50, 100, C.green]],
                 redline: 100,
                 extra: (ctx, s, i, cx, cy, r) => {
                     const fthr = s.get(`PROP FEATHERED:${i}`, 'bool') > 0 || s.get(`PROP BETA:${i}`, 'degrees') > 65;
                     if (fthr)
-                        text(ctx, 'FTHR', cx + r * 0.42, cy + r * 0.30, C.amber, 12, 'center');
+                        text(ctx, 'FTHR', cx - r * 0.42, cy + r * 0.26, C.amber, 12, 'center');
                 },
             },
             {
@@ -1894,21 +1845,21 @@
                 direct: true,
                 extra: (ctx, s, i, cx, cy, r) => {
                     const temp = s.get(`GENERAL ENG OIL TEMPERATURE:${i}`, 'celsius');
-                    text(ctx, `${temp.toFixed(0)}\u00b0C`, cx + r * 0.50, cy + r * 0.30, oilTempColor(temp), 14, 'center');
+                    text(ctx, `${temp.toFixed(0)}\u00b0C`, cx - r * 0.46, cy + r * 0.20, oilTempColor(temp), 14, 'center');
                 },
             },
         ] };
     /** Centre console: fuel flow over fuel quantity, 424 x 424. */
     const FUEL = { pitchX: 211, pitchY: 211, r: 92, rows: [
             {
-                brk: ['F31', 'F32'], label: 'FUEL FLOW', unit: 'PPH x100', min: 0, max: 1000, major: 100, scale: 100,
+                brk: ['F31', 'F32'], label: 'FUEL FLOW', unit: 'PPH x100', min: 0, max: 1200, major: 100, scale: 100,
                 read: (s, i) => s.get(`TURB ENG FUEL FLOW PPH:${i}`, 'pounds per hour') || s.get(`ENG FUEL FLOW PPH:${i}`, 'pounds per hour'),
                 fmt: (v) => v.toFixed(0),
                 bands: [],
             },
             {
                 brk: ['F29', 'F30'], lamp: LAMPS.qty, label: 'FUEL QTY', unit: 'LB x1000', min: 0, max: 3000, major: 500, scale: 1000,
-                read: readFuelQtyLb,
+                read: fuelQtyLb,
                 fmt: (v) => (Math.round(v / 10) * 10).toFixed(0),
                 bands: [[0, 300, C.amber]],
                 warnLow: 300,
@@ -1979,6 +1930,110 @@
                         circle(ctx, cx, cy, 8, '#26282b', true);
                     }
                 });
+            });
+        }
+    }
+
+    const PULL = 3; // seconds the knob is held out before it sets
+    /**
+     * FUEL TOTALIZER of the pedestal, pounds: FU = used, FR = remaining; FCTN changes between them. PULL TO SET held out 3 s: FU goes back to zero, FR takes the
+     * total of the quantity indicators; turned, it moves FR up or down. Positions live in L:EMB120_TOT_*; the clicks are in tools/make-cfgs.mjs.
+     * [EST] A flight starts with FR shown, equal to the indicators. The unit does not count without power.
+     */
+    class Totalizer {
+        constructor() {
+            this.seen = [NaN, NaN];
+            this.set = false;
+        }
+        init(s) {
+            this.seen = [NaN, NaN];
+            this.set = false;
+            s.setL('EMB120_TOT_FR_ON', 1);
+            s.setL('EMB120_TOT_USED', 0);
+            s.setL('EMB120_TOT_FR', total(s));
+            s.setL('EMB120_TOT_PULL_T', 0);
+        }
+        step(s) {
+            const on = totalizerOn(s), now = s.get('E:SIMULATION TIME', 'second');
+            let burnt = 0;
+            [1, 2].forEach((i, j) => {
+                const q = s.get(`GENERAL ENG FUEL USED SINCE START:${i}`, 'pounds'), d = q - this.seen[j];
+                this.seen[j] = q;
+                if (d > 0 && d < 500)
+                    burnt += d;
+            });
+            if (!on)
+                return;
+            if (burnt > 0) {
+                s.setL('EMB120_TOT_USED', s.get('L:EMB120_TOT_USED', 'number') + burnt);
+                s.setL('EMB120_TOT_FR', Math.max(0, s.get('L:EMB120_TOT_FR', 'number') - burnt));
+            }
+            const t = s.get('L:EMB120_TOT_PULL_T', 'number');
+            if (!(t > 0))
+                this.set = false;
+            else if (!this.set && now - t >= PULL) {
+                this.set = true;
+                if (s.get('L:EMB120_TOT_FR_ON', 'number') > 0)
+                    s.setL('EMB120_TOT_FR', total(s));
+                else
+                    s.setL('EMB120_TOT_USED', 0);
+            }
+        }
+    }
+    const total = (s) => fuelQtyLb(s, 1) + fuelQtyLb(s, 2);
+    /** Power on the aircraft and its breaker (F33) in. */
+    const totalizerOn = (s) => powered(s) && !cb(s, 'F33');
+    /** What the two windows show: letters, and four digits of which the last is always zero. */
+    const totalizer = (s) => {
+        const fr = s.get('L:EMB120_TOT_FR_ON', 'number') > 0;
+        return [fr ? 'Fr' : 'FU', String(Math.min(9990, Math.max(0, Math.floor(s.get(`L:EMB120_TOT_${fr ? 'FR' : 'USED'}`, 'number') / 10) * 10)))];
+    };
+
+    /**
+     * Category II monitor, started with the CAT II REQUEST switches of the glareshield. Writes, per side: EMB120_CAT2_OK_n (0 dark, 1 amber, 2 green), _LOCCMP_n and _GSCMP_n (the two receivers
+     * differ), _EXLOC_n and _EXGS_n (excessive deviation). The manual names the limits "CAT II limits" without a figure: localizer a third of a dot, glide slope one dot, comparators a third and two thirds [EST].
+     */
+    const LOC = 1 / 3, GS = 1, CLOC = 1 / 3, CGS = 2 / 3;
+    class Cat2 {
+        constructor() {
+            this.locAt = 0;
+            this.gsAt = 0;
+            this.sent = {};
+        }
+        put(s, k, v) { const q = Number(v); if (this.sent[k] !== q) {
+            this.sent[k] = q;
+            s.setL(`EMB120_CAT2_${k}`, q);
+        } }
+        step(s, now) {
+            const L = (n) => s.get(`L:${n}`, 'number'), S = [1, 2], req = S.map((k) => L(LV.cat2(k)) > 0);
+            if (!req[0] && !req[1]) {
+                this.locAt = this.gsAt = 0;
+                for (const k of S)
+                    for (const n of ['OK', 'LOCCMP', 'GSCMP', 'EXLOC', 'EXGS'])
+                        this.put(s, `${n}_${k}`, 0);
+                return;
+            }
+            const own = S.map((k) => nav(s, k, 0)), act = S.map((k) => nav(s, k)), m = apModes(s), ra = cb(s, 'H27') ? -1 : s.get('RADIO HEIGHT', 'feet');
+            if (!own.every((n) => n.loc && n.valid))
+                this.locAt = 0;
+            else if (!this.locAt)
+                this.locAt = now;
+            if (!this.locAt || !own.every((n) => n.gs))
+                this.gsAt = 0;
+            else if (!this.gsAt)
+                this.gsAt = now;
+            const locOk = this.locAt > 0 && now - this.locAt >= 15000, gsOk = this.gsAt > 0 && now - this.gsAt >= 15000, ga = m.vert === 'GA', low = ra >= 0 && ra < 1000, band = ra >= 100 && ra <= 600;
+            const ils = S.map((k, i) => dcpOk(s, k) && receiver(k, L(LV.navSource(k))) !== 0 && act[i].loc && act[i].valid && !act[i].bc);
+            const exLoc = S.map((_, i) => req[i] && ils[i] && band && !ga && Math.abs(act[i].dev) > LOC), exGs = S.map((_, i) => req[i] && ils[i] && act[i].gs && band && !ga && Math.abs(act[i].gsDev) > GS);
+            const all = locOk && gsOk && !own.some((n) => n.bc) && ra >= 0 && ils[0] && ils[1] && S.every((k) => ahrsOk(s, k) && fgcOk(s, k) && L(LV.ehsiFormat(k)) < 2 && [LV.composite, LV.dspXfr, LV.attXfr, LV.hdgXfr, LV.devLin].every((f) => L(f(k)) <= 0))
+                && m.fd && m.ap && (m.lat === 'LOC' || m.latArm === 'LOC') && Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - 25) < 1.5;
+            S.forEach((k, i) => {
+                const cmp = req[i] && ils[i] && low && !ga;
+                this.put(s, `OK_${k}`, req[i] ? (all ? 2 : 1) : 0);
+                this.put(s, `LOCCMP_${k}`, cmp && locOk && Math.abs(own[0].dev - own[1].dev) > CLOC);
+                this.put(s, `GSCMP_${k}`, cmp && gsOk && Math.abs(own[0].gsDev - own[1].gsDev) > CGS);
+                this.put(s, `EXLOC_${k}`, exLoc[i] || (exLoc[1 - i] && act[i].loc));
+                this.put(s, `EXGS_${k}`, exGs[i] || (exGs[1 - i] && act[i].loc)); // what one side finds shows on both
             });
         }
     }
@@ -2114,6 +2169,7 @@
             this.ec = ENG.map(() => ({ on: false, seen: false, out: 50, sent: NaN, hold: 0 }));
             this.ice = { ref: NaN, until: -1 };
             this.lowSpd = { was: false, quiet: false, ack: NaN };
+            this.tot = new Totalizer();
             this.batTest = 0;
             this.propT = 0;
             this.pumpLow = [true, true];
@@ -2170,6 +2226,7 @@
         }
         /** Cold and dark: ALL switches OFF. Engines running (runway/flight): everything ready for flight. */
         init(s) {
+            this.tot.init(s);
             const run = ENG.some((i) => is$1(s, `GENERAL ENG COMBUSTION:${i}`)) ? 1 : 0, set = (o) => { for (const k in o)
                 s.setL(`EMB120_SW_${k}`, o[k]); };
             // Every time the aircraft loads: L: variables outlive a flight, and a cold start left behind used to leave the next flight (engines running)
@@ -2178,11 +2235,11 @@
                 INIT: 1, INV1: run, INV2: run, AUXG1: run, AUXG2: run, TIE1: run, TIE2: run, ALARM: run, NOSMK: run, CABLT: run ? 2 : 0, EMLT: run,
                 APUSOV: 0, EEC1: run, EEC2: run, RUD1: run, RUD2: run, ASK_O: run, ASK_I: run, SMKDET: 0, LEHVY: run,
                 PMP_LF: run, PMP_LR: run, PMP_RF: run, PMP_RR: run, HYD1: run, HYD2: run, PIT2: run, PITX: run, SLIP: run, AOA1: run, AOA2: run, TAT: run, WSH1: run, WSH2: run,
-                TEMP1: 50, TEMP2: 50, TMODE1: run, TMODE2: run, GASP1: run, GASP2: run, RECIRC1: run, RECIRC2: run,
+                TEMP1: 50, TEMP2: 50, TMODE1: run, TMODE2: run * 2, WSDEF: 0, GASP: run, RECIRC1: run, RECIRC2: run,
                 PACK1: run ? 2 : 0, PACK2: run ? 2 : 0, BLD1: run ? 2 : 0, BLD2: run ? 2 : 0,
                 BKB: run, BKBT_T: 0, BELTS: is$1(s, 'CABIN SEATBELTS ALERT SWITCH') ? 1 : 0,
                 RMN: run, RME: run, // RADIO MASTER NORMAL and EMERG on the main panel
-                PRSYS: 0, PRMAN: 0, PRATE: 0, XBLD: 0, BAGG: 0, XFEED: 0, EMERG: 0, EXT: 0, VSEL: 0, WIP1: 0, WIP2: 0,
+                PRSYS: 0, PRMAN: 0, PRATE: 0, XBLD: 0, RAM: 0, XFEED: 0, EMERG: 0, EXT: 0, VSEL: 0, WIP1: 0, WIP2: 0,
                 LETMR: run && is$1(s, 'STRUCTURAL DEICE SWITCH') ? 2 : 1,
                 PRTMR: run && is$1(s, 'PROP DEICE SWITCH:1') ? 2 : 1,
                 INL1: run && is$1(s, 'ENG ANTI ICE:1') ? 1 : 0,
@@ -2682,7 +2739,7 @@
             s.setL('EMB120_HYD_BLU_PSI', Math.round(this.hydPsi[1]));
             s.setL('EMB120_HYD_READY', 1);
             // either engine or the APU keeps both reservoirs at 30 psi, light below 12 psi; the slow leak is [EST]
-            const airGoal = this.air(s, 1) || this.air(s, 2) ? 30 : 0;
+            const airGoal = bleedOk(s, 1) || bleedOk(s, 2) ? 30 : 0;
             if (Number.isNaN(this.resAir))
                 this.resAir = airGoal;
             this.resAir += (airGoal - this.resAir) * (1 - Math.exp(-dt / (airGoal ? 5 : 1800)));
@@ -2702,7 +2759,7 @@
             for (const i of ENG)
                 if (is$1(s, `L:EMB120_PACK_FAIL_${i}`) && sw(s, `PACK${i}`) === 0)
                     s.setL(`EMB120_PACK_FAIL_${i}`, 0); // 218 C shut the pack; only its selector at OFF resets it
-            const packsRunning = ENG.some((i) => sw(s, `PACK${i}`) > 0 && !is$1(s, `L:EMB120_PACK_FAIL_${i}`) && this.air(s, i));
+            const packsRunning = ENG.some((i) => packOn(s, i));
             // PRESS SYS at MAN: the DN / UP knob moves the cabin, here through the altitude the sim's controller aims at
             const man = sw(s, 'PRSYS') === 1 ? sw(s, 'PRMAN') : 0;
             if (man && now - this.manAt > 500) {
@@ -2806,6 +2863,7 @@
                 this.last = now;
                 return;
             } // the variables just set take a moment to read back; after that every link is sent once
+            this.tot.step(s);
             this.ignition(s, now);
             this.steering(s, now);
             this.rudderTrim(s, now);
@@ -2825,8 +2883,10 @@
                 q.cur = cur;
             });
             // Supply ducts: in MAN the knob moves the mixing valve itself, and full hot leads to DUCT OVERHEAT at 118 C; the limiter then shuts the hot air until 107 C. Duct temperatures and times [EST]
+            // CAB AT hands the cabin to the attendant's selector, which is not modelled: AUTO with the knob in the middle [EST]
+            const knob = (i) => (i === 2 && sw(s, 'TMODE2') === 0 ? 50 : sw(s, `TEMP${i}`)), manual = (i) => sw(s, `TMODE${i}`) === i - 1;
             ENG.forEach((i, j) => {
-                const on = sw(s, `PACK${i}`) > 0 && !is$1(s, `L:EMB120_PACK_FAIL_${i}`) && this.air(s, i), goal = !on || this.ductHot[j] ? 30 : sw(s, `TMODE${i}`) > 0 ? 15 + sw(s, `TEMP${i}`) * 0.6 : 5 + sw(s, `TEMP${i}`) * 1.3;
+                const on = packOn(s, i), goal = !on || this.ductHot[j] ? 30 : manual(i) ? 5 + knob(i) * 1.3 : 15 + knob(i) * 0.6;
                 this.duct[j] += (goal - this.duct[j]) * (1 - Math.exp(-dt / 40));
                 if (this.duct[j] > 118)
                     this.ductHot[j] = true;
@@ -2836,7 +2896,7 @@
             });
             // cockpit and cabin temperature: 15.5 to 32.2 C on the knobs with air to the packs, otherwise slowly to the outside air [EST]
             this.last = now;
-            ENG.forEach((i, j) => { const airOk = sw(s, `PACK${i}`) > 0 && !is$1(s, `L:EMB120_PACK_FAIL_${i}`) && this.air(s, i), goal = airOk ? 15.5 + sw(s, `TEMP${i}`) * 0.167 : oat; this.temp[j] = Number.isNaN(this.temp[j]) ? goal : this.temp[j] + (goal - this.temp[j]) * (1 - Math.exp(-dt / (airOk ? 90 : 900))); });
+            ENG.forEach((i, j) => { const airOk = packOn(s, i), goal = airOk ? 15.5 + knob(i) * 0.167 : oat; this.temp[j] = Number.isNaN(this.temp[j]) ? goal : this.temp[j] + (goal - this.temp[j]) * (1 - Math.exp(-dt / (airOk ? 90 : 900))); });
         }
         /** Each AHRS takes 70 s to align on the ground, 18 s in the air, from the moment it gets power. L:EMB120_AHRSn_ALIGN = share still to go, 1 to 0. */
         ahrsAlign(s, now) {
@@ -2856,10 +2916,6 @@
         }
         /** Boots inflated now: 1 outboard wings, 2 middle wings, 3 inboard wings and stabilizers, 4 outboard stabilizers and fin, 0 none. */
         bootStage() { return this.bootTimer > 0 && this.bootTimer < 24 ? Math.floor(this.bootTimer / 6) + 1 : 0; }
-        /** Bleed air at pack i: its engine, or the other engine or the APU through the crossbleed valve. */
-        air(s, i) {
-            return bleedOk(s, i);
-        }
         /** Cockpit, cabin; degrees Celsius. */
         temps() { return this.temp.map((t) => (Number.isNaN(t) ? 22 : t)); }
         /** Main NiCd battery temperature, degrees Celsius [EST]. */
@@ -2916,10 +2972,13 @@
     const monLit = (s) => held(s, 'MON', 4) && !held(s, 'MON', 2);
     const mon = (r) => [r[0], r[1], (s) => { var _a; return (held(s, 'MON', 7) ? monLit(s) : !!((_a = r[2]) === null || _a === void 0 ? void 0 : _a.call(r, s))); }];
     const boot = (t) => [t, Y, (s) => sw(s, 'LETMR') !== 1 && !boots(s)];
+    /** Bleed air at pack i: its engine, or the other engine or the APU through the crossbleed valve. */
     const bleedOk = (s, i) => {
         const eng = (k) => engBleed(s, k) && is$1(s, `GENERAL ENG COMBUSTION:${k}`), apu = apuBleed(s);
         return eng(i) || (i === 1 && apu) || (sw(s, 'XBLD') > 0 && (eng(3 - i) || apu));
     };
+    /** Pack i runs: knob out of OFF, no failure, bleed air, and RAM AIR INLET shut (it must be, to operate the packs). */
+    const packOn = (s, i) => sw(s, `PACK${i}`) > 0 && !is$1(s, `L:EMB120_PACK_FAIL_${i}`) && bleedOk(s, i) && sw(s, 'RAM') === 0;
     const air = (i) => ({
         DOH: ['DUCT|OVHT', Y, (s) => s.get(`L:EMB120_DUCT_OVHT_${i}`, 'bool') > 0 || is$1(s, `L:EMB120_DUCT_HOT_${i}`)],
         PACK: ['PACK|FAIL', Y, (s) => (sw(s, `PACK${i}`) > 0 && !bleedOk(s, i)) || s.get(`L:EMB120_PACK_FAIL_${i}`, 'bool') > 0],
@@ -2929,7 +2988,7 @@
     });
     const tag = (o, f) => { const q = {}; for (const k in o)
         q[f(k)] = o[k]; return q; };
-    const TABLE = Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ INV1: ['INOP', Y, (s) => !sw(s, 'INV1') || busDead(s, 3)], INV2: ['INOP', Y, (s) => !sw(s, 'INV2') || busDead(s, 6)], ESS115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 10)], ESS26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 10)], EMG115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 11)], EMG26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 11)], AUXG1: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 1)], AUXG2: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 2)], EMBUS: ['EMERG|BUS OFF', Y, (s) => busDead(s, 6) || busDead(s, 7)], XFER: ['TRANSFER|FAIL', Y, (s) => s.get('L:EMB120_ELEC_XFER_FAIL', 'bool') > 0], CBUS: ['CENTRAL|BUS OFF', Y, (s) => busDead(s, 1)], BATT: ['BATT|OFF BUS', Y, (s) => !is$1(s, 'ELECTRICAL MASTER BATTERY:1') || is$1(s, 'L:EMB120_ELEC_EMERG')], BUS1: ['BUS 1|OFF', Y, (s) => busDead(s, 2)], BUS2: ['BUS 2|OFF', Y, (s) => busDead(s, 3)], GEN1: ['GEN 1|OFF BUS', Y, (s) => !gen(s, 1)], GEN2: ['GEN 2|OFF BUS', Y, (s) => !gen(s, 2)], DR_ACT: ['FWD|ACTUATOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2 && hydSidePsi(s, 1) < 1000], DR_FWD: ['FWD|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2], DR_CRG: ['CARGO|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:1', 'percent') > 2], DR_SVC: ['SERVICE', R, (s) => s.get('EXIT OPEN:2', 'percent') > 2], APU_START: ['START|CONTACTOR', W$1, (s) => is$1(s, 'APU SWITCH') && apuRpm(s) < 50], APU_OIL: ['LOW|PRESS', Y, (s) => (apuOn(s) && apuRpm(s) < 50) || s.get('L:EMB120_APU_OIL_FAIL', 'bool') > 0], APU_FUEL: ['LOW|PRESS', Y, (s) => (apuOn(s) && (sw(s, 'APUSOV') > 0 || (s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, 2) < 9))) || s.get('L:EMB120_APU_FUEL_FAIL', 'bool') > 0], APU_FSOV: ['CLOSED', W$1, (s) => is$1(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || sw(s, 'APUSOV') > 0) || is$1(s, 'L:EMB120_FIRE_TEST')], APU_GEN: ['GEN|OFF BUS', Y, (s) => apuOn(s) && !apuGen(s)], APU_BLD: ['CLOSED', W$1, (s) => is$1(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || !apuBleed(s))], APU_DUCT: ['DUCT|LEAK', R, (s) => s.get('L:EMB120_APU_DUCT_LEAK', 'bool') > 0], APU_FIRE: ['FIRE', R, (s) => (is$1(s, 'APU ON FIRE DETECTED') && !is$1(s, 'L:EMB120_APU_EXTG')) || is$1(s, 'L:EMB120_FIRE_TEST')], APU_DET: ['INOP', Y, (s) => s.get('L:EMB120_APU_DET_FAIL', 'bool') > 0 || is$1(s, 'L:EMB120_FIRE_TEST')], APU_BTL: ['INOP', Y, (s) => sw(s, 'APUSOV') === 2 || is$1(s, 'L:EMB120_FIRE_TEST')], APU_ABLE: ['ABLE', G$1, (s) => (apuOn(s) && apuRpm(s) > 95 && !is$1(s, 'APU ON FIRE DETECTED')) || is$1(s, 'L:EMB120_FIRE_TEST')], FILT1: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_1', 'bool') > 0], FILT2: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_2', 'bool') > 0], FTMP1: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 1) < 50], FTMP2: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 2) < 50], FPRS1: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 1) < 9 && !PUMPS[0].some((p) => fuelAuto(s, p, 1))], FPRS2: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 2) < 9 && !PUMPS[1].some((p) => fuelAuto(s, p, 2))], XFEED: ['CROSSFEED|OPEN', W$1, (s) => sw(s, 'XFEED') > 0], PMP_LF: pump('PMP_LF', 1), PMP_LR: pump('PMP_LR', 1), PMP_RR: pump('PMP_RR', 2), PMP_RF: pump('PMP_RF', 2), AFTHR: ['ARMED', G$1, (s) => is$1(s, 'L:EMB120_AFTHR_ARMED')], EEC1: ['MANUAL', W$1, (s) => !sw(s, 'EEC1') || is$1(s, 'L:EMB120_EEC_FAULT_1') || is$1(s, 'L:EMB120_EEC_OFF_1')], EEC2: ['MANUAL', W$1, (s) => !sw(s, 'EEC2') || is$1(s, 'L:EMB120_EEC_FAULT_2') || is$1(s, 'L:EMB120_EEC_OFF_2')], IGN1: ['IGNITION', W$1, (s) => ign(s, 1)], IGN2: ['IGNITION', W$1, (s) => ign(s, 2)], RUD_G: ['INOP', Y, (s) => rudInop(s, 1)], RUD_B: ['INOP', Y, (s) => rudInop(s, 2)], RUD_OB: ['OVERBOOST', Y, (s) => s.get('L:EMB120_RUD_OVB', 'bool') > 0], FLP_ASY: ['ASYMMETRY', Y, (s) => Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - s.get('TRAILING EDGE FLAPS RIGHT ANGLE', 'degrees')) > 7], FLP_CTL: ['CONTROL|FAULT', Y, (s) => s.get('L:EMB120_FLP_CTL_FAULT', 'bool') > 0 || s.get('L:EMB120_FLP_OVR_ON', 'bool') > 0 || flapBit(s) > 0], FLP_DIS: ['DISAGREE-|MENT', Y, (s) => s.get('L:EMB120_FLP_DISAGREE', 'bool') > 0], BRK_LO: ['OUTBOARD', G$1, (s) => brk(s, 'LEFT', 'BRKT_O')], BRK_LI: ['INBOARD', G$1, (s) => brk(s, 'LEFT', 'BRKT_I')], BRK_RI: ['INBOARD', G$1, (s) => brk(s, 'RIGHT', 'BRKT_I')], BRK_RO: ['OUTBOARD', G$1, (s) => brk(s, 'RIGHT', 'BRKT_O')], PARK_LP: ['LOW|PRESS', Y, (s) => is$1(s, 'BRAKE PARKING POSITION') && hydSidePsi(s, 2) < 1300], ASK_O: ['INOP', Y, (s) => !sw(s, 'ASK_O') && gearLever(s)], ASK_I: ['INOP', Y, (s) => !sw(s, 'ASK_I') && gearLever(s)], ICE_INOP: ['INOP', Y, (s) => held(s, 'ICETEST', 3) || is$1(s, 'L:EMB120_ICE_DET_FAIL')] }, tag(hyd(1), (k) => `HY1_${k}`)), tag(hyd(2), (k) => `HY2_${k}`)), { LE0: boot('L STAB|OUTBD'), LE1: boot('L STAB|INBD'), LE2: boot('R STAB|INBD'), LE3: boot('R STAB|OUTBD'), LE4: ['NORMAL', G$1, (s) => (sw(s, 'LETMR') !== 1 && boots(s))], LE5: boot('VERTICAL|FIN'), LE6: boot('L WING|OUTBD'), LE7: boot('L WING|MIDDLE'), LE8: boot('L WING|INBD'), LE9: boot('R WING|INBD'), LE10: boot('R WING|MIDDLE'), LE11: boot('R WING|OUTBD'), PRP_L: ['LEFT|INOP', Y, (s) => is$1(s, 'L:EMB120_PROP1_DEICE_FAIL') || is$1(s, 'L:EMB120_PROP_ICE_OIL_1')], PRP_R: ['RIGHT|INOP', Y, (s) => is$1(s, 'L:EMB120_PROP2_DEICE_FAIL') || is$1(s, 'L:EMB120_PROP_ICE_OIL_2')], PRP_N: ['NORMAL', G$1, (s) => (sw(s, 'PRTMR') !== 1 && ENG.some((i) => is$1(s, `GENERAL ENG COMBUSTION:${i}`)))], INL_N1: ['NORMAL', G$1, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) >= 80)], INL_N2: ['NORMAL', G$1, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) >= 80)], INL_F1: ['INOP', Y, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) < 80 && is$1(s, 'GENERAL ENG COMBUSTION:1'))], INL_F2: ['INOP', Y, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) < 80 && is$1(s, 'GENERAL ENG COMBUSTION:2'))], MON: ['INOP', Y, (s) => held(s, 'MON', 4)], TAT: off('TAT'), PIT1: off('PIT1'), PIT2: off('PIT2'), PITX: off('PITX'), SLIP: off('SLIP'), AOA1: off('AOA1'), AOA2: off('AOA2'), WS_ON1: ['ON', G$1, (s) => sw(s, 'WSH1') > 0], WS_ON2: ['ON', G$1, (s) => sw(s, 'WSH2') > 0], WS_F1: ['INOP', Y, (s) => held(s, 'WSTL', 3) || s.get('L:EMB120_WSH_FAIL_1', 'bool') > 0], WS_F2: ['INOP', Y, (s) => held(s, 'WSTR', 3) || s.get('L:EMB120_WSH_FAIL_2', 'bool') > 0] }), tag(air(1), (k) => `${k}1`)), tag(air(2), (k) => `${k}2`)), { XBLD: ['OPEN', W$1, (s) => sw(s, 'XBLD') > 0] });
+    const TABLE = Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ INV1: ['INOP', Y, (s) => !sw(s, 'INV1') || busDead(s, 3)], INV2: ['INOP', Y, (s) => !sw(s, 'INV2') || busDead(s, 6)], ESS115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 10)], ESS26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 10)], EMG115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 11)], EMG26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 11)], AUXG1: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 1)], AUXG2: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 2)], EMBUS: ['EMERG|BUS OFF', Y, (s) => busDead(s, 6) || busDead(s, 7)], XFER: ['TRANSFER|FAIL', Y, (s) => s.get('L:EMB120_ELEC_XFER_FAIL', 'bool') > 0], CBUS: ['CENTRAL|BUS OFF', Y, (s) => busDead(s, 1)], BATT: ['BATT|OFF BUS', Y, (s) => !is$1(s, 'ELECTRICAL MASTER BATTERY:1') || is$1(s, 'L:EMB120_ELEC_EMERG')], BUS1: ['BUS 1|OFF', Y, (s) => busDead(s, 2)], BUS2: ['BUS 2|OFF', Y, (s) => busDead(s, 3)], GEN1: ['GEN 1|OFF BUS', Y, (s) => !gen(s, 1)], GEN2: ['GEN 2|OFF BUS', Y, (s) => !gen(s, 2)], DR_ACT: ['FWD|ACTUATOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2 && hydSidePsi(s, 1) < 1000], DR_FWD: ['FWD|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2], DR_CRG: ['CARGO|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:1', 'percent') > 2], DR_SVC: ['SERVICE', R, (s) => is$1(s, 'L:EMB120_FUEL_HATCH') || is$1(s, 'L:EMB120_ADAPTER_HATCH')], APU_START: ['START|CONTACTOR', W$1, (s) => is$1(s, 'APU SWITCH') && apuRpm(s) < 50], APU_OIL: ['LOW|PRESS', Y, (s) => (apuOn(s) && apuRpm(s) < 50) || s.get('L:EMB120_APU_OIL_FAIL', 'bool') > 0], APU_FUEL: ['LOW|PRESS', Y, (s) => (apuOn(s) && (sw(s, 'APUSOV') > 0 || (s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, 2) < 9))) || s.get('L:EMB120_APU_FUEL_FAIL', 'bool') > 0], APU_FSOV: ['CLOSED', W$1, (s) => is$1(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || sw(s, 'APUSOV') > 0) || is$1(s, 'L:EMB120_FIRE_TEST')], APU_GEN: ['GEN|OFF BUS', Y, (s) => apuOn(s) && !apuGen(s)], APU_BLD: ['CLOSED', W$1, (s) => is$1(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || !apuBleed(s))], APU_DUCT: ['DUCT|LEAK', R, (s) => s.get('L:EMB120_APU_DUCT_LEAK', 'bool') > 0], APU_FIRE: ['FIRE', R, (s) => (is$1(s, 'APU ON FIRE DETECTED') && !is$1(s, 'L:EMB120_APU_EXTG')) || is$1(s, 'L:EMB120_FIRE_TEST')], APU_DET: ['INOP', Y, (s) => s.get('L:EMB120_APU_DET_FAIL', 'bool') > 0 || is$1(s, 'L:EMB120_FIRE_TEST')], APU_BTL: ['INOP', Y, (s) => sw(s, 'APUSOV') === 2 || is$1(s, 'L:EMB120_FIRE_TEST')], APU_ABLE: ['ABLE', G$1, (s) => (apuOn(s) && apuRpm(s) > 95 && !is$1(s, 'APU ON FIRE DETECTED')) || is$1(s, 'L:EMB120_FIRE_TEST')], FILT1: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_1', 'bool') > 0], FILT2: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_2', 'bool') > 0], FTMP1: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 1) < 50], FTMP2: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 2) < 50], FPRS1: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 1) < 9 && !PUMPS[0].some((p) => fuelAuto(s, p, 1))], FPRS2: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 2) < 9 && !PUMPS[1].some((p) => fuelAuto(s, p, 2))], XFEED: ['CROSSFEED|OPEN', W$1, (s) => sw(s, 'XFEED') > 0], PMP_LF: pump('PMP_LF', 1), PMP_LR: pump('PMP_LR', 1), PMP_RR: pump('PMP_RR', 2), PMP_RF: pump('PMP_RF', 2), AFTHR: ['ARMED', G$1, (s) => is$1(s, 'L:EMB120_AFTHR_ARMED')], EEC1: ['MANUAL', W$1, (s) => !sw(s, 'EEC1') || is$1(s, 'L:EMB120_EEC_FAULT_1') || is$1(s, 'L:EMB120_EEC_OFF_1')], EEC2: ['MANUAL', W$1, (s) => !sw(s, 'EEC2') || is$1(s, 'L:EMB120_EEC_FAULT_2') || is$1(s, 'L:EMB120_EEC_OFF_2')], IGN1: ['IGNITION', W$1, (s) => ign(s, 1)], IGN2: ['IGNITION', W$1, (s) => ign(s, 2)], RUD_G: ['INOP', Y, (s) => rudInop(s, 1)], RUD_B: ['INOP', Y, (s) => rudInop(s, 2)], RUD_OB: ['OVERBOOST', Y, (s) => s.get('L:EMB120_RUD_OVB', 'bool') > 0], FLP_ASY: ['ASYMMETRY', Y, (s) => Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - s.get('TRAILING EDGE FLAPS RIGHT ANGLE', 'degrees')) > 7], FLP_CTL: ['CONTROL|FAULT', Y, (s) => s.get('L:EMB120_FLP_CTL_FAULT', 'bool') > 0 || s.get('L:EMB120_FLP_OVR_ON', 'bool') > 0 || flapBit(s) > 0], FLP_DIS: ['DISAGREE-|MENT', Y, (s) => s.get('L:EMB120_FLP_DISAGREE', 'bool') > 0], BRK_LO: ['OUTBOARD', G$1, (s) => brk(s, 'LEFT', 'BRKT_O')], BRK_LI: ['INBOARD', G$1, (s) => brk(s, 'LEFT', 'BRKT_I')], BRK_RI: ['INBOARD', G$1, (s) => brk(s, 'RIGHT', 'BRKT_I')], BRK_RO: ['OUTBOARD', G$1, (s) => brk(s, 'RIGHT', 'BRKT_O')], PARK_LP: ['LOW|PRESS', Y, (s) => is$1(s, 'BRAKE PARKING POSITION') && hydSidePsi(s, 2) < 1300], ASK_O: ['INOP', Y, (s) => !sw(s, 'ASK_O') && gearLever(s)], ASK_I: ['INOP', Y, (s) => !sw(s, 'ASK_I') && gearLever(s)], ICE_INOP: ['INOP', Y, (s) => held(s, 'ICETEST', 3) || is$1(s, 'L:EMB120_ICE_DET_FAIL')] }, tag(hyd(1), (k) => `HY1_${k}`)), tag(hyd(2), (k) => `HY2_${k}`)), { LE0: boot('L STAB|OUTBD'), LE1: boot('L STAB|INBD'), LE2: boot('R STAB|INBD'), LE3: boot('R STAB|OUTBD'), LE4: ['NORMAL', G$1, (s) => (sw(s, 'LETMR') !== 1 && boots(s))], LE5: boot('VERTICAL|FIN'), LE6: boot('L WING|OUTBD'), LE7: boot('L WING|MIDDLE'), LE8: boot('L WING|INBD'), LE9: boot('R WING|INBD'), LE10: boot('R WING|MIDDLE'), LE11: boot('R WING|OUTBD'), PRP_L: ['LEFT|INOP', Y, (s) => is$1(s, 'L:EMB120_PROP1_DEICE_FAIL') || is$1(s, 'L:EMB120_PROP_ICE_OIL_1')], PRP_R: ['RIGHT|INOP', Y, (s) => is$1(s, 'L:EMB120_PROP2_DEICE_FAIL') || is$1(s, 'L:EMB120_PROP_ICE_OIL_2')], PRP_N: ['NORMAL', G$1, (s) => (sw(s, 'PRTMR') !== 1 && ENG.some((i) => is$1(s, `GENERAL ENG COMBUSTION:${i}`)))], INL_N1: ['NORMAL', G$1, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) >= 80)], INL_N2: ['NORMAL', G$1, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) >= 80)], INL_F1: ['INOP', Y, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) < 80 && is$1(s, 'GENERAL ENG COMBUSTION:1'))], INL_F2: ['INOP', Y, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) < 80 && is$1(s, 'GENERAL ENG COMBUSTION:2'))], MON: ['INOP', Y, (s) => held(s, 'MON', 4)], TAT: off('TAT'), PIT1: off('PIT1'), PIT2: off('PIT2'), PITX: off('PITX'), SLIP: off('SLIP'), AOA1: off('AOA1'), AOA2: off('AOA2'), WS_ON1: ['ON', G$1, (s) => sw(s, 'WSH1') > 0], WS_ON2: ['ON', G$1, (s) => sw(s, 'WSH2') > 0], WS_F1: ['INOP', Y, (s) => held(s, 'WSTL', 3) || s.get('L:EMB120_WSH_FAIL_1', 'bool') > 0], WS_F2: ['INOP', Y, (s) => held(s, 'WSTR', 3) || s.get('L:EMB120_WSH_FAIL_2', 'bool') > 0] }), tag(air(1), (k) => `${k}1`)), tag(air(2), (k) => `${k}2`)), { XBLD: ['OPEN', W$1, (s) => sw(s, 'XBLD') > 0] });
     for (const id in DARK) {
         const [t, c, lit] = TABLE[id], out = DARK[id];
         TABLE[id] = [t, c, lit && ((s) => !cb(s, ...out) && lit(s))];
@@ -3144,7 +3203,7 @@
         ['ELEC', any('GEN1', 'GEN2', 'BUS1', 'BUS2', 'CBUS', 'EMBUS', 'XFER', 'ESS115', 'EMG115')],
         ['TRIM|FAIL', (s) => Math.abs(A(s, 'ELEVATOR TRIM PCT', 'percent')) > 95 || A(s, 'L:EMB120_TRIM_FAIL') > 0, true], // red
         ['DUCT|LEAK', any('DLK1', 'DLK2', 'APU_DUCT'), true],
-        ['DOORS', (s) => ([0, 1, 2].some((i) => A(s, `${i > 1 ? 'EXIT' : 'INTERACTIVE POINT'} OPEN:${i}`, 'percent') > 2) || A(s, 'L:EMB120_DOOR_OPEN') > 0) && !cb(s, 'A32'), true],
+        ['DOORS', (s) => ([0, 1].some((i) => A(s, `INTERACTIVE POINT OPEN:${i}`, 'percent') > 2) || ['DOOR_OPEN', 'FUEL_HATCH', 'ADAPTER_HATCH'].some((k) => A(s, `L:EMB120_${k}`) > 0)) && !cb(s, 'A32'), true],
         ['AUTO PLT|FAIL', (s) => A(s, 'L:EMB120_AP_FAIL') > 0 || A(s, 'L:EMB120_YD_FAIL') > 0, true], // red; a failure or an automatic disengagement, not the pilot's button
         ['AURAL|WARNING', (s) => any('BUS1')(s) || cb(s, 'H8')], // the aural warning unit is on DC bus 1
         ['CREW|OXY', (s) => A(s, 'L:EMB120_OXY_PSI') > 0 && A(s, 'L:EMB120_OXY_PSI') < 400],
@@ -3383,15 +3442,16 @@
             }));
         }
         windows(at, pw, t) {
-            const s = this.sim, sum = (n, u) => s.get(`${n}:1`, u) + s.get(`${n}:2`, u), r = (v, q) => String(Math.round(v / q) * q || 0);
+            const s = this.sim, r = (v, q) => String(Math.round(v / q) * q || 0);
             const v = (k, str, ...brk) => at(k, (c, cw, ch) => { c.fillStyle = '#0a0706'; c.fillRect(0, 0, cw, ch); if (pw && !cb(s, ...brk))
                 text(c, str, cw / 2, ch * 0.54, LCD, ch * 0.66, 'center'); });
             const cabAltW = A(s, 'L:EMB120_ELEC_READY') > 0 ? A(s, 'L:EMB120_CAB_ALT') : s.get('PRESSURIZATION CABIN ALTITUDE', 'feet');
             v('SETALT', r(preselected(s), 100), 'H31');
             v('OAT', r(s.get('AMBIENT TEMPERATURE', 'celsius'), 1), 'F23');
             v('CABALT', r(cabAltW, 50));
-            v('FF', r(sum('TURB ENG FUEL FLOW PPH', 'pounds per hour'), 10), 'F33');
-            v('FU', r(sum('GENERAL ENG FUEL USED SINCE START', 'pounds'), 1), 'F33');
+            const [mode, lb] = totalizer(s);
+            v('TOTM', mode, 'F33');
+            v('TOTV', lb, 'F33');
             at('CABCT', (c, q) => withLamp(s, LAMPS.warm, (face, _l, g) => {
                 const m = q / 2, R = m * 0.95, goal = Math.max(0, s.get('PRESSURIZATION CABIN ALTITUDE GOAL', 'feet')) / 1000, pt = (a, k) => [m + Math.sin(rad(a)) * R * k, m - Math.cos(rad(a)) * R * k];
                 paintDialFace(c, m, m, m * 0.97, face([8, 9, 10]), g);
