@@ -174,6 +174,18 @@ for s in (1, -1):
     for y in (-.12, -.27, -.42): slab([(s * .700, y - .006), (s * .700, y + .006), (s * .748, y + .006), (s * .748, y - .006)], 5.690, 5.640, 'z', 'steel', (120, 124, 128), b=.002)
     # crank of the pedals: shaft from its housing to the bulkhead
     tube([(s * .4315, -.014, 5.52), (s * .4315, -.014, 5.69)], .0075, 'steel', (150, 154, 158), 12)
+# the well is deeper than it was drawn: from 5.585 on everything goes forward by DEEP, what lies between is drawn out
+DEEP = .232; far_ = lambda z: z + DEEP * np.clip((z - 5.555) / .030, 0, 1)
+for (w, kind), L in OUT.items():
+    for i, (P, no, uv, c, I) in enumerate(L):
+        P = A(P, float).copy(); P[:, 2] = far_(P[:, 2]) if np.ptp(P[:, 2]) > .012 else P[:, 2] + far_(P[:, 2].mean()) - P[:, 2].mean()   # small parts keep their shape
+        r = np.arange(len(P)); ax = np.abs(no).argmax(1); L[i] = (P, no, np.c_[P[r, np.where(ax == 0, 2, 0)], -P[r, np.where(ax == 1, 2, 1)]] / FINE[kind][1], c, I)
+ZB += DEEP; ZF = ZB - .013
+k_ = 0
+for p in d['meshes'][N[ix['CK_MAIN_PANEL']]['mesh']]['primitives']:   # the black plate that closed the well goes behind it
+    P = g.acc(p['attributes']['POSITION'])[:, :3].astype(float).copy(); k = P[:, 2] > 5.65; k_ += k.sum()
+    if k.any(): P[k, 2] += DEEP + .02; p['attributes'] = dict(p['attributes'], POSITION=g.add(f32(P), 'VEC3'))
+print('plate behind the well', k_)
 # strip under the instruments, with its edge turned back
 YB, YL = .0675, .0405; zf = lambda y: BACK(y) - .0004
 for a, b in ((.184, .772), (-.772, -.184)):
@@ -217,9 +229,9 @@ from PIL import Image
 for k, im in (('ALBD', c), ('COMP', np.stack([ao, rg, 0 * rg], -1)), ('NORM', nm * 127.5 + 127.5)): Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(f'{TX}/EMB120_MAT_{k}.PNG'); d['images'].append({'uri': f'../texture/EMB120_MAT_{k}.PNG'}); d['textures'].append({'sampler': 0, 'source': len(d['images']) - 1})
 k = len(d['textures']) - 3; d['materials'].append({'name': 'EMB120_CkMat', 'pbrMetallicRoughness': {'baseColorTexture': {'index': k}, 'metallicRoughnessTexture': {'index': k + 1}, 'metallicFactor': 0., 'roughnessFactor': 1.}, 'normalTexture': {'index': k + 2}, 'occlusionTexture': {'index': k + 1}, 'doubleSided': True}); FINE['mat'] = (len(d['materials']) - 1, .205)
 for s in (1, -1):
-    for x0, x1, z0, z1 in ([(.1845, .748, 5.02, 5.665)] if s > 0 else [(.1845, .748, 5.278, 5.665), (.350, .748, 5.02, 5.278), (.1845, .211, 5.02, 5.278)]):   # on the right it leaves the well of the free fall levers open
+    for x0, x1, z0, z1 in ([(.1845, .748, 5.02, ZF)] if s > 0 else [(.1845, .748, 5.278, ZF), (.350, .748, 5.02, 5.278), (.1845, .211, 5.02, 5.278)]):   # on the right it leaves the well of the free fall levers open
         slab([(s * x0, z0), (s * x0, z1), (s * x1, z1), (s * x1, z0)], FL - .001, FL + .0032, 'y', 'mat', (255, 255, 255), b=.0008)
-    slab([(s * .122, 5.47), (s * .122, 5.665), (s * .186, 5.665), (s * .186, 5.47)], FL - .001, FL + .0032, 'y', 'mat', (255, 255, 255))
+    slab([(s * .122, 5.47), (s * .122, ZF), (s * .186, ZF), (s * .186, 5.47)], FL - .001, FL + .0032, 'y', 'mat', (255, 255, 255))
 def onto(where, org, fn, turn=np.eye(3)):   # what fn draws goes to another part, in that part's own axes
     n0 = {k: len(v) for k, v in OUT.items()}; fn()
     for (w, kind), L in list(OUT.items()):
@@ -240,6 +252,7 @@ def loft(L, kind, rgb, ends=(True, True)):   # closed loops of the same length, 
 # control columns: straight under the hub of the wheel, a body with round corners and on it the elbow that carries the hub; leather boot at the foot
 YK = (116, 124, 131)
 for S_, s in (('L', 1), ('R', -1)):
+    N[ix[f'YOKE_COLUMN_{S_}']]['translation'][0] += s * .035   # wheel and column on the middle of the seat
     n = N[ix[f'YOKE_COLUMN_{S_}_MESH']]; o = world(ix[f'YOKE_COLUMN_{S_}']); cx = world(ix[f'YOKE_WHEEL_{S_}'])[0]; cz = 5.332; gone = 0
     for p in d['meshes'][n['mesh']]['primitives']:   # the old round tube, its foot and its box stood 5 cm beside the hub
         if MT[p['material']] not in ('EMB120_CkParts', 'EMB120_CkSteelFine'): continue
@@ -261,7 +274,7 @@ for S_, s in (('L', 1), ('R', -1)):
     n0 = len(OUT.get(('CK_FOOTWELL', 'glare'), [])); loft(L, 'glare', (27, 24, 22), (False, False)); OUT.setdefault((n['name'], 'glare'), []).append(OUT[('CK_FOOTWELL', 'glare')].pop()); n0 or OUT.pop(('CK_FOOTWELL', 'glare'))
 
 # rudder pedals, measured on the photographs: hung from above, their foot at the bend of the tunnel, three rows of two windows, ribbed bars at the top and the heel, leaning 24 degrees
-PH, PW, LEAN, FOOT = .168, .057, np.radians(24), (-.195, 5.530); PC = (104, 111, 116)
+PH, PW, LEAN, FOOT = .168, .057, np.radians(24), (-.185, 5.660); PC = (104, 111, 116); ADJ = .065   # the crank moves them this much either way
 def pad():   # drawn upright: x, height, -z to the pilot
     rows = np.linspace(.020, .150, 4)
     for a, b in zip(rows, rows[1:]):
@@ -289,18 +302,18 @@ def hangers():   # straps up behind the instruments, and the shaft across
     tube([(-PW - .006, y0 + .040, z0 - .002), (0, y0 + .040, z0 - .002), (PW + .006, y0 + .040, z0 - .002)], .0070, 'steel', (120, 124, 126), 14)
 TURN = A([[1., 0, 0], [0, np.cos(LEAN), -np.sin(LEAN)], [0, np.sin(LEAN), np.cos(LEAN)]]); q12 = lambda a: [float(np.sin(np.radians(a) / 2)), 0., 0., float(np.cos(np.radians(a) / 2))]
 for S_, s in (('L', 1), ('R', -1)):
-    for e_, x in (('L', .595 if s > 0 else -.222), ('R', .222 if s > 0 else -.595)):
+    for e_, x in (('L', .595 if s > 0 else -.205), ('R', .205 if s > 0 else -.595)):
         nm = f'PEDAL_{S_}_{e_}'; n = N[ix[nm]]; n['translation'] = [x, *FOOT]
         onto(f'KIT_{nm}_GRID', np.zeros(3), pad, TURN); onto(f'KIT_{nm}_ARM', np.zeros(3), arms, TURN); onto(f'KIT_{nm}_ARM', np.zeros(3), hangers)
         for a in d['animations']:
             for c_ in a['channels']:
                 w_ = N[c_['target']['node']]['name']; q = a['samplers'][c_['sampler']]
-                if w_ == nm: v = g.acc(q['output']).astype(float); v[:, 0] = x; v[:, 1] = FOOT[0]; v[:, 2] = FOOT[1] + (v[:, 2] - 5.560) * .75; q['output'] = g.add(f32(v), 'VEC3', None)
+                if w_ == nm: v = g.acc(q['output']).astype(float); v[:, 0] = x; v[:, 1] = FOOT[0]; v[:, 2] = FOOT[1] + v[:, 2] - 5.560; q['output'] = g.add(f32(v), 'VEC3', None)
                 if w_ == nm + '_TOE': t = g.acc(q['input']).ravel(); a1 = 11 / 17; v = g.acc(q['output']).astype(float); v = A([q12(np.degrees(2 * np.arcsin(r[0])) * a1) for r in v]); q['output'] = g.add(f32(v), 'VEC4', None)
     for a in d['animations']:
         for c_ in a['channels']:
-            if N[c_['target']['node']]['name'] == f'PED_ADJ_{S_}' and c_['target']['path'] == 'translation': q = a['samplers'][c_['sampler']]; q['output'] = g.add(f32(g.acc(q['output']) * .55), 'VEC3', None)
-    N[ix[f'PED_ADJ_{S_}']]['translation'] = [0., 0., -.0121]
+            if N[c_['target']['node']]['name'] == f'PED_ADJ_{S_}' and c_['target']['path'] == 'translation': q = a['samplers'][c_['sampler']]; q['output'] = g.add(f32(g.acc(q['output']) * ADJ / .022), 'VEC3', None)
+    N[ix[f'PED_ADJ_{S_}']]['translation'] = [0., 0., -ADJ]
 
 def flush(where):
     prims = []
