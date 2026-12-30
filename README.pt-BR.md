@@ -39,6 +39,16 @@ Algumas funções são estimativas, como as das teclas MODE, A/B e RNG do painel
 
 ![Cabine da 0.8.39, renderizada fora do simulador](docs/cabine-0839.jpg)
 
+## Pinturas
+
+Cada uma é uma opção separada na escolha de aeronaves, com a matrícula dela no painel. Para fazer a sua, veja o [paintkit](docs/paintkit/README.pt-BR.md). As imagens são renders do modelo, feitos fora do simulador.
+
+| ![Passaredo, PT-SLE](docs/liveries/PT-SLE.jpg)<br>**Passaredo**<br>`PT-SLE` | ![InterBrasil Star, PP-ISE](docs/liveries/PP-ISE.jpg)<br>**InterBrasil Star**<br>`PP-ISE` | ![Rio-Sul, cores da Varig, PT-SLD](docs/liveries/PT-SLD.jpg)<br>**Rio-Sul, cores da Varig**<br>`PT-SLD` |
+|:---:|:---:|:---:|
+| ![Rio-Sul, 1990, PT-SRC](docs/liveries/PT-SRC.jpg)<br>**Rio-Sul, 1990**<br>`PT-SRC` | ![Nordeste, cores da Varig, PT-MNG](docs/liveries/PT-MNG.jpg)<br>**Nordeste, cores da Varig**<br>`PT-MNG` | ![Força Aérea Brasileira C-97, branco, FAB2008](docs/liveries/FAB-2008.jpg)<br>**Força Aérea Brasileira C-97, branco**<br>`FAB2008` |
+| ![Força Aérea Brasileira C-97, cinza, FAB2020](docs/liveries/FAB-2020.jpg)<br>**Força Aérea Brasileira C-97, cinza**<br>`FAB2020` | ![OceanAir, letras azuis, PT-SLC](docs/liveries/PT-SLC.jpg)<br>**OceanAir, letras azuis**<br>`PT-SLC` | ![OceanAir, letras vermelhas, PT-SRF](docs/liveries/PT-SRF.jpg)<br>**OceanAir, letras vermelhas**<br>`PT-SRF` |
+| ![SETE Linhas Aéreas, PR-STE](docs/liveries/PR-STE.jpg)<br>**SETE Linhas Aéreas**<br>`PR-STE` | ![Rico Linhas Aéreas, PT-WJG](docs/liveries/PT-WJG.jpg)<br>**Rico Linhas Aéreas**<br>`PT-WJG` | ![Embraer, demonstração, PP-PSC](docs/liveries/PP-PSC.jpg)<br>**Embraer, demonstração**<br>`PP-PSC` |
+
 ## Como usar
 
 São três comandos, rodados na pasta do repositório:
