@@ -175,7 +175,7 @@ for s in (1, -1):
     # crank of the pedals: shaft from its housing to the bulkhead
     tube([(s * .4315, -.014, 5.52), (s * .4315, -.014, 5.69)], .0075, 'steel', (150, 154, 158), 12)
 # the well is deeper than it was drawn: from 5.585 on everything goes forward by DEEP, what lies between is drawn out
-DEEP = .232; far_ = lambda z: z + DEEP * np.clip((z - 5.555) / .030, 0, 1)
+DEEP = .280; far_ = lambda z: z + DEEP * np.clip((z - 5.555) / .030, 0, 1)
 for (w, kind), L in OUT.items():
     for i, (P, no, uv, c, I) in enumerate(L):
         P = A(P, float).copy(); P[:, 2] = far_(P[:, 2]) if np.ptp(P[:, 2]) > .012 else P[:, 2] + far_(P[:, 2].mean()) - P[:, 2].mean()   # small parts keep their shape
@@ -184,7 +184,7 @@ ZB += DEEP; ZF = ZB - .013
 k_ = 0
 for p in d['meshes'][N[ix['CK_MAIN_PANEL']]['mesh']]['primitives']:   # the black plate that closed the well goes behind it
     P = g.acc(p['attributes']['POSITION'])[:, :3].astype(float).copy(); k = P[:, 2] > 5.65; k_ += k.sum()
-    if k.any(): P[k, 2] += DEEP + .02; p['attributes'] = dict(p['attributes'], POSITION=g.add(f32(P), 'VEC3'))
+    if k.any(): P[k, 2] += DEEP + .005; p['attributes'] = dict(p['attributes'], POSITION=g.add(f32(P), 'VEC3'))
 print('plate behind the well', k_)
 # strip under the instruments, with its edge turned back
 YB, YL = .0675, .0405; zf = lambda y: BACK(y) - .0004
@@ -274,7 +274,7 @@ for S_, s in (('L', 1), ('R', -1)):
     n0 = len(OUT.get(('CK_FOOTWELL', 'glare'), [])); loft(L, 'glare', (27, 24, 22), (False, False)); OUT.setdefault((n['name'], 'glare'), []).append(OUT[('CK_FOOTWELL', 'glare')].pop()); n0 or OUT.pop(('CK_FOOTWELL', 'glare'))
 
 # rudder pedals, measured on the photographs: hung from above, their foot at the bend of the tunnel, three rows of two windows, ribbed bars at the top and the heel, leaning 24 degrees
-PH, PW, LEAN, FOOT = .168, .057, np.radians(24), (-.185, 5.660); PC = (104, 111, 116); ADJ = .065   # the crank moves them this much either way
+PH, PW, LEAN, BIG, FOOT = .168, .057, np.radians(24), 1.18, (FL + .0335, 5.765); PC = (104, 111, 116); ADJ, RUD = (-.120, 0., .027), .028   # they stand on the floor, far under the instruments; the crank brings them this much to the pilot, or away; travel of the rudder
 def pad():   # drawn upright: x, height, -z to the pilot
     rows = np.linspace(.020, .150, 4)
     for a, b in zip(rows, rows[1:]):
@@ -296,24 +296,27 @@ def arms():
         for a, b in zip(V_, V_[1:]): slab([side(a), side(b), (.0075, b), (.0075, a)], *(X_ if x > 0 else X_), 'x', 'paint', PC)
         foot = [(-.0045 + .0130 * np.cos(t), .004 - .0125 * np.sin(t)) for t in np.linspace(0, np.pi, 11)]; slab(foot, *X_, 'x', 'paint', PC)
         rivets([(x * (PW + .0060), -.001, -.0045)], (x, 0, 0), (150, 154, 156), .0060)
-def hangers():   # straps up behind the instruments, and the shaft across
-    c, s_ = np.cos(LEAN), np.sin(LEAN); y0, z0 = (PH + .002) * c, (PH + .002) * s_
-    for x in (-1, 1): X_ = sorted((x * (PW + .0022), x * (PW + .0060)), key=abs); slab([(z0 - .007, y0 - .004), (z0 + .007, y0 - .004), (.052, .330), (.038, .330)], *X_, 'x', 'paint', PC)
-    tube([(-PW - .006, y0 + .040, z0 - .002), (0, y0 + .040, z0 - .002), (PW + .006, y0 + .040, z0 - .002)], .0070, 'steel', (120, 124, 126), 14)
-TURN = A([[1., 0, 0], [0, np.cos(LEAN), -np.sin(LEAN)], [0, np.sin(LEAN), np.cos(LEAN)]]); q12 = lambda a: [float(np.sin(np.radians(a) / 2)), 0., 0., float(np.cos(np.radians(a) / 2))]
+def shoes():   # what carries a pedal: a lug under each arm on a shoe that slides on the floor, and the shaft through both
+    h = FOOT[0] - FL - .0032
+    for x in (-1, 1):
+        x0 = x * (PW + .0041) * BIG; slab([(-.016, -h + .006), (.030, -h + .006), (.012, .006), (-.006, .006)], *sorted((x0 - x * .0075, x0 - x * .0035)), 'x', 'paint', PC)
+        slab([(x0 - .012, -.030), (x0 + .012, -.030), (x0 + .012, .052), (x0 - .012, .052)], -h, -h + .007, 'y', 'paint', (70, 75, 79), .0015)
+    tube([(-(PW + .006) * BIG, 0, .001), (0, 0, .001), ((PW + .006) * BIG, 0, .001)], .0062, 'steel', (120, 124, 126), 14)
+TURN = A([[1., 0, 0], [0, np.cos(LEAN), -np.sin(LEAN)], [0, np.sin(LEAN), np.cos(LEAN)]]) * BIG; q12 = lambda a: [float(np.sin(np.radians(a) / 2)), 0., 0., float(np.cos(np.radians(a) / 2))]
 for S_, s in (('L', 1), ('R', -1)):
-    for e_, x in (('L', .595 if s > 0 else -.205), ('R', .205 if s > 0 else -.595)):
+    for e_, x in (('L', .595 if s > 0 else -.212), ('R', .212 if s > 0 else -.595)):
         nm = f'PEDAL_{S_}_{e_}'; n = N[ix[nm]]; n['translation'] = [x, *FOOT]
-        onto(f'KIT_{nm}_GRID', np.zeros(3), pad, TURN); onto(f'KIT_{nm}_ARM', np.zeros(3), arms, TURN); onto(f'KIT_{nm}_ARM', np.zeros(3), hangers)
+        onto(f'KIT_{nm}_GRID', np.zeros(3), pad, TURN); onto(f'KIT_{nm}_ARM', np.zeros(3), arms, TURN); onto(f'KIT_{nm}_ARM', np.zeros(3), shoes)
+        for k in (-1, 1): x0 = x + k * (PW + .0041) * BIG; slab([(x0 - .005, FOOT[1] + ADJ[0] - RUD - .045), (x0 + .005, FOOT[1] + ADJ[0] - RUD - .045), (x0 + .005, ZF), (x0 - .005, ZF)], FL + .002, FL + .0048, 'y', 'paint', (52, 55, 58), .001)   # its guide
         for a in d['animations']:
             for c_ in a['channels']:
                 w_ = N[c_['target']['node']]['name']; q = a['samplers'][c_['sampler']]
-                if w_ == nm: v = g.acc(q['output']).astype(float); v[:, 0] = x; v[:, 1] = FOOT[0]; v[:, 2] = FOOT[1] + v[:, 2] - 5.560; q['output'] = g.add(f32(v), 'VEC3', None)
+                if w_ == nm: v = g.acc(q['output']).astype(float); v[:, 0] = x; v[:, 1] = FOOT[0]; v[:, 2] = FOOT[1] + (v[:, 2] - 5.560) * RUD / .040; q['output'] = g.add(f32(v), 'VEC3', None)
                 if w_ == nm + '_TOE': t = g.acc(q['input']).ravel(); a1 = 11 / 17; v = g.acc(q['output']).astype(float); v = A([q12(np.degrees(2 * np.arcsin(r[0])) * a1) for r in v]); q['output'] = g.add(f32(v), 'VEC4', None)
     for a in d['animations']:
         for c_ in a['channels']:
-            if N[c_['target']['node']]['name'] == f'PED_ADJ_{S_}' and c_['target']['path'] == 'translation': q = a['samplers'][c_['sampler']]; q['output'] = g.add(f32(g.acc(q['output']) * ADJ / .022), 'VEC3', None)
-    N[ix[f'PED_ADJ_{S_}']]['translation'] = [0., 0., -ADJ]
+            if N[c_['target']['node']]['name'] == f'PED_ADJ_{S_}' and c_['target']['path'] == 'translation': q = a['samplers'][c_['sampler']]; t = g.acc(q['input']).ravel(); q['input'] = g.add(f32([[t[0]], [(t[0] + t[-1]) / 2], [t[-1]]]), 'SCALAR', None); q['output'] = g.add(f32([[0, 0, z] for z in ADJ]), 'VEC3', None)
+    N[ix[f'PED_ADJ_{S_}']]['translation'] = [0., 0., ADJ[0]]
 
 def flush(where):
     prims = []
