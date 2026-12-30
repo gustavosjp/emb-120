@@ -2,6 +2,10 @@
 
 **English** | [Português (BR)](README.pt-BR.md)
 
+## ⬇️ [Download the aircraft (0.9.10, 350 MB)](https://github.com/gustavosjp/emb-120/releases/download/v0.9.10/emb120-brasilia-0.9.10.zip)
+
+Already compiled, just install it: close the simulator, delete the old `emb120-brasilia` folder if you have one, and extract the zip into your `Community` folder. [Step by step and news](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.10) · [All versions](https://github.com/gustavosjp/emb-120/releases)
+
 Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and 12 liveries: Passaredo (`PT-SLE`) and 11 others.
 
 Current version: **0.9.10** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.

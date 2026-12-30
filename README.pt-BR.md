@@ -2,6 +2,10 @@
 
 [English](README.md) | **Português (BR)**
 
+## ⬇️ [Baixar o avião (0.9.10, 350 MB)](https://github.com/gustavosjp/emb-120/releases/download/v0.9.10/emb120-brasilia-0.9.10.zip)
+
+Já compilado, é só instalar: feche o simulador, apague a pasta `emb120-brasilia` antiga, se houver, e extraia o zip na sua pasta `Community`. [Passo a passo e novidades](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.10) · [Todas as versões](https://github.com/gustavosjp/emb-120/releases)
+
 Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e 12 pinturas: Passaredo (`PT-SLE`) e mais 11.
 
 Versão atual: **0.9.10** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
