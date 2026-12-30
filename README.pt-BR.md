@@ -4,16 +4,17 @@
 
 Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e 12 pinturas: Passaredo (`PT-SLE`) e mais 11.
 
-Versão atual: **0.9.9** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
+Versão atual: **0.9.10** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
 
 ### Novidades desde a 0.9.0
 
-- Cobertura do painel, vão dos pés e pedais refeitos como os reais: aba fina de plástico duro sobre uma régua inclinada que sobe no meio, painéis do piloto automático em ângulo, pedais apoiados no piso e sem o vão aberto ao lado do pedestal.
+- Cobertura do painel, vão dos pés e pedais refeitos como os reais: aba fina de plástico duro sobre uma régua inclinada que sobe no meio, painéis do piloto automático em ângulo e sem o vão aberto ao lado do pedestal. Os pedais ficam apoiados no piso, bem ao fundo, e a manivela os traz para perto do piloto.
 - Bancos dos pilotos refeitos como os reais: almofada de tecido com recorte na frente para o manche, laterais de vinil escuro e costuras. Painéis com aparência de metal pintado, e brilho próprio para plásticos, metais e cobertura do painel.
 - Pedestal das manetes refeito como o real: manetes, GUST LOCK, manopla do flap com o setor e os batentes, e os botões do painel POWER PLANT. As manetes de condição descem até a trava vermelha, em FEATHER. Para cortar o combustível, aperte a manete ali e puxe em até quatro segundos.
 - Pouso mais macio: amortecedores mais longos, e pernas do trem que afundam e se estendem junto com eles.
 - Texturas limpas na cabine de passageiros e na cabine dos pilotos, sem manchas nem listras, e desgaste leve e nítido na fuselagem de todas as pinturas e do paintkit.
 - Porta da cabine e janelas laterais inteiras: a parte vista por fora se mexe junto com a de dentro.
+- Colunas dos manches alinhadas com os volantes e com o meio do assento, com coifa de couro mais estreita, e o vão das alavancas do trem de emergência todo livre.
 - Caixa LOW SPEED ALARM no tamanho e no lugar da real, logo atrás da borda da cobertura do painel, barra de puxar ao longo do peitoril das janelas laterais, e vidros sem reflexo do lado dos pilotos.
 - Piloto automático que segura a altitude e o nivelamento, e trem de emergência em que cada perna desce quando se puxa a dela.
 - Mais 11 pinturas, cada uma como opção separada na escolha de aeronaves, com a matrícula dela no painel.

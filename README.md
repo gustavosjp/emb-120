@@ -4,16 +4,17 @@
 
 Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and 12 liveries: Passaredo (`PT-SLE`) and 11 others.
 
-Current version: **0.9.9** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
+Current version: **0.9.10** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
 
 ### New since 0.9.0
 
-- Glareshield, foot wells and rudder pedals rebuilt after the real ones: a thin hard plastic hood over an inclined strip that steps up in the middle, angled autopilot panels, pedals that stand on the floor, and no more open gap beside the control stand.
+- Glareshield, foot wells and rudder pedals rebuilt after the real ones: a thin hard plastic hood over an inclined strip that steps up in the middle, angled autopilot panels, and no more open gap beside the control stand. The pedals stand on the floor, far under the instruments, and the crank slides them towards the pilot.
 - Pilots' seats rebuilt after the real ones: tweed cushion cut out at the front for the control column, dark vinyl sides and seams. Panels that look like painted metal, and a gloss of its own for plastics, metals and glareshield.
 - Control stand rebuilt after the real one: levers, GUST LOCK, flap lever with its sector and gates, and the buttons of the POWER PLANT panel. The condition levers go down to the red stop at FEATHER. To cut the fuel, press the lever there and pull it within four seconds.
 - Softer landing: longer shock struts, and landing gear legs that sink and extend with them.
 - Clean textures in the passenger cabin and in the cockpit, with no stains or stripes, and light, crisp wear on the fuselage of every livery and of the paintkit.
 - Cockpit door and side windows in one piece: the part seen from outside moves with the inside one.
+- Control columns in line with their wheels and with the middle of the seat, with a narrower leather boot, and the well of the emergency gear levers fully open.
 - LOW SPEED ALARM box at the size and place of the real one, just behind the edge of the glareshield, pull bar along the sill of the side windows, and windows without a mirror on the pilots' side.
 - An autopilot that holds altitude and level flight, and an emergency gear extension where each leg drops when its own handle is pulled.
 - 11 more liveries, each one its own option in the aircraft selection, with its registration on the instrument panel.
