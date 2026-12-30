@@ -217,18 +217,90 @@ from PIL import Image
 for k, im in (('ALBD', c), ('COMP', np.stack([ao, rg, 0 * rg], -1)), ('NORM', nm * 127.5 + 127.5)): Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(f'{TX}/EMB120_MAT_{k}.PNG'); d['images'].append({'uri': f'../texture/EMB120_MAT_{k}.PNG'}); d['textures'].append({'sampler': 0, 'source': len(d['images']) - 1})
 k = len(d['textures']) - 3; d['materials'].append({'name': 'EMB120_CkMat', 'pbrMetallicRoughness': {'baseColorTexture': {'index': k}, 'metallicRoughnessTexture': {'index': k + 1}, 'metallicFactor': 0., 'roughnessFactor': 1.}, 'normalTexture': {'index': k + 2}, 'occlusionTexture': {'index': k + 1}, 'doubleSided': True}); FINE['mat'] = (len(d['materials']) - 1, .205)
 for s in (1, -1):
-    slab([(s * .1845, 5.02), (s * .1845, 5.665), (s * .748, 5.665), (s * .748, 5.02)], FL - .001, FL + .0032, 'y', 'mat', (255, 255, 255), b=.0008)
+    for x0, x1, z0, z1 in ([(.1845, .748, 5.02, 5.665)] if s > 0 else [(.1845, .748, 5.278, 5.665), (.350, .748, 5.02, 5.278), (.1845, .211, 5.02, 5.278)]):   # on the right it leaves the well of the free fall levers open
+        slab([(s * x0, z0), (s * x0, z1), (s * x1, z1), (s * x1, z0)], FL - .001, FL + .0032, 'y', 'mat', (255, 255, 255), b=.0008)
     slab([(s * .122, 5.47), (s * .122, 5.665), (s * .186, 5.665), (s * .186, 5.47)], FL - .001, FL + .0032, 'y', 'mat', (255, 255, 255))
-    for x in (.213 - .0705, .213 + .0705, .585 - .0705, .585 + .0705):   # guides in the floor that the pedals slide on
-        slab([(s * (x - .011), 5.478), (s * (x - .011), 5.655), (s * (x + .011), 5.655), (s * (x + .011), 5.478)], FL, FL + .0040, 'y', rgb=(120, 122, 122), b=.0008); slab([(s * (x - .0042), 5.484), (s * (x - .0042), 5.649), (s * (x + .0042), 5.649), (s * (x + .0042), 5.484)], FL, FL + .0043, 'y', rgb=(10, 10, 11))
-        rivets([(s * (x + e), FL + .0040, z) for e in (-.0076, .0076) for z in (5.49, 5.565, 5.643)], (0, 1, 0), (150, 150, 146), .0022)
-# leather boot round the foot of each control column, on the column
-for S_ in 'LR':
-    n = N[ix[f'YOKE_COLUMN_{S_}_MESH']]; P = np.concatenate([g.acc(p['attributes']['POSITION'])[:, :3].astype(float) for p in d['meshes'][n['mesh']]['primitives'] if MT[p['material']] == 'EMB120_CkParts']); Q = P[(P[:, 1] > .10) & (P[:, 1] < .36)]; cx, cz = (Q.min(0) + Q.max(0))[[0, 2]] / 2; rad = np.median(np.hypot(Q[:, 0] - cx, Q[:, 2] - cz)) + .0004; print('column', S_, cx.round(4), cz.round(4), rad.round(4))
-    prof = [(2.15, -.080), (2.12, -.045), (2.00, .000), (1.82, .050), (1.58, .100), (1.36, .145), (1.20, .180), (1.13, .205), (1.115, .216), (1.135, .218), (1.135, .234), (1.10, .236), (1.02, .236)]; th = np.linspace(0, 2 * np.pi, 49); V = []
-    for k, (r_, y) in enumerate(prof): f_ = st(A(r_), 1.12, 1.5) * .0045; V += [(cx + (rad * r_ + f_ * np.sin(6 * t + 2.1 * np.sin(2 * t) + y * 22) + f_ * .5 * np.sin(11 * t - y * 40)) * np.cos(t), y, cz + (rad * r_ + f_ * np.sin(6 * t + 2.1 * np.sin(2 * t) + y * 22) + f_ * .5 * np.sin(11 * t - y * 40)) * np.sin(t)) for t in th]
-    V = A(V); m = 49; I = A([t for j in range(len(prof) - 1) for i in range(m - 1) for t in ((j * m + i, (j + 1) * m + i + 1, j * m + i + 1), (j * m + i, (j + 1) * m + i, (j + 1) * m + i + 1))]); T = V[I]; no = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); I = I[:, ::-1] if ((T[:, 0] - [cx, 0, cz]) * [1, 0, 1] * no).sum() < 0 else I
-    OUT.setdefault((n['name'], 'glare'), []).append(smoothed(V, I, 'glare', (27, 24, 22)))
+def onto(where, org, fn, turn=np.eye(3)):   # what fn draws goes to another part, in that part's own axes
+    n0 = {k: len(v) for k, v in OUT.items()}; fn()
+    for (w, kind), L in list(OUT.items()):
+        if w == 'CK_FOOTWELL':
+            for e in L[n0.get((w, kind), 0):]: OUT.setdefault((where, kind), []).append(((e[0] - org) @ turn.T, e[1] @ turn.T, *e[2:]))
+            del L[n0.get((w, kind), 0):]
+    for k in [k for k, L in OUT.items() if not L]: del OUT[k]
+def rounded(poly, r, k=7):   # outline with round corners, r for each
+    P = A(poly, float); o = []
+    for i, p in enumerate(P):
+        a, b = unit(P[i - 1] - p), unit(P[(i + 1) % len(P)] - p); h = np.arccos(np.clip(a @ b, -1, 1)) / 2; ri = r[i] if np.ndim(r) else r; c = p + unit(a + b) * ri / np.sin(h); s0, s1 = p + a * ri / np.tan(h) - c, p + b * ri / np.tan(h) - c; w = np.arccos(np.clip(s0 @ s1 / ri ** 2, -1, 1)); o += [c + (np.sin((1 - t) * w) * s0 + np.sin(t * w) * s1) / np.sin(w) for t in np.linspace(0, 1, k)]
+    return A(o)
+def loft(L, kind, rgb, ends=(True, True)):   # closed loops of the same length, one after the other
+    n = len(L[0]); V = np.concatenate(L); I = [t for j in range(len(L) - 1) for i in range(n) for k in [(i + 1) % n] for t in ((j * n + i, j * n + k, (j + 1) * n + k), (j * n + i, (j + 1) * n + k, (j + 1) * n + i))]
+    for e, j in zip(ends, (0, len(L) - 1)):
+        if e: V = np.r_[V, L[j].mean(0)[None]]; q = [(j * n + i, len(V) - 1, j * n + (i + 1) % n) for i in range(n)]; I += q if j == 0 else [t[::-1] for t in q]
+    I = A(I); T = V[I]; no = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); I = I[:, ::-1] if np.einsum('ij,ij->', T.mean(1) - V.mean(0), no) < 0 else I; OUT.setdefault(('CK_FOOTWELL', kind), []).append(smoothed(V, I, kind, rgb))
+# control columns: straight under the hub of the wheel, a body with round corners and on it the elbow that carries the hub; leather boot at the foot
+YK = (116, 124, 131)
+for S_, s in (('L', 1), ('R', -1)):
+    n = N[ix[f'YOKE_COLUMN_{S_}_MESH']]; o = world(ix[f'YOKE_COLUMN_{S_}']); cx = world(ix[f'YOKE_WHEEL_{S_}'])[0]; cz = 5.332; gone = 0
+    for p in d['meshes'][n['mesh']]['primitives']:   # the old round tube, its foot and its box stood 5 cm beside the hub
+        if MT[p['material']] not in ('EMB120_CkParts', 'EMB120_CkSteelFine'): continue
+        P = g.acc(p['attributes']['POSITION'])[:, :3].astype(float) + o; I = g.acc(p['indices']).reshape(-1, 3).astype(int)
+        if not len(I): continue
+        c = comps(P, I); drum = [r for r in np.unique(c[I[:, 0]]) if MT[p['material']] == 'EMB120_CkParts' and abs(P[c == r][:, 0].min() + P[c == r][:, 0].max() - 2 * cx) < .004 and P[c == r][:, 1].min() > 0]; J = I[np.isin(c[I[:, 0]], drum)]; gone += len(I) - len(J); assert len(drum) == (MT[p['material']] == 'EMB120_CkParts')
+        p['indices'] = g.add((J if len(J) else I[:1] * 0).astype(np.uint32).reshape(-1, 1), 'SCALAR', 34963)
+    print('column', S_, round(cx, 3), 'old triangles out', gone)
+    def body():
+        ring = lambda y, e: (lambda q: np.c_[cx + q[:, 0], np.full(len(q), y), cz + q[:, 1]])(rounded([(-.052 + e, -.054 + e), (.052 - e, -.054 + e), (.052 - e, .054 - e), (-.052 + e, .054 - e)], [.034, .034, .016, .016]))
+        L = [(-.44, 0), (-.1620, 0), (-.1615, .0004), (-.1605, .0014), (-.1595, .0014), (-.1585, .0004), (-.1580, 0), (-.0500, 0), (-.0495, .0004), (-.0485, .0018), (-.0465, .0018), (-.030, .0018)]; loft([ring(y, e) for y, e in L], 'paint', YK, (False, True))
+        prof = rounded([(5.2560, .000), (5.2800, -.0465), (5.3860, -.0465), (5.3860, .108), (5.2960, .1180)], [.018, .010, .013, .034, .016], 9); t = np.roll(prof, -1, 0) - np.roll(prof, 1, 0); no = unit(np.c_[t[:, 1], -t[:, 0]]); no = no if ((prof - prof.mean(0)) * no).sum() > 0 else -no; R, W = .012, .0545; a = np.linspace(0, np.pi / 2, 6); sec = [(-W + R - R * np.sin(q), R * (1 - np.cos(q))) for q in a[::-1]] + [(W - R + R * np.sin(q), R * (1 - np.cos(q))) for q in a]
+        loft([(lambda q: np.c_[np.full(len(q), cx + x), q[:, 1], q[:, 0]])(prof - no * e) for x, e in sec], 'paint', YK)
+        for y0, y1 in ((-.275, -.163), (-.157, -.051)): slab([(cx - s * .0405, y0), (cx - s * .0405, y1), (cx - s * .0397, y1), (cx - s * .0397, y0)], cz - .030, cz - .0483, 'z', 'plast', (34, 36, 38))   # joint of its cover, on the inboard side
+        for x in (-1, 1): rivets([(cx + x * .0545, y, z) for y, z in ((-.030, 5.300), (-.030, 5.372), (.085, 5.366), (.100, 5.305))], (x, 0, 0), (150, 154, 156), .0036); rivets([(cx + x * .052, y, 5.352) for y in (-.075, -.135, -.185, -.255)], (x, 0, 0), (104, 111, 117), .0030)
+    onto(n['name'], o, body)
+    prof = [(1.72, -.080), (1.70, -.045), (1.64, .000), (1.54, .050), (1.40, .100), (1.27, .145), (1.17, .180), (1.11, .205), (1.095, .216), (1.115, .218), (1.115, .234), (1.08, .236), (1.00, .236)]; th = np.linspace(0, 2 * np.pi, 49)[:-1]; q0 = rounded([(-.052, -.054), (.052, -.054), (.052, .054), (-.052, .054)], [.034, .034, .016, .016], 13); an = np.unwrap(np.arctan2(q0[:, 1], q0[:, 0])); k = np.argsort(an % (2 * np.pi)); ra = np.interp(th, (an % (2 * np.pi))[k], np.hypot(*q0.T)[k], period=2 * np.pi); L = []
+    for r_, y in prof: f_ = st(A(r_), 1.10, 1.4) * .0040; w_ = st(A(r_), 1.10, 1.5); rr = (ra * (1 - w_) + .0545 * w_) * r_ + f_ * np.sin(6 * th + 2.1 * np.sin(2 * th) + y * 22) + f_ * .5 * np.sin(11 * th - y * 40) + .0006; L.append(np.c_[cx - o[0] + rr * np.cos(th), np.full(len(th), y), cz - o[2] + rr * np.sin(th)])
+    n0 = len(OUT.get(('CK_FOOTWELL', 'glare'), [])); loft(L, 'glare', (27, 24, 22), (False, False)); OUT.setdefault((n['name'], 'glare'), []).append(OUT[('CK_FOOTWELL', 'glare')].pop()); n0 or OUT.pop(('CK_FOOTWELL', 'glare'))
+
+# rudder pedals, measured on the photographs: hung from above, their foot at the bend of the tunnel, three rows of two windows, ribbed bars at the top and the heel, leaning 24 degrees
+PH, PW, LEAN, FOOT = .168, .057, np.radians(24), (-.195, 5.530); PC = (104, 111, 116)
+def pad():   # drawn upright: x, height, -z to the pilot
+    rows = np.linspace(.020, .150, 4)
+    for a, b in zip(rows, rows[1:]):
+        for x0, x1 in ((-PW, 0.), (0., PW)):
+            i0, i1 = x0 + (.0085 if x0 < 0 else .0045), x1 - (.0085 if x1 > 0 else .0045); hole = rounded([(i0, a + .0048), (i1, a + .0048), (i1, b - .0048), (i0, b - .0048)], .0065, 6); wide = rounded([(i0 - .0012, a + .0036), (i1 + .0012, a + .0036), (i1 + .0012, b - .0036), (i0 - .0012, b - .0036)], .0077, 6); c = A([(x0 + x1) / 2, (a + b) / 2]); q = hole - c; hw = A([(x1 - x0) / 2, (b - a) / 2]); edge = c + q / (np.abs(q) / hw).max(1)[:, None]
+            for k in range(0, 24, 6): m = np.abs(edge[k:k + 6] - (c + np.sign(q[k + 2]) * hw)).sum(1).argmin(); edge[k + m] = c + np.sign(q[k + 2]) * hw
+            for z, sg in ((-.0045, 1), (.0045, -1)):
+                E_, W_, H_ = np.c_[edge, np.full(24, z)], np.c_[wide, np.full(24, z)], np.c_[hole, np.full(24, z + sg * .0012)]
+                for u, v, ref in ((E_, W_, (0, 0, -sg)), (W_, H_, None)):
+                    V = np.r_[u, v]; I = A([t for i in range(24) for k in [(i + 1) % 24] for t in ((i, k, 24 + k), (i, 24 + k, 24 + i))]); T = V[I]; no = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); I[no[:, 2] * -sg < 0] = I[no[:, 2] * -sg < 0][:, ::-1]; OUT.setdefault(('CK_FOOTWELL', 'paint'), []).append(smoothed(V, I, 'paint', PC))
+            V = np.r_[np.c_[hole, np.full(24, -.0033)], np.c_[hole, np.full(24, .0033)]]; I = A([t for i in range(24) for k in [(i + 1) % 24] for t in ((i, k, 24 + k), (i, 24 + k, 24 + i))]); T = V[I]; no = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); bad = ((T.mean(1)[:, :2] - c) * no[:, :2]).sum(1) > 0; I[bad] = I[bad][:, ::-1]; OUT.setdefault(('CK_FOOTWELL', 'paint'), []).append(smoothed(V, I, 'paint', PC))
+    for x in (-1, 1): put([(x * PW, .016, -.0045), (x * PW, .154, -.0045), (x * PW, .154, .0045), (x * PW, .016, .0045)], [(0, 1, 2), (0, 2, 3)], 'paint', PC, ref=(x, 0, 0))
+    bar = lambda v0, v1, w0, w1, b=.0015: slab([(-PW, v0), (PW, v0), (PW, v1), (-PW, v1)], w0, -w1, 'z', 'paint', PC, b)
+    bar(.148, PH, .006, .0065); bar(-.008, .022, .008, .0075)
+    for k in range(3): bar(.1515 + .0055 * k, .1548 + .0055 * k, 0, .0088, .0009); bar(-.0045 + .0085 * k, .0005 + .0085 * k, 0, .0108, .0014)
+def arms():
+    for x in (-1, 1):
+        X_ = sorted((x * (PW + .0022), x * (PW + .0060)), key=abs); f = lambda v: .0065 + .0105 * np.exp(-((v - .004) / .030) ** 2) + .0020 * np.sin(v * 38); V_ = np.linspace(.004, PH + .004, 15); side = lambda v: (-f(v), v)
+        for a, b in zip(V_, V_[1:]): slab([side(a), side(b), (.0075, b), (.0075, a)], *(X_ if x > 0 else X_), 'x', 'paint', PC)
+        foot = [(-.0045 + .0130 * np.cos(t), .004 - .0125 * np.sin(t)) for t in np.linspace(0, np.pi, 11)]; slab(foot, *X_, 'x', 'paint', PC)
+        rivets([(x * (PW + .0060), -.001, -.0045)], (x, 0, 0), (150, 154, 156), .0060)
+def hangers():   # straps up behind the instruments, and the shaft across
+    c, s_ = np.cos(LEAN), np.sin(LEAN); y0, z0 = (PH + .002) * c, (PH + .002) * s_
+    for x in (-1, 1): X_ = sorted((x * (PW + .0022), x * (PW + .0060)), key=abs); slab([(z0 - .007, y0 - .004), (z0 + .007, y0 - .004), (.052, .330), (.038, .330)], *X_, 'x', 'paint', PC)
+    tube([(-PW - .006, y0 + .040, z0 - .002), (0, y0 + .040, z0 - .002), (PW + .006, y0 + .040, z0 - .002)], .0070, 'steel', (120, 124, 126), 14)
+TURN = A([[1., 0, 0], [0, np.cos(LEAN), -np.sin(LEAN)], [0, np.sin(LEAN), np.cos(LEAN)]]); q12 = lambda a: [float(np.sin(np.radians(a) / 2)), 0., 0., float(np.cos(np.radians(a) / 2))]
+for S_, s in (('L', 1), ('R', -1)):
+    for e_, x in (('L', .595 if s > 0 else -.222), ('R', .222 if s > 0 else -.595)):
+        nm = f'PEDAL_{S_}_{e_}'; n = N[ix[nm]]; n['translation'] = [x, *FOOT]
+        onto(f'KIT_{nm}_GRID', np.zeros(3), pad, TURN); onto(f'KIT_{nm}_ARM', np.zeros(3), arms, TURN); onto(f'KIT_{nm}_ARM', np.zeros(3), hangers)
+        for a in d['animations']:
+            for c_ in a['channels']:
+                w_ = N[c_['target']['node']]['name']; q = a['samplers'][c_['sampler']]
+                if w_ == nm: v = g.acc(q['output']).astype(float); v[:, 0] = x; v[:, 1] = FOOT[0]; v[:, 2] = FOOT[1] + (v[:, 2] - 5.560) * .75; q['output'] = g.add(f32(v), 'VEC3', None)
+                if w_ == nm + '_TOE': t = g.acc(q['input']).ravel(); a1 = 11 / 17; v = g.acc(q['output']).astype(float); v = A([q12(np.degrees(2 * np.arcsin(r[0])) * a1) for r in v]); q['output'] = g.add(f32(v), 'VEC4', None)
+    for a in d['animations']:
+        for c_ in a['channels']:
+            if N[c_['target']['node']]['name'] == f'PED_ADJ_{S_}' and c_['target']['path'] == 'translation': q = a['samplers'][c_['sampler']]; q['output'] = g.add(f32(g.acc(q['output']) * .55), 'VEC3', None)
+    N[ix[f'PED_ADJ_{S_}']]['translation'] = [0., 0., -.0121]
 
 def flush(where):
     prims = []
@@ -239,36 +311,41 @@ def flush(where):
         if kind != 'mat': at['COLOR_0'] = g.add(f32(c), 'VEC3')
         prims.append({'attributes': at, 'indices': g.add(I.astype(np.uint32).reshape(-1, 1), 'SCALAR', 34963), 'material': FINE[kind][0], 'mode': 4}); print(where, kind, len(P), 'points')
     return prims
-# LOW SPEED ALARM box: 150 x 48 mm, close behind the edge of the coaming, on the centre line. Black face; horn, light and the TEST button in its big light ring; grey body that goes down forward
-LX, LF, LW, LH = 0., 5.505, .150, .048; LB = max(top(LX + x, LF + z) for x in (-.07, 0, .07) for z in (0, .01)) + .004; print('alarm box: bottom', round(LB, 4))   # u: metres to the right of its middle, v: over its bottom
+# LOW SPEED ALARM box: 168 x 54 mm, everything on it in proportion (K), close behind the edge of the coaming, on the centre line. Black face; horn, light and the TEST button in its big light ring; grey body that goes down forward
+K = 1.12; LX, LF, LW, LH = 0., 5.505, .150 * K, .048 * K; LB = max(top(LX + x, LF + z) for x in (-.07, 0, .07) for z in (0, .01)) + .004; print('alarm box: bottom', round(LB, 4))   # u: metres to the right of its middle, v: over its bottom
 def lathe(u, v, prof, rgb, seg=36):   # turned part standing on the face: (radius, height over the face), from the outer foot to the middle
-    th = np.arange(seg) * 2 * np.pi / seg
+    u, v, prof = u * K, v * K, [(r * K, h) for r, h in prof]; th = np.arange(seg) * 2 * np.pi / seg
     for (r0, h0), (r1, h1) in zip(prof, prof[1:]):   # each band with an edge of its own
         V = np.concatenate([np.c_[LX - u - r * np.cos(th), LB + v + r * np.sin(th), np.full(seg, LF - h)] for r, h in ((r0, h0), (r1, h1))]); I = A([t for i in range(seg) for k in [(i + 1) % seg] for t in ((i, k, seg + k), (i, seg + k, seg + i))]); T = V[I]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); k = np.linalg.norm(n, axis=1) > 1e-12; I, T, n = I[k], T[k], n[k]
         c = T.mean(1) - [LX - u, LB + v, 0]; want = c[:, :2] * (h1 - h0) * 1. if h1 != h0 and r0 == r1 else None; flip = (n[:, :2] * want).sum(1) < 0 if want is not None else n[:, 2] > 0
         I[flip] = I[flip][:, ::-1]; OUT.setdefault(('CK_FOOTWELL', 'plast'), []).append(smoothed(V, I, 'plast', rgb))
-def box_(u0, u1, v0, v1, h0, h1, rgb, kind='plast', b=0.): slab([(LX - u0, LB + v0), (LX - u1, LB + v0), (LX - u1, LB + v1), (LX - u0, LB + v1)], LF - h0, LF - h1, 'z', kind, rgb, b)
-w = LW / 2; box_(-w, w, 0, LH, -.003, 0, (17, 18, 20), b=.0006); box_(-w + .004, w - .004, -.012, .0005, -.012, -.004, (14, 14, 15))   # face; the foot, set back in the dark
-slab([(LF + .003, LB), (LF + .003, LB + LH), (LF + .055, LB + LH - .001), (LF + .150, LB + LH - .019), (LF + .150, LB - .035)], LX - w, LX + w, 'x', 'paint', (104, 116, 125))
+def box_(u0, u1, v0, v1, h0, h1, rgb, kind='plast', b=0.): u0, u1, v0, v1 = (q * K for q in (u0, u1, v0, v1)); slab([(LX - u0, LB + v0), (LX - u1, LB + v0), (LX - u1, LB + v1), (LX - u0, LB + v1)], LF - h0, LF - h1, 'z', kind, rgb, b)
+w = LW / 2 / K; box_(-w, w, 0, LH / K, -.003, 0, (17, 18, 20), b=.0006); box_(-w + .004, w - .004, -.012, .0005, -.012, -.004, (14, 14, 15))   # face; the foot, set back in the dark
+slab([(LF + .003, LB), (LF + .003, LB + LH), (LF + .055, LB + LH - .001), (LF + .150, LB + LH - .019), (LF + .150, LB - .035)], LX - LW / 2, LX + LW / 2, 'x', 'paint', (104, 116, 125))
 lathe(-.049, .0245, [(.0205, 0), (.0205, .0125), (.0193, .0137), (.0150, .0137), (.0134, .0120), (.0134, .0008), (0, .0008)], (40, 42, 45)); lathe(-.049, .0245, [(.0130, .0009), (.0130, .0010), (0, .0010)], (5, 5, 6))
 for q in ((.0005, .0024, .0204, .0400), (.0196, .0265, .0204, .0400), (.0024, .0196, .0204, .0214), (.0024, .0196, .0386, .0400)): box_(*q, 0, .0082, (30, 31, 33))
 box_(.0024, .0196, .0214, .0386, 0, .0070, (12, 12, 13)); lathe(.048, .0195, [(.0155, 0), (.0155, .0022), (.0143, .0036), (.0088, .0036), (.0078, .0026), (.0078, 0)], (196, 192, 178)); box_(.0335, .0650, .0368, .0446, 0, .0010, (150, 148, 138))
-OLD = A([0, .551, 5.715]); at_ = lambda u, v, z=0.: A([LX - u, LB + v, LF + z]); shut = []
+OLD = A([0, .551, 5.715]); at_ = lambda u, v, z=0.: A([LX - u * K, LB + v * K, LF + z]); shut = []
 for p in d['meshes'][N[ix['CK_WINDOWS']]['mesh']]['primitives']:
     P = g.acc(p['attributes']['POSITION'])[:, :3].astype(float).copy(); I = g.acc(p['indices']).reshape(-1, 3).astype(int)
     if not len(I): continue
     c = comps(P, I); ok = (np.abs(P[:, 0]) < .108) & (P[:, 1] > .495) & (P[:, 1] < .60) & (P[:, 2] > 5.69) & (P[:, 2] < 5.80); bad = np.unique(c[~ok]); k = ok & ~np.isin(c, bad)
     if not k.any(): continue
     if MT[p['material']] == 'EMB120_CkAtlas':   # the two legends go with it
-        for q, u, v, sc in ((k & (P[:, 1] < .54), .003, .0046, .62), (k & (P[:, 1] > .54), .0493, .0407, .85)): assert q.sum() > 40; m_ = (P[q].min(0) + P[q].max(0)) / 2; P[q] = (P[q] - m_) * sc + at_(u, v, -.0003 if sc < .7 else -.0013)
+        for q, u, v, sc in ((k & (P[:, 1] < .54), .003, .0046, .62), (k & (P[:, 1] > .54), .0493, .0407, .85)): assert q.sum() > 40; m_ = (P[q].min(0) + P[q].max(0)) / 2; P[q] = (P[q] - m_) * sc * K + at_(u, v, -.0003 if sc < .7 else -.0013)
         p['attributes'] = dict(p['attributes'], POSITION=g.add(f32(P), 'VEC3')); shut.append('legends')
     else: J = I[~k[I].any(1)]; J = J if len(J) else I[:1] * 0; p['indices'] = g.add(J.astype(np.uint32).reshape(-1, 1), 'SCALAR', 34963); shut.append(int(k.sum()))
 print('alarm box: old one out', shut)
 for nm, c, u, v, z in (('SCREEN_AUX_L2', (-.0280, .5500, 5.7072), .0110, .0300, -.0074), ('LS_TEST_HIT', (-.0680, .5500, 5.6990), .0480, .0195, -.0160), ('PR_LS_TEST', (-.0682, .5500, 5.7150), .0480, .0195, -.0002)):
+    for i in tree(ix[nm]):
+        if 'mesh' not in N[i]: continue
+        o = world(i); assert sum(q.get('mesh') == N[i]['mesh'] for q in N) == 1
+        for p in d['meshes'][N[i]['mesh']]['primitives']: P = g.acc(p['attributes']['POSITION'])[:, :3].astype(float) + o; P[:, :2] = A(c[:2]) + (P[:, :2] - c[:2]) * K; p['attributes'] = dict(p['attributes'], POSITION=g.add(f32(P - o), 'VEC3'))
     mv = at_(u, v, z) - c; N[ix[nm]]['translation'] = [float(x) for x in A(N[ix[nm]].get('translation', [0, 0, 0]), float) + mv]
     for q in [a['samplers'][c_['sampler']] for a in d['animations'] for c_ in a['channels'] if c_['target'] == {'node': ix[nm], 'path': 'translation'}]: q['output'] = g.add(f32(g.acc(q['output']) + mv), 'VEC3', None)
 
 for S_ in 'LR': m = d['meshes'][N[ix[f'YOKE_COLUMN_{S_}_MESH']]['mesh']]; m['primitives'] = m['primitives'] + flush(f'YOKE_COLUMN_{S_}_MESH')
+for k in {w for w, _ in OUT if w.startswith('KIT_PEDAL')}: d['meshes'].append({'name': k, 'primitives': flush(k)}); N[ix[k]]['mesh'] = len(d['meshes']) - 1
 prims = flush('CK_FOOTWELL')
 d['meshes'].append({'name': 'CK_FOOTWELL', 'primitives': prims}); N.append({'name': 'CK_FOOTWELL', 'mesh': len(d['meshes']) - 1, 'extensions': {'ASOBO_unique_id': {'id': 'CK_FOOTWELL'}}}); d['scenes'][0]['nodes'].append(len(N) - 1)
 
