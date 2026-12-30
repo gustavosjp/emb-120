@@ -243,7 +243,7 @@ wing_thickness_ratio = 0.15               ; NACA 23018 root, 23012 tip
 wing_dihedral = ${W.dihedralDeg}                     ;
 wing_incidence = ${W.incidenceDeg}                      ; [EST]
 wing_twist = ${W.twistDeg}                         ; [EST]
-oswald_efficiency_factor = 0.78           ; [EST]
+oswald_efficiency_factor = 0.66           ; [EST], with drag_coef_zero_lift: from the one-engine level-off altitudes
 wing_winglets_flag = 0
 wing_sweep = ${f2((Math.atan2(D.wingLE(0) - 0.25 * W.rootChord - (D.wingLE(W.semi) - 0.25 * W.tipChord), W.semi) * 180) / Math.PI)}                       ; quarter chord, from 0 deg at 66 % chord
 wing_pos_apex_lon = ${f2((D.wingLE(0) - D.DATUM_X) * D.FT)}
@@ -283,7 +283,7 @@ spoiler_extension_time = 0
 spoiler_handle_available = 0
 auto_spoiler_available = 0
 auto_spoiler_min_speed = 0
-positive_g_limit_flaps_up = 2.5
+positive_g_limit_flaps_up = 2.8
 positive_g_limit_flaps_down = 2.0
 negative_g_limit_flaps_up = -1.0
 negative_g_limit_flaps_down = 0
@@ -303,9 +303,9 @@ lift_coef_pitch_rate = -23
 lift_coef_daoa = 0.0
 lift_coef_delta_elevator = -1.2
 lift_coef_horizontal_incidence = 0.0
-lift_coef_flaps = 1.05
+lift_coef_flaps = 1.02                    ; stall 11,700 kg: clean 119, flap 15 96, flap 25 90, flap 45 88 KCAS
 lift_coef_spoilers = 0.0
-drag_coef_zero_lift = 0.027
+drag_coef_zero_lift = 0.030               ; [EST] goes with the torque table: one engine at 11,500 kg levels off near 13,800 ft
 drag_coef_flaps = 0.12
 drag_coef_gear = 0.025
 drag_coef_spoilers = 0.0
@@ -342,7 +342,7 @@ yaw_moment_delta_rudder_trim_scalar = 1.8
 compute_aero_center = 0
 aero_center_lift = -0.1
 ; CL x alpha (rad): NACA 230xx, CLmax ~1.55 clean at ~16 deg, soft stall [EST]
-lift_coef_aoa_table = -3.15:0, -0.8:-1.3, -0.4:-1.1, -0.2:-0.85, -0.1:-0.45, 0:0.20, 0.1:0.82, 0.2:1.38, 0.25:1.53, 0.28:1.55, 0.31:1.40, 0.4:1.15, 0.8:1.30, 3.15:0
+lift_coef_aoa_table = -3.15:0, -0.8:-1.3, -0.4:-1.1, -0.2:-0.85, -0.1:-0.45, 0:0.20, 0.1:0.82, 0.16:1.13, 0.2:1.26, 0.21:1.27, 0.25:1.22, 0.31:1.10, 0.4:1.05, 0.8:1.30, 3.15:0
 lift_coef_ground_effect_mach_table = 0.054:1.25
 lift_coef_mach_table = 0:1
 lift_coef_delta_elevator_mach_table = 0:0
@@ -417,8 +417,8 @@ wingflex_scalar = 1
 wingflex_offset = 0
 
 [REFERENCE SPEEDS]
-full_flaps_stall_speed = 87               ; CAS, flap 45, MTOW
-flaps_up_stall_speed = 112                ; [EST]
+full_flaps_stall_speed = 90               ; CAS, flap 45, MTOW
+flaps_up_stall_speed = 120                ; MTOW
 cruise_speed = 290                        ; TAS [SKYbrary]
 max_mach = 0.52                           ; MMO
 max_indicated_speed = 272                 ; VMO
@@ -431,7 +431,7 @@ cruise_alt = 25000
 takeoff_speed = 115                       ; [EST]
 spawn_cruise_altitude = 15000
 spawn_descent_altitude = 7000
-best_angle_climb_speed = 130              ; [EST]
+best_angle_climb_speed = 150              ; one engine, MTOW
 approach_speed = 120                      ; Vapp [SKYbrary]
 best_glide = 150                          ; [EST]
 
@@ -455,10 +455,11 @@ lift_scalar = 1.0
 drag_scalar = 1.0
 pitch_scalar = 1.0
 max_on_ground_position = 4
-flaps-position.0 = 0, -1, 0
-flaps-position.1 = 15, 200, 0.45
-flaps-position.2 = 25, 150, 0.75
-flaps-position.3 = 45, 135, 1
+; angle, speed limit, DRAG scalar, LIFT scalar
+flaps-position.0 = 0, -1, 0, 0
+flaps-position.1 = 15, 200, 0.45, 0.65
+flaps-position.2 = 25, 150, 0.75, 0.90
+flaps-position.3 = 45, 135, 1, 1
 `);
 
 // =====================================================================================================================================

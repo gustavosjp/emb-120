@@ -3,7 +3,7 @@ import { Cat2 } from '../cat2';
 import { radarStep } from '../radar';
 import { ahrsOk } from '../nav';
 import { DARK, GATE, REST, breakerIds, cb, gearLever, gearLoose } from '../breakers';
-import { Sim } from '../sim';
+import { Sim, vmoAt } from '../sim';
 import { readTorquePct } from './eng';
 import { Light } from './ovhmap';
 import { Totalizer } from './totalizer';
@@ -567,6 +567,7 @@ export class OverheadSys {
 
     // Tandem rudder Green disconnect > 120 KIAS & Stall stick pusher (< 153 KIAS, inhibited > 173 KIAS, releases < 0.5 G)
     this.autofeather(s, now); this.propellers(s, now, dt); this.eecs(s, now, dt); this.overspeed(s, now);
+    s.setL('EMB120_SND_VMO', is(s, 'OVERSPEED WARNING') || (!is(s, 'SIM ON GROUND') && ias(s) > vmoAt(s) + 2) ? 1 : 0);
     s.setL('EMB120_RUD_GRN_DIS', ias(s) > 120 ? 1 : 0);
     const spd = ias(s), gLoad = s.get('G FORCE', 'Gforce') || 1;
     const pusher = !is(s, 'SIM ON GROUND') && spd < 153 && is(s, 'STALL WARNING') && gLoad >= 0.5 && ENG.every((i) => stallSys(s, i)) && !cb(s, 'D27+D28', 'D31+D32');   // both computers must agree to push [EST]

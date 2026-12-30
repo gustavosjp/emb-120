@@ -32,6 +32,6 @@ ok(/BUREV.* PARAT.* NAXOP/.test(names()), `points: ${names()}`); ok(app.fmc?.ori
 const say = async (...keys) => { for (const k of keys) { fmc.key(k); fmc.draw(ctx, 512, 372); } await run(8); }, before = app.fmc.legs.length;
 f.direct(f.list.findIndex((i) => i.name === 'NAXOP')); await run(20); ok(app.fmc.legs[app.fmc.act]?.ident === 'NAXOP', `a direct to made on the FMC reaches the tablet: ${app.fmc.act} of ${before}`);
 app.sendRoute(); ok(app.ask && app.sent === 'ok', 'a full FMC: asked first'); app.ofp = { ...app.ofp, star: 'NONE9Z', dest: 'SBGL' }; app.ask.go(); await run(30); ok(app.sent === 'part' && app.missing.some((m) => /NONE9Z/.test(m)), `what is missing is told: ${app.sent} ${app.missing}`);
-app.speeds = { to: { v1: 103, vr: 106, v2: 112, vfs: 135 }, ld: { vref: 118 } }; app.sendSpeeds('to', 'ld'); await say('PERF'); const rows = JSON.stringify(fmc.view().rows); ok(['103 KT', '106 KT', '112 KT'].every((x) => rows.includes(x)), `speeds: ${rows.slice(0, 300)}`);
+app.sendSpeeds({ v1: 103, vr: 106, v2: 112, vfs: 135 }, { vref: 118 }); await say('PERF'); const rows = JSON.stringify(fmc.view().rows); ok(['103 KT', '106 KT', '112 KT'].every((x) => rows.includes(x)), `speeds: ${rows.slice(0, 300)}`);
 { const late = new M.App(sim, M.realServices()); await run(20); ok(late.fmc?.orig === 'SBGR', 'a tablet that starts later gets the route'); }
 console.log(`${n - fails}/${n} ok`); process.exit(fails ? 1 : 0);

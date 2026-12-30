@@ -38,6 +38,10 @@ T('climb limit falls with heat', C.climbLimit(4000, 35).v < C.climbLimit(4000, 2
 near('descent FL160 to 5,000 ft', C.descentNm(16000, 5000), 38, 0.01);
 near('half the headwind and all the gust', C.windAdd(10, 7), 12, 0);
 { const w = C.windOn(180, 270, 20); near('crosswind', Math.abs(w.cross), 20, 0.01); near('no headwind', w.head, 0, 0.01); }
+{ const V3 = (kg, pa, oat) => { const v = C.vTakeoff(kg, pa, oat); return v.off ?? [v.v1, v.vr, v.v2].join('/'); }, same = (n, a, b) => T('speeds ' + n, a === b, a + ' for ' + b);
+  same('on a line', V3(11000, 0, 30), '107/110/113'); same('at 4,000 ft', V3(10000, 4000, 15), '100/103/108'); same('between weights', V3(9500, 0, 30), '99/105/113'); same('between altitudes, each at its own temperature', V3(10000, 3000, 18.5), '100/103/109');
+  same('below sea level', V3(11000, -300, 30), '107/110/113'); same('colder than the table', V3(8000, 0, -60), '107/113/132'); same('too hot', V3(9000, 0, 51), 'temp'); same('too high', V3(9000, 10100, 0), 'alt'); same('too heavy', V3(12100, 0, 15), 'weight'); same('no column for that weight', V3(11500, 10000, 30), 'weight'); same('hottest line', V3(9000, 10000, 30), '106/106/102');
+  const r = C.vByWeight(11500), l = C.vByWeight(9250); same('by weight', [r.vfs, r.vref25, r.vref].join(), '146,124,115'); same('by weight, between', [l.vfs, l.vref25, l.vref].join(), '134,112,104'); }
 near('cabin at FL250', C.cabinAlt(25000), 4500, 100); near('cabin at FL100', C.cabinAlt(10000), 0, 1);
 near('full payload distance', C.fuelFor(1700, 3272) === Infinity || Number.isNaN(C.fuelFor(1700, 3272)) ? 1 : 0, 1, 0);
 near('reach falls with payload', Math.sign(C.reach(1000, false) - C.reach(3000, false)), 1, 0);
@@ -53,6 +57,10 @@ near('great circle SBRP to SBGR', C.gc({ lat: -21.1364, lon: -47.7767 }, { lat: 
   T('asks before it replaces a route', efb.ask && !sent.some((x) => x.includes('"orig"')), sent.join()); tapOn('Cancelar'); show(); T('cancel sends nothing', !efb.ask && !sent.some((x) => x.includes('"orig"')));
   tapOn('Mandar a rota ao FMC'); show(); efb.ask.go(); efb.ask = null; const r = JSON.parse(sent.find((x) => x.includes('"orig"')) ?? 'null');
   T('route sent with SID, STAR and runways', r && r.orig === 'SBRP' && r.dest === 'SBGR' && /EDMU1A/.test(JSON.stringify(r)) && /BGE2A/.test(JSON.stringify(r)), JSON.stringify(r)); T('no fix of the SID or STAR as a leg', r && !JSON.stringify(r.legs).includes('EDMUR'), JSON.stringify(r && r.legs)); await wait(80); T('says what the FMC lacked', efb.sent === 'part' && efb.missing.length === 1, efb.sent);
+  { efb.over = { toKg: 11000, depT: 15, depQ: 1013.25, ldKg: 9500 }; efb.go('perf'); efb.perfTab = 'to'; show(); const kg = 11000, f = efb.field('dep'), want = calc.vTakeoff(kg, f.pa, f.oat), v = efb.speedsFor('to', kg);
+    T('speeds from the table on the page', v.v1 === want.v1 && v.vfs === 143 && text().includes('Da tabela') && text().includes((want.v2 + 20) + ' kt'), JSON.stringify(v)); efb.setSpeed(efb.speedKey('to', kg), 'v1', 99); show();
+    T('a typed speed wins over the table', efb.speedsFor('to', kg).v1 === 99 && efb.speedsFor('to', kg).vr === want.vr && text().includes('Digitadas')); tapOn('Usar a tabela'); show(); T('back to the table', efb.speedsFor('to', kg).v1 === want.v1 && text().includes('Da tabela'));
+    efb.perfTab = 'ld'; show(); T('landing speeds', efb.speedsFor('ld', 9500).vref === 105 && efb.speedsFor('ld', 9500).v1 === undefined && /Na final, flap 25/.test(text())); efb.over = {}; }
   T('payload is not touched by the plan', !V['PAYLOAD STATION WEIGHT:4'] || V['PAYLOAD STATION WEIGHT:4'] === 0);
   efb.syncLoad && 0; efb.board(false); pass(3); const pay = [4, 5, 6, 7, 8].reduce((s, i) => s + (V['PAYLOAD STATION WEIGHT:' + i] || 0), 0); T('boarding at once loads people and bags', Math.abs(pay - 25 * 190 - 700) < 60, pay);
   { const leg = (ident, lat, lon, disc = false) => ({ ident, lat, lon, via: '', phase: 'enr', disc, fix: !disc, altDesc: '', alt1: 0, alt2: 0, spd: 0 });   // the FMC after a direct-to: a gap, then where the aircraft was

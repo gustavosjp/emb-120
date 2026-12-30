@@ -43,6 +43,9 @@ export const realSim: Sim = {
   now: () => Date.now(),
 };
 
+/** VMO, kt: lower down it is less, for bird strikes. */
+export const vmoAt = (s: Sim): number => (s.get('PRESSURE ALTITUDE', 'feet') < 8000 ? 250 : 272);
+
 /** Local variables of this aircraft (all start at 0 = the default choice). side: 1 pilot, 2 copilot. */
 export const LV = {
   ehsiFormat: (side: number) => `EMB120_EHSI_FMT_${side}`,     // 0 HSI, 1 ARC, 2 MAP

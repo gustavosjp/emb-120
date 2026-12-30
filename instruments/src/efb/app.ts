@@ -2,7 +2,7 @@ import { EMERGENCY, NORMAL } from '../units/checklists';
 import { readTorquePct } from '../units/eng';
 import type { RouteState } from '../route-bus';
 import { Sim } from '../sim';
-import { Balance, balance, descentNm, gc, kgOf, lbOf, pressureAlt, windOn } from './calc';
+import { Balance, balance, descentNm, gc, kgOf, lbOf, pressureAlt, vByWeight, vTakeoff, windOn } from './calc';
 import { BALANCE, LIMIT } from './data';
 import { measured } from './measured';
 import { metarTime, parseMetar } from './metar';
@@ -57,7 +57,7 @@ export class App {
   public metar: Record<string, Metar | null> = {}; public wxBusy = false;
   public fmc: RouteState | null = null; public sent: 'no' | 'wait' | 'ok' | 'part' | 'mute' = 'no'; public missing: string[] = [];
   public rwyDep = ''; public rwyArr = '';
-  /** Typed speeds, kept by weight in steps of 250 kg: "to" and "ld" + kg. */
+  /** Speeds typed over the table, kept by weight in steps of 250 kg: "to" and "ld" + kg. */
   public speeds: Record<string, Record<string, number>>;
   public perfTab: 'to' | 'des' | 'ld' = 'to';
   public over: Record<string, number> = {};   // figures typed over the sim's on the performance screen
@@ -330,8 +330,14 @@ export class App {
   // ---- speeds ----
   public speedKey(kind: 'to' | 'ld', kg: number): string { return kind + Math.round(kg / 250) * 250; }
   public setSpeed(key: string, name: string, v: number): void { this.speeds[key] = { ...this.speeds[key], [name]: v }; if (!v) delete this.speeds[key][name]; this.write('SPD', this.speeds); }
-  public sendSpeeds(to: string, ld: string): void {
-    const a = this.speeds[to] ?? {}, b = this.speeds[ld] ?? {};
+  /** Speeds of a weight: the table's, and what the pilot typed over them. */
+  public speedsFor(kind: 'to' | 'ld', kg: number): Record<string, number> {
+    const f = this.field(kind === 'to' ? 'dep' : 'arr'), v = vTakeoff(kg, f.pa, f.oat), w = vByWeight(kg), out: Record<string, number> = { vfs: w.vfs };
+    if (!('off' in v)) Object.assign(out, kind === 'to' ? v : { v2: v.v2 }); if (kind === 'ld') out.vref = w.vref;
+    return { ...out, ...this.speeds[this.speedKey(kind, kg)] };
+  }
+  public clearSpeeds(key: string): void { delete this.speeds[key]; this.write('SPD', this.speeds); }
+  public sendSpeeds(a: Record<string, number>, b: Record<string, number>): void {
     this.sv.sendSpeeds({ v1: a.v1 ?? 0, vr: a.vr ?? 0, v2: a.v2 ?? 0, vfs: a.vfs ?? 0, vref: b.vref ?? 0 }); this.tell(this.t('Velocidades enviadas ao FMC', 'Speeds sent to the FMC'));
   }
 

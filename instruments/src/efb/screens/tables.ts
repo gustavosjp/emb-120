@@ -21,7 +21,7 @@ function limits(a: App): VNode {
 
 function speeds(a: App): VNode {
   const { t } = a;
-  return h('div.cols.whole', null, h('div.stack.w330', null, card(t('Máximas', 'Highest'), null, row('VMO', '272 kt'), row('MMO', a.n(0.52, 2)), row(t('Trem', 'Gear'), '200 kt'), row('Flap 15', '200 kt'), row('Flap 25', '150 kt'), row('Flap 45', '135 kt'), row(t('Turbulência', 'Turbulence'), '175 kt')),
+  return h('div.cols.whole', null, h('div.stack.w330', null, card(t('Máximas', 'Highest'), null, row(t('VMO, 8.000 ft e acima', 'VMO, 8,000 ft and up'), '272 kt'), row(t('VMO, abaixo de 8.000 ft', 'VMO, below 8,000 ft'), '250 kt'), row('MMO', a.n(0.52, 2)), row(t('Trem', 'Gear'), '200 kt'), row('Flap 15', '200 kt'), row('Flap 25', '150 kt'), row('Flap 45', '135 kt'), row(t('Turbulência', 'Turbulence'), '175 kt')),
     cardC('grow', t('Manobra e subida', 'Manoeuvre and climb'), null, row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), row(t('Subida, mar a FL200', 'Climb, sea level to FL200'), '170-155 kt'), row(t('Etapa curta e baixa', 'Short and low leg'), '190 kt'), row(t('AP com um motor', 'AP on one engine'), t('mín. 120 kt', 'min 120 kt')))),
   cardC('grow', t('Perfis de voo', 'Flight profiles'), null, grid(['', t('Dois motores', 'Two engines'), t('Um motor', 'One engine')], [
     { c: [t('Decolagem', 'Takeoff'), t('Flap 15, girar até 7°, trem em cima subindo, flap 0 acima de V2 + 20', 'Flap 15, rotate to 7°, gear up climbing, flap 0 above V2 + 20'), t('V2, no máximo 12°, flap 0 a V2 + 20, subir na VFS com máxima contínua', 'V2, 12° at most, flap 0 at V2 + 20, climb at VFS, max continuous')] },

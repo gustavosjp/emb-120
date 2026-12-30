@@ -1,4 +1,4 @@
-import { BALANCE, CLIMB, KG, LAND, RANGE, STICK, TKOF, TURN } from './data';
+import { BALANCE, CLIMB, KG, LAND, RANGE, STICK, TKOF, TURN, VREF, VSPD } from './data';
 
 /** Straight line between points; the ends hold beyond the table. */
 export function lerp(xs: readonly number[], ys: readonly number[], x: number): number {
@@ -26,6 +26,21 @@ export function takeoffRunway(kg: number, pa: number, oat: number): Answer {
   const a = row(TKOF.isa), b = row(TKOF.isa15);
   return { v: a + (b - a) * Math.min(1, dev / 15) };
 }
+
+/** V1, VR and V2 for flap 15, whole knots. Beyond the climb limit the table goes on for a while, only to read between its columns: the caller warns about the weight. */
+export function vTakeoff(kg: number, pa: number, oat: number): { v1: number; vr: number; v2: number } | { off: Off } {
+  const p = Math.max(0, pa), k = VSPD.alt.findIndex((a, i) => i > 0 && p <= a);
+  if (k < 0) return { off: 'alt' };
+  if (kg > 12000) return { off: 'weight' };
+  const hottest = lerp(VSPD.alt, VSPD.rows.map((r) => r[r.length - 1][0]), p); if (oat > hottest) return { off: 'temp' };
+  // the temperature lines of two altitudes differ, so each altitude is read at the same place between its own lines
+  const temps = VSPD.rows[0].map((_, j) => lerp(VSPD.alt, VSPD.rows.map((r) => r[j][0]), p)), place = lerp(temps, temps.map((_, j) => j), oat);
+  const at = (alt: number, n: number): number => { const j = Math.min(Math.floor(place), 2), one = (q: number): number => lerp(VSPD.kg, VSPD.rows[alt][q][1].map((v) => (v ? v[n] : NaN)), kg), f = place - j, a = f < 1 ? one(j) : 0, b = f > 0 ? one(j + 1) : 0; return a * (1 - f) + b * f; };
+  const w = (p - VSPD.alt[k - 1]) / 2000, get = (n: number): number => Math.round((w < 1 ? at(k - 1, n) * (1 - w) : 0) + (w > 0 ? at(k, n) * w : 0)), v = { v1: get(0), vr: get(1), v2: get(2) };
+  return isFinite(v.v1 + v.vr + v.v2) ? v : { off: 'weight' };
+}
+/** Flap 0 climb speed and the reference speeds of flap 25 and 45, whole knots. */
+export const vByWeight = (kg: number): { vfs: number; vref25: number; vref: number } => { const g = (y: number[]): number => Math.round(lerp(VREF.kg, y, kg)); return { vfs: g(VREF.vfs), vref25: g(VREF.f25), vref: g(VREF.f45) }; };
 
 /** Heaviest takeoff the climb allows, kg. */
 export function climbLimit(pa: number, oat: number): Answer {

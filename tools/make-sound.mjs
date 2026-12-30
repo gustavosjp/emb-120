@@ -293,10 +293,8 @@ export function generateSound(aircraftDir) {
     pitch: [[40, 0.75], [450, 1.25]],
   }));
   // Overspeed warning (Inside); the stall has the stick shaker (EMB120_SND_SHAKER)
-  sounds.push(soundNode({
-    file: 'warn_chime', vp: 'Inside', simvar: 'OVERSPEED WARNING', units: 'Bool',
-    vol: [[0, 0], [1, 90]],
-  }));
+  // L:EMB120_SND_VMO: the sim's own warning, or past the lower limit of low altitude, which the sim does not know (overhead-sys.ts)
+  sounds.push(cue('chime', 'EMB120_SND_VMO', 1, false).replace('ck_chime', 'warn_chime'));
   // Airstair hydraulic actuator (plays while forward door INTERACTIVE POINT OPEN:0 is in transit 2..98 %)
   if (hasStair) {
     for (const vp of ['Inside', 'Outside']) {

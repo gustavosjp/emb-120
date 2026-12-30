@@ -2,7 +2,7 @@ import { preselected } from '../autoflight';
 import { cb } from '../breakers';
 import { C, Ctx, Unit, band, circle, clamp, dialAngle, line, needle, rad, text } from '../draw';
 import { LAMPS, Lamp, paintDialFace, withLamp } from '../lamp';
-import { Sim } from '../sim';
+import { Sim, vmoAt } from '../sim';
 
 /** Common face of a 3-inch round instrument (256 x 256). */
 function face(ctx: Ctx, w: number, h: number, dial: string, glowAmt = 0): [number, number, number] {
@@ -35,7 +35,7 @@ function rimBug(ctx: Ctx, cx: number, cy: number, r: number, deg: number, col: s
   ctx.restore();
 }
 
-/** Airspeed indicator: 40-300 kt over 330 deg, dynamic VMO/MMO barber pole (272 kt / M 0.52), flap white arc 87-135 kt, interactive IAS bug. */
+/** Airspeed indicator: 40-300 kt over 330 deg, dynamic VMO/MMO barber pole (250 kt below 8,000 ft, 272 kt / M 0.52 above), flap white arc 87-135 kt, interactive IAS bug. */
 export class Asi implements Unit {
   constructor(private readonly sim: Sim, private readonly side = 1) {}
 
@@ -46,7 +46,7 @@ export class Asi implements Unit {
     // non-linear: 40-160 kt over the first 200 deg, 160-300 over the rest (the usual turboprop ASI layout)
     const ang = (v: number): number => (v <= 160 ? dialAngle(v, 40, 160, 15, 215) : dialAngle(v, 160, 300, 215, 345));
     const rawVmo = this.sim.get('AIRSPEED BARBER POLE', 'knots');
-    const vmo = rawVmo > 140 ? clamp(rawVmo, 160, 272) : 272;
+    const vmo = Math.min(vmoAt(this.sim), rawVmo > 140 ? clamp(rawVmo, 160, 272) : 272);
     const off = cb(this.sim, `F${20 + this.side}`), ias = off ? 0 : this.sim.get('AIRSPEED INDICATED', 'knots');
     const mach = this.sim.get('AIRSPEED MACH', 'mach');
     const spdBug = this.sim.get('AUTOPILOT AIRSPEED HOLD VAR', 'knots');

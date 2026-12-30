@@ -1,5 +1,5 @@
 import { App } from '../app';
-import { cabinAlt, climbLimit, kgOf, landingRunway, lbOf, takeoffRunway, windAdd, windOn } from '../calc';
+import { cabinAlt, climbLimit, kgOf, landingRunway, lbOf, takeoffRunway, vByWeight, vTakeoff, windAdd, windOn } from '../calc';
 import { h, VNode } from '../vdom';
 import { btn, card, cardC, offText, p, room, row, runwayBar, seg, small, step, svg, title, tx, type, wxLine } from '../ui';
 
@@ -16,7 +16,9 @@ function conditions(a: App, which: 'dep' | 'arr', kgKey: string, base: number): 
     step('QNH', `${n(f.qnh)} hPa`, (d) => put(which + 'Q', f.qnh + d), typeIn(a, which + 'Q', 'QNH (hPa)', 940, 1060))),
     h('div.wxbar', null, btn(ap?.id ?? 'ICAO', () => a.askAirport(end)), h('div.grow', null, ap ? wxLine(a, ap.id) : h('p.dim', null, t('Digite o aeroporto', 'Type the airport'))), which === 'dep' && a.atOrigin() ? btn(t('Tempo daqui', 'Weather here'), () => a.weatherHere()) : null, btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar([which]), { main: true })));
 }
-const bugs = (a: App, key: string, names: [string, string][]): VNode[] => names.map(([k, l]) => type(a, l, a.speeds[key]?.[k], `${l} (kt)`, (v) => a.setSpeed(key, k, v >= 60 && v <= 200 ? Math.round(v) : 0)));
+const bugs = (a: App, key: string, all: Record<string, number>, names: [string, string][]): VNode[] => names.map(([k, l]) => type(a, l, all[k], `${l} (kt)`, (v) => a.setSpeed(key, k, v >= 60 && v <= 200 ? Math.round(v) : 0)));
+/** Where the speeds come from: the table, or typed over it for this weight. */
+const source = (a: App, key: string): VNode => (Object.keys(a.speeds[key] ?? {}).length ? h('div.side', null, h('p.warnt.small.grow', null, a.t('Digitadas para este peso.', 'Typed for this weight.')), btn(a.t('Usar a tabela', 'Use the table'), () => a.clearSpeeds(key))) : small(a.t('Da tabela, por peso, altitude e temperatura. Toque para mudar.', 'From the table, by weight, altitude and temperature. Tap to change.')));
 const nextRw = (a: App, which: 'dep' | 'arr'): (() => void) => () => { const r = (which === 'dep' ? a.orig : a.dest)?.runways ?? [], cur = a.runway(which)?.id; if (r.length) { const x = r[(r.findIndex((q) => q.id === cur) + 1) % r.length].id; if (which === 'dep') a.rwyDep = x; else a.rwyArr = x; } };
 
 function wind(a: App, which: 'dep' | 'arr'): string {
@@ -27,7 +29,7 @@ function wind(a: App, which: 'dep' | 'arr'): string {
 }
 
 function takeoff(a: App): VNode[] {
-  const { t, n, w } = a, b = a.balance(), kg = kgStep(a, 'toKg', kgOf(b.tow)).v, f = a.field('dep'), r = a.runway('dep'), q = takeoffRunway(kg, f.pa, f.oat), c = climbLimit(f.pa, f.oat), key = a.speedKey('to', kg);
+  const { t, n, w } = a, b = a.balance(), kg = kgStep(a, 'toKg', kgOf(b.tow)).v, f = a.field('dep'), r = a.runway('dep'), q = takeoffRunway(kg, f.pa, f.oat), c = climbLimit(f.pa, f.oat), key = a.speedKey('to', kg), v = a.speedsFor('to', kg), tab = vTakeoff(kg, f.pa, f.oat);
   const lim = c.v === undefined ? 11990 : Math.min(11990, c.v), heavy = kg > lim;
   return [h('div.grow.stack', null, conditions(a, 'dep', 'toKg', kgOf(b.tow)),
     card(t('Pista necessária, flap 15', 'Runway needed, flap 15'), h('div.side', null, room(a, q.v, r?.m ?? 0), btn(t('Outra pista', 'Other runway'), nextRw(a, 'dep'), { off: !a.orig })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, r?.m ?? 0, r ? `${a.orig?.id} ${r.id}` : t('Sem aeroporto', 'No airport')),
@@ -35,9 +37,9 @@ function takeoff(a: App): VNode[] {
     h('div.cols.grow', null, cardC('half', t('Se um motor falhar depois da V1', 'If an engine fails after V1'), null, h('ol', null, [t('Rodar a 7°, trem em cima subindo', 'Rotate to 7°, gear up climbing'), t('Subir na V2, nariz até 12°', 'Climb at V2, nose no higher than 12°'), t('Nivelar; flap 0 a partir de V2 + 20', 'Level off; flap 0 from V2 + 20'), t('Seguir na VFS, máxima contínua', 'Go on at VFS, max continuous')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))),
       cardC('half l', t('Peso máximo', 'Highest weight'), null, row(t('Pela estrutura', 'Structure'), w(lbOf(11990))), row(t('Pela subida', 'Climb'), c.v ? w(lbOf(Math.min(12500, c.v))) : '---'), row(t('Este peso', 'This weight'), h('span', { class: heavy ? 'warnt' : undefined }, w(lbOf(kg)))),
         heavy ? h('p.warnt', null, t('Tire {0}.', 'Take off {0}.', w(lbOf(kg - lim)))) : small(c.off ? offText(a, c.off) : t('Com um motor, flap 15, sem sangria.', 'One engine, flap 15, bleed off.'))))),
-    cardC('w380', t('Velocidades', 'Speeds'), h('span.dim', null, w(lbOf(Math.round(kg / 250) * 250))), h('div.bugs', null, bugs(a, key, [['v1', 'V1'], ['vr', 'VR'], ['v2', 'V2'], ['vfs', 'VFS']])), h('p.warnt.small', null, t('Sem tabela confiável. Você digita, e o tablet guarda por peso.', 'No reliable table. You type them and the tablet keeps them by weight.')),
-      row(t('Flap 0 a partir de', 'Flap 0 from'), a.speeds[key]?.v2 ? `${a.speeds[key].v2 + 20} kt` : 'V2 + 20'), row(t('Subida, nível do mar', 'Climb, sea level'), '170 kt'), row(t('Subida, FL200 e acima', 'Climb, FL200 and up'), '155 kt'), row(t('Mínima com gelo', 'Lowest in ice'), '160 kt'), h('span.grow', null),
-      btn(t('Mandar V1, VR e V2 ao FMC', 'Send V1, VR and V2 to the FMC'), () => a.sendSpeeds(key, a.speedKey('ld', kgOf(b.ldw))), { main: true, cls: 'full', off: !a.speeds[key]?.v2 }))];
+    cardC('w380', t('Velocidades', 'Speeds'), h('span.dim', null, w(lbOf(kg))), h('div.bugs', null, bugs(a, key, v, [['v1', 'V1'], ['vr', 'VR'], ['v2', 'V2'], ['vfs', 'VFS']])), 'off' in tab ? h('p.warnt.small', null, offText(a, tab.off)) : null, source(a, key),
+      row(t('Flap 0 a partir de', 'Flap 0 from'), v.v2 ? `${v.v2 + 20} kt` : 'V2 + 20'), row(t('Subida, nível do mar', 'Climb, sea level'), '170 kt'), row(t('Subida, FL200 e acima', 'Climb, FL200 and up'), '155 kt'), row(t('Mínima com gelo', 'Lowest in ice'), '160 kt'), h('span.grow', null),
+      btn(t('Mandar V1, VR e V2 ao FMC', 'Send V1, VR and V2 to the FMC'), () => a.sendSpeeds(v, a.speedsFor('ld', kgOf(b.ldw))), { main: true, cls: 'full', off: !v.v2 }))];
 }
 
 function descent(a: App): VNode[] {
@@ -53,15 +55,15 @@ function descent(a: App): VNode[] {
 
 function landing(a: App): VNode[] {
   const { t, n } = a, b = a.balance(), kg = kgStep(a, 'ldKg', kgOf(b.ldw)).v, f = a.field('arr'), r = a.runway('arr'), there = r ? r.m - r.thr : 0, q = landingRunway(kg, f.pa), key = a.speedKey('ld', kg), m = a.dest ? a.metar[a.dest.id] : null;
-  const head = r && m && m.dir !== null ? windOn(r.crs, m.dir, m.kt).head : 0, st = a.over.wind ?? Math.max(0, Math.round(head)), gu = a.over.gust ?? m?.gust ?? 0, add = windAdd(st, gu), vref = a.speeds[key]?.vref, isa = Math.abs(f.oat - (15 - 1.98 * f.pa / 1000));
+  const head = r && m && m.dir !== null ? windOn(r.crs, m.dir, m.kt).head : 0, st = a.over.wind ?? Math.max(0, Math.round(head)), gu = a.over.gust ?? m?.gust ?? 0, add = windAdd(st, gu), v = a.speedsFor('ld', kg), vref = v.vref, v25 = vByWeight(kg).vref25, isa = Math.abs(f.oat - (15 - 1.98 * f.pa / 1000));
   return [h('div.grow.stack', null, conditions(a, 'arr', 'ldKg', kgOf(b.ldw)),
     card(t('Pista necessária, flap 45', 'Runway needed, flap 45'), h('div.side', null, room(a, q.v, there), btn(t('Outra pista', 'Other runway'), nextRw(a, 'arr'), { off: !a.dest })), q.off ? h('p.warnt.big', null, offText(a, q.off)) : runwayBar(a, q.v, there, r ? `${a.dest?.id} ${r.id}` : t('Sem aeroporto', 'No airport')),
       small(isa > 5 ? t('Pista seca e plana, sem vento, temperatura padrão (hoje são {0} °C de diferença). Molhada não tem número confiável.', 'Dry, level runway, no wind, standard temperature (today is {0} °C off). There is no reliable figure for a wet one.', n(isa)) : t('Pista seca e plana, sem vento, temperatura padrão. Molhada não tem número confiável.', 'Dry, level runway, no wind, standard temperature. There is no reliable figure for a wet one.'))),
     h('div.cols.grow', null, cardC('half', t('Vento na final', 'Wind on final'), null, h('div.fields', null, step(t('Constante, proa', 'Steady, head'), `${st} kt`, (d) => { a.over.wind = Math.max(0, st + d); }), step(t('Rajada a mais', 'Gust above it'), `${gu} kt`, (d) => { a.over.gust = Math.max(0, gu + d); })), row(t('Somar à VREF', 'Add to VREF'), `${add} kt`)),
       cardC('half l', t('Se arremeter', 'Going around'), null, h('ol', null, [t('Potência de arremetida', 'Go-around power'), 'Flap 15', t('Trem em cima, subindo', 'Gear up once climbing'), t('Flap 0 a partir de V2 + 20', 'Flap 0 from V2 + 20')].map((s, i) => h('li', null, h('b', null, `${i + 1}`), h('span', null, s))))))),
-    cardC('w380', t('Cartão de pouso', 'Landing card'), h('span.dim', null, a.w(lbOf(Math.round(kg / 250) * 250))), h('div.bugs.three', null, bugs(a, key, [['vref', 'VREF'], ['v2', 'V2'], ['vfs', 'VFS']])), h('p.warnt.small', null, t('Você digita as três; o tablet soma o vento.', 'You type the three; the tablet adds the wind.')),
-      row(t('Na final', 'On final'), vref ? `${vref + add} kt` : `VREF + ${add}`), row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), small(t('Marcadores: VREF amarelo, V2 branco, VFS verde.', 'Bugs: VREF yellow, V2 white, VFS green.')), h('span.grow', null),
-      btn(t('Mandar a VREF ao FMC', 'Send VREF to the FMC'), () => a.sendSpeeds(a.speedKey('to', kgOf(b.tow)), key), { main: true, cls: 'full', off: !vref }))];
+    cardC('w380', t('Cartão de pouso', 'Landing card'), h('span.dim', null, a.w(lbOf(kg))), h('div.bugs.three', null, bugs(a, key, v, [['vref', 'VREF'], ['v2', 'V2'], ['vfs', 'VFS']])), source(a, key),
+      row(t('Na final, flap 45', 'On final, flap 45'), `${vref + add} kt`), row(t('Na final, flap 25', 'On final, flap 25'), `${v25 + add} kt`), row('Flap 0', '160 kt'), row('Flap 15', '140 kt'), row('Flap 25', '130 kt'), row('Flap 45', '120 kt'), small(t('Marcadores: VREF amarelo, V2 branco, VFS verde.', 'Bugs: VREF yellow, V2 white, VFS green.')), h('span.grow', null),
+      btn(t('Mandar a VREF ao FMC', 'Send VREF to the FMC'), () => a.sendSpeeds(a.speedsFor('to', kgOf(b.tow)), v), { main: true, cls: 'full' }))];
 }
 
 export function perf(a: App): VNode {
