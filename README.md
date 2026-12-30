@@ -4,13 +4,15 @@
 
 ## ⬇️ [Download the aircraft (0.9.10, 350 MB)](https://github.com/gustavosjp/emb-120/releases/download/v0.9.10/emb120-brasilia-0.9.10.zip)
 
-Already compiled, just install it: close the simulator, delete the old `emb120-brasilia` folder if you have one, and extract the zip into your `Community` folder. [Step by step and news](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.10) · [All versions](https://github.com/gustavosjp/emb-120/releases)
+Already compiled, just install it: close the simulator, delete the old `emb120-brasilia` folder if you have one, and extract the zip into your `Community` folder. [Step by step](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.10) · [Changelog](CHANGELOG.md) · [All versions](https://github.com/gustavosjp/emb-120/releases)
 
 Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and 12 liveries: Passaredo (`PT-SLE`) and 11 others.
 
 Current version: **0.9.10** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
 
 ### New since 0.9.0
+
+Full list, version by version: [changelog](CHANGELOG.md).
 
 - Glareshield, foot wells and rudder pedals rebuilt after the real ones: a thin hard plastic hood over an inclined strip that steps up in the middle, angled autopilot panels, and no more open gap beside the control stand. The pedals stand on the floor, far under the instruments, and the crank slides them towards the pilot.
 - Pilots' seats rebuilt after the real ones: tweed cushion cut out at the front for the control column, dark vinyl sides and seams. Panels that look like painted metal, and a gloss of its own for plastics, metals and glareshield.
@@ -20,7 +22,7 @@ Current version: **0.9.10** (prototype). It has passed the checks we run outside
 - Cockpit door and side windows in one piece: the part seen from outside moves with the inside one.
 - Control columns in line with their wheels and with the middle of the seat, with a narrower leather boot, and the well of the emergency gear levers fully open.
 - Panels closer to the real ones: FUEL TOTALIZER with fuel used and fuel remaining (FCTN changes between them; hold PULL TO SET for three seconds to set it, turn it to correct), scales of T6, NP and FUEL FLOW, and an air conditioning panel with W/S DEFOG, GASPER, CAB AT, RAM AIR INLET and CROSS BLEED. The APU MASTER goes to ON first, and a second push starts the APU. The SERVICE light comes on with either fueling hatch open.
-- Performance closer to the manuals: engine torque at altitude, drag with one engine out, stall speeds, and the 250 kt limit below 8,000 ft on the airspeed indicator and in the overspeed chime. The tablet gives V1, VR, V2, VFS and VREF by weight, altitude and temperature, and the MFD and the tablet carry 29 emergency checklists instead of 6.
+- More accurate performance: engine torque at altitude, drag with one engine out, stall speeds, and the 250 kt limit below 8,000 ft on the airspeed indicator and in the overspeed chime. The tablet gives V1, VR, V2, VFS and VREF by weight, altitude and temperature, and the MFD and the tablet carry 29 emergency checklists instead of 6.
 - LOW SPEED ALARM box at the size and place of the real one, just behind the edge of the glareshield, pull bar along the sill of the side windows, and windows without a mirror on the pilots' side.
 - An autopilot that holds altitude and level flight, and an emergency gear extension where each leg drops when its own handle is pulled.
 - 11 more liveries, each one its own option in the aircraft selection, with its registration on the instrument panel.
