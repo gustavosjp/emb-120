@@ -361,9 +361,13 @@ for nm, c, u, v, z in (('SCREEN_AUX_L2', (-.0280, .5500, 5.7072), .0110, .0300, 
     for q in [a['samplers'][c_['sampler']] for a in d['animations'] for c_ in a['channels'] if c_['target'] == {'node': ix[nm], 'path': 'translation'}]: q['output'] = g.add(f32(g.acc(q['output']) + mv), 'VEC3', None)
 
 for S_ in 'LR': m = d['meshes'][N[ix[f'YOKE_COLUMN_{S_}_MESH']]['mesh']]; m['primitives'] = m['primitives'] + flush(f'YOKE_COLUMN_{S_}_MESH')
-for k in {w for w, _ in OUT if w.startswith('KIT_PEDAL')}: d['meshes'].append({'name': k, 'primitives': flush(k)}); N[ix[k]]['mesh'] = len(d['meshes']) - 1
+for k in {w for w, _ in OUT if w.startswith('KIT_PEDAL')}: d['meshes'][N[ix[k]]['mesh']] = {'name': k, 'primitives': flush(k)}   # in place: the SDK refuses the model if meshes stay behind without a node
 prims = flush('CK_FOOTWELL')
 d['meshes'].append({'name': 'CK_FOOTWELL', 'primitives': prims}); N.append({'name': 'CK_FOOTWELL', 'mesh': len(d['meshes']) - 1, 'extensions': {'ASOBO_unique_id': {'id': 'CK_FOOTWELL'}}}); d['scenes'][0]['nodes'].append(len(N) - 1)
+
+def real(p): I = g.acc(p['indices']).reshape(-1, 3); return ((I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])).any()
+for m in d['meshes']: m['primitives'] = [p for p in m['primitives'] if real(p)] or m['primitives']   # parts emptied above
+assert {n['mesh'] for n in N if 'mesh' in n} == set(range(len(d['meshes'])))
 
 # ================================================================ gust lock: when it cannot be set it gives a little and goes back; idle has the margin of a real lever
 X = open(F + '.xml', encoding='utf-8', newline='').read(); TM = '(E:SIMULATION TIME, second)'
