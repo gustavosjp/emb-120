@@ -2,6 +2,7 @@
 // and only mirrors its shapes: text and flags are always set left to right. Places of the sheet: tools/generate-livery.mjs, UV charts: tools/apply-tripo-model.mjs.
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'); ctx.scale(2, 2);   // drawn in units of 4096, comes out at 8192
 const WHITE = '#f3f5f7', M = 192;
+let METAL = '#e3e6e9', MIRROR = '#eceef0';   // bare metal, see draw.mjs
 const FOOT = [[-3.62, 1.47], [-5.1, 1.45], [-6.1, 1.42], [-7.1, 1.33], [-7.6, 1.25], [-8.1, 1.12], [-8.6, 1.0], [-9.1, 0.90], [-9.6, 0.80], [-10.2, 0.64]];   // where fin and fuselage meet, as painted
 const AFT = (y) => -9.985 - (y - 1.05) * 0.4133;   // trailing edge of the rudder
 class Chart {
@@ -15,13 +16,14 @@ class Chart {
   /** Closed smooth shape through points (Catmull-Rom). */
   blob(P, c) { this.path(smooth(P, true)); ctx.fillStyle = c; ctx.fill(); return this; }
   /** Text centred at (z, y), capitals `h` metres high, stretched to `w` metres when given, leaning forward by `skew`; it always reads left to right. */
-  text(s, z, y, h, { w, font = 'Arial', weight = 700, color = '#1a1c20', skew = 0, space = 0, small = 0, rot = 0 } = {}) {
+  text(s, z, y, h, { w, font = 'Arial', weight = 700, color = '#1a1c20', skew = 0, space = 0, small = 0, rot = 0, colors } = {}) {
     ctx.save(); const [x, q] = this.pt(z, y); ctx.translate(x, q); ctx.rotate(rot); ctx.fillStyle = color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     ctx.font = `${weight} 200px "${font}"`; const cap = ctx.measureText('H').actualBoundingBoxAscent / 200, px = (h * this.k) / cap; let runs = [[s, 1]];
     if (small) runs = [...s].map((c) => [c.toUpperCase(), c === c.toUpperCase() && c !== ' ' ? 1 : small]);   // small capitals
+    if (colors) runs = colors.map(([t, col]) => [t, 1, col]);   // several colours in one text: [[part, colour], ...]
     const f = (k) => { ctx.font = `${weight} ${px * k}px "${font}"`; ctx.letterSpacing = space * this.k + 'px'; };
     let tot = 0; for (const [t, k] of runs) { f(k); tot += ctx.measureText(t).width; } tot -= space * this.k;
-    const sx = w ? (w * this.k) / tot : 1; ctx.transform(sx, 0, -skew, 1, 0, 0); let X = -tot / 2; for (const [t, k] of runs) { f(k); ctx.fillText(t, X, (h * this.k) / 2); X += ctx.measureText(t).width; } ctx.restore(); return this;
+    const sx = w ? (w * this.k) / tot : 1; ctx.transform(sx, 0, -skew, 1, 0, 0); let X = -tot / 2; for (const [t, k, col] of runs) { f(k); if (col) ctx.fillStyle = col; ctx.fillText(t, X, (h * this.k) / 2); X += ctx.measureText(t).width; } ctx.restore(); return this;
   }
   /** Brush strokes in a box of their own: map(px, py) -> [z, y]; every point is [px, py, width]. */
   brush(strokes, map, c, k) { ctx.fillStyle = c; for (const S of strokes) { const P = smooth(S, false, 24).map((p) => [...this.pt(...map(p[0], p[1])), Math.max(0.35, p[2] * k * this.k / 2)]);

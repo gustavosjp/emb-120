@@ -4,7 +4,7 @@ Everything else comes from the folder texture (texture.cfg). --sheets: only the 
 import json, os, re, shutil, sys, unicodedata
 import numpy as np
 from PIL import Image
-from compose import compose, load, load_base, plate
+from compose import compose, gloss, load, load_base, plate
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(HERE + '/../..'); L = ROOT + '/assets/livery'; AC = os.path.abspath(sys.argv[1]); OPT = sys.argv[2:]
 LIST = [v for v in json.load(open(L + '/liveries.json', encoding='utf-8')) if not v.get('kit')]
 plain = lambda t: unicodedata.normalize('NFD', t).encode('ascii', 'ignore').decode()   # as the rest of aircraft.cfg
@@ -19,11 +19,14 @@ if __name__ == '__main__' and '--sheets' not in OPT:
         return sec
     base = re.search(r'(?m)^title = "(.*)"$', first).group(1)
     for n, v in enumerate(LIST, 1):
-        s += '\n' + put(first, title=f'{base} {v["reg"]}', texture=v['id'], ui_variation=plain(f'{v["name"]} ({v["reg"]})'), atc_id=v['reg'], atc_airline=v['airline']).replace('[FLTSIM.0]', f'[FLTSIM.{n}]').rstrip('\n') + f'\nicao_airline = "{v["icao"]}"\n'
+        s += '\n' + put(first, title=f'{base} {v.get("title", v["reg"])}', texture=v['id'], ui_variation=plain(f'{v["name"]} ({v["reg"]})'), atc_id=v['reg'], atc_airline=v['airline']).replace('[FLTSIM.0]', f'[FLTSIM.{n}]').rstrip('\n') + f'\nicao_airline = "{v["icao"]}"\n'
         T = f'{AC}/texture.{v["id"]}'; os.makedirs(T, exist_ok=True); text(T + '/texture.cfg', '[fltsim]\nfallback.1=..\\texture\n'); plates(T, v['reg'])
         for f in os.listdir(f'{L}/thumbs/{v["id"]}') if os.path.isdir(f'{L}/thumbs/{v["id"]}') else (): shutil.copy(f'{L}/thumbs/{v["id"]}/{f}', T)
     text(p, s.replace('\n', '\r\n') if crlf else s); plates(AC + '/texture', re.search(r'(?m)^atc_id = "(.*)"$', first).group(1)); print(len(LIST), 'liveries in aircraft.cfg')
-def sheet(id): Image.fromarray(compose(load(f'{L}/paint/{id}.png', 8192, 'RGB'), load_base())).save(p := f'{AC}/texture.{id}/EMB120_LIVERY.PNG.tmp', 'PNG', compress_level=3); os.replace(p, p[:-4]); return id
+def sheet(id):
+    m = gloss(id); T = f'{AC}/texture.{id}/EMB120_LIVERY_COMP.PNG'
+    if m is not None: Image.fromarray(m).save(T, 'PNG', compress_level=3); config(T, 'METAL_ROUGH_AO')
+    Image.fromarray(compose(load(f'{L}/paint/{id}.png', 8192, 'RGB'), load_base())).save(p := f'{AC}/texture.{id}/EMB120_LIVERY.PNG.tmp', 'PNG', compress_level=3); os.replace(p, p[:-4]); return id
 if __name__ == '__main__' and '--no-sheets' not in OPT:
     todo = []
     for v in LIST:

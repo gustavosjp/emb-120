@@ -6,7 +6,7 @@
 
 Já compilado, é só instalar: feche o simulador, apague a pasta `emb120-brasilia` antiga, se houver, e extraia o zip na sua pasta `Community`. [Passo a passo](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.10) · [Histórico](CHANGELOG.pt-BR.md) · [Todas as versões](https://github.com/gustavosjp/emb-120/releases)
 
-Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e 12 pinturas: Passaredo (`PT-SLE`) e mais 11.
+Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e 20 pinturas: Passaredo (`PT-SLE`) e mais 19.
 
 Versão atual: **0.9.10** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
 
@@ -48,13 +48,16 @@ Algumas funções são estimativas, como as das teclas MODE, A/B e RNG do painel
 
 ## Pinturas
 
-Cada uma é uma opção separada na escolha de aeronaves, com a matrícula dela no painel. Para fazer a sua, veja o [paintkit](docs/paintkit/README.pt-BR.md). As imagens são renders do modelo, feitos fora do simulador.
+Cada uma é uma opção separada na escolha de aeronaves, com a matrícula dela no painel. Para fazer a sua, veja o [paintkit](docs/paintkit/README.pt-BR.md). As imagens são renders do modelo, feitos fora do simulador. As oito últimas (da Pantanal em diante) não estão no download da 0.9.10; elas vêm na próxima versão.
 
 | ![Passaredo, PT-SLE](docs/liveries/PT-SLE.jpg)<br>**Passaredo**<br>`PT-SLE` | ![InterBrasil Star, PP-ISE](docs/liveries/PP-ISE.jpg)<br>**InterBrasil Star**<br>`PP-ISE` | ![Rio-Sul, cores da Varig, PT-SLD](docs/liveries/PT-SLD.jpg)<br>**Rio-Sul, cores da Varig**<br>`PT-SLD` |
 |:---:|:---:|:---:|
 | ![Rio-Sul, 1990, PT-SRC](docs/liveries/PT-SRC.jpg)<br>**Rio-Sul, 1990**<br>`PT-SRC` | ![Nordeste, cores da Varig, PT-MNG](docs/liveries/PT-MNG.jpg)<br>**Nordeste, cores da Varig**<br>`PT-MNG` | ![Força Aérea Brasileira C-97, branco, FAB2008](docs/liveries/FAB-2008.jpg)<br>**Força Aérea Brasileira C-97, branco**<br>`FAB2008` |
 | ![Força Aérea Brasileira C-97, cinza, FAB2020](docs/liveries/FAB-2020.jpg)<br>**Força Aérea Brasileira C-97, cinza**<br>`FAB2020` | ![OceanAir, letras azuis, PT-SLC](docs/liveries/PT-SLC.jpg)<br>**OceanAir, letras azuis**<br>`PT-SLC` | ![OceanAir, letras vermelhas, PT-SRF](docs/liveries/PT-SRF.jpg)<br>**OceanAir, letras vermelhas**<br>`PT-SRF` |
 | ![SETE Linhas Aéreas, PR-STE](docs/liveries/PR-STE.jpg)<br>**SETE Linhas Aéreas**<br>`PR-STE` | ![Rico Linhas Aéreas, PT-WJG](docs/liveries/PT-WJG.jpg)<br>**Rico Linhas Aéreas**<br>`PT-WJG` | ![Embraer, demonstração, PP-PSC](docs/liveries/PP-PSC.jpg)<br>**Embraer, demonstração**<br>`PP-PSC` |
+| ![Pantanal, PT-MFB](docs/liveries/PT-MFB.jpg)<br>**Pantanal**<br>`PT-MFB` | ![META, PT-FLY](docs/liveries/PT-FLY.jpg)<br>**META**<br>`PT-FLY` | ![TRIP, quadrados, PP-PTA](docs/liveries/PP-PTA.jpg)<br>**TRIP, quadrados**<br>`PP-PTA` |
+| ![TRIP, pinceladas, PP-PTA](docs/liveries/PP-PTA-2.jpg)<br>**TRIP, pinceladas**<br>`PP-PTA` | ![InterBrasil Star, listras, PP-ISA](docs/liveries/PP-ISA.jpg)<br>**InterBrasil Star, listras**<br>`PP-ISA` | ![Passaredo, PAZ, PP-PSA](docs/liveries/PP-PSA.jpg)<br>**Passaredo, PAZ**<br>`PP-PSA` |
+| ![Air Minas, PR-UHT](docs/liveries/PR-UHT.jpg)<br>**Air Minas**<br>`PR-UHT` | ![Bala de prata, metal polido, PR-STZ](docs/liveries/PR-STZ.jpg)<br>**"Bala de prata", metal polido**<br>`PR-STZ` |  |
 
 ## Como usar
 

@@ -119,5 +119,86 @@ add('PP-PSC', { name: 'Embraer, demonstração', reg: 'PP-PSC', airline: 'EMBRAE
   wings('PP-PSC', INK);
 });
 
+// ---- second set. METAL and MIRROR (paint.js) are bare metal: polished skin and mirror finish. draw.mjs finds where they are used and writes assets/livery/paint/<id>.metal.png.
+const shift = (E, d) => E.map(([z, y]) => [z + d, y]);
+
+add('PT-MFB', { name: 'Pantanal', reg: 'PT-MFB', airline: 'PANTANAL', icao: 'PTN' }, () => { const B = '#1f55a0', O = '#c8552c'; base(); both((c) => {
+  const band = (a, b, col) => c.fill([[a + 0.68 * 1.3, 0], [a, 1.3], [a - 0.14, 1.5], [b - 0.14, 1.5], [b, 1.3], [b + 0.68 * 1.3, 0], [b + 0.68 * 1.3 + 0.75, -1.45], [a + 0.68 * 1.3 + 0.75, -1.45]], col);
+  band(0.42, -1.61, O); band(-1.75, -3.65, B); exits(c, WHITE, 0.03); if (c.port) c.frame(3.655, 0.275, 1.01, 1.79, 0.17, '#2b4f96', 0.022);
+  c.text('PANTANAL', 2.03, 0.83, 0.25, { color: B, w: 1.92 }); c.text('PT-MFB', -7.35, 0.58, 0.25, { font: 'Bahnschrift', weight: 400, color: '#2b3a78', w: 1.4 }); brasilia(c, -6.3, 1.52);
+  // the bird of the marsh in front of the sun
+  { const [Z, Y] = [-9.42, 2.42], r = 0.63, P = (L) => L.map(([a, b]) => [Z - a * r, Y + b * r]), D = smooth(P([[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]]), true); ctx.save(); c.path(D); ctx.fillStyle = c.grad([Z + r, Y + r], [Z - r, Y - r], [[0, '#e0922c'], [0.55, '#cf6a2a'], [1, '#b9482a']]); ctx.fill(); ctx.clip();
+    c.blob(P([[-0.66, 0.02], [-0.42, 0.18], [-0.10, -0.12], [0.06, -0.46], [-0.02, -0.92], [-0.30, -1.1], [-0.72, -0.72], [-0.80, -0.30]]), '#ece6d8');
+    c.blob(P([[-0.36, 0.80], [-0.12, 0.96], [0.12, 0.78], [0.40, 0.44], [0.62, 0.32], [0.88, 0.24], [0.60, 0.17], [0.27, 0.20], [0.16, 0.00], [-0.02, 0.02], [-0.22, 0.14], [-0.34, 0.24], [-0.36, 0.50]]), '#17171a'); c.blob(P([[-0.03, 0.06], [0.12, 0.02], [0.17, -0.08], [0.06, -0.20], [-0.03, -0.10]]), '#c3202c'); ctx.restore(); }
+  plate(c, 'FB'); }); wings('PT-MFB', '#2b3a78'); });
+
+add('PT-FLY', { name: 'META', reg: 'PT-FLY', airline: 'META', icao: 'MSQ', metal: 1 }, () => { const N = '#1f2a5c'; base(WHITE, MIRROR); both((c) => { exits(c, 'rgba(110,116,126,.6)', 0.010, true);
+  fin(c, c.grad([0, 4], [0, 1.2], [[0, '#19214a'], [1, '#222e66']])); cap(c, '#19214a'); c.text('META', -9.22, 2.28, 0.43, { font: 'Arial Black', weight: 400, color: '#f4f5f8', w: 1.66 }); c.text('◄ BRASILIA', -6.1, 1.52, 0.075, { color: '#e8eaf0', w: 0.55 });
+  const L = (P) => P.map(([x, y]) => [8.2 - (470 + (x - 990) / 5.82) / 46.6 + 1.08, 1.3 - ((y - 605) / 5.82 - 3) / 46]);
+  const S = [[[1046, 1108], [1062, 1040], [1105, 945], [1160, 852], [1190, 812], [1235, 795], [1200, 850], [1130, 945], [1080, 1040], [1060, 1112]], [[1050, 1122], [1066, 1130], [1090, 1100], [1125, 1045], [1190, 972], [1200, 1060], [1206, 1150], [1216, 1200], [1238, 1206], [1262, 1160], [1300, 1060], [1350, 960], [1415, 890], [1380, 880], [1325, 882], [1296, 930], [1268, 1000], [1257, 1032], [1251, 960], [1256, 880], [1272, 822], [1268, 788], [1240, 800], [1232, 850], [1215, 898], [1180, 920], [1130, 962], [1085, 1030], [1058, 1090]],
+    [[1365, 820], [1400, 770], [1450, 720], [1500, 692], [1540, 689], [1553, 710], [1540, 765], [1514, 830], [1498, 900], [1502, 955], [1517, 1000], [1545, 950], [1565, 905], [1600, 902], [1637, 908], [1600, 945], [1560, 1012], [1532, 1080], [1510, 1112], [1480, 1096], [1455, 1040], [1436, 960], [1430, 890], [1432, 835], [1400, 815]], [[1665, 795], [1720, 773], [1775, 783], [1830, 825], [1870, 848], [1908, 856], [1870, 878], [1800, 882], [1740, 876], [1680, 862], [1650, 830]], [[1772, 918], [1830, 915], [1880, 895], [1908, 880], [1908, 920], [1860, 942], [1810, 936]]];
+  for (const P of S) c.blob(L(P), N);
+  c.text('www.voemeta.com', 0.62, 0.92, 0.17, { font: 'Arial', color: '#1b1d22', w: 2.2, skew: 0.18 }); c.flag(4.83, 0.02, 0.29); c.text('PT-FLY', -7.35, 0.58, 0.25, { font: 'Bahnschrift', weight: 400, color: '#2a2f3a', w: 1.35 }); plate(c, 'LY'); }); wings('PT-FLY', '#2a2f3a'); });
+
+const TRIPS = { airline: 'TRIP', icao: 'TIB', reg: 'PP-PTA' };
+add('PP-PTA', { name: 'TRIP, quadrados', ...TRIPS }, () => { const N = '#23266f', B = '#2e86e6', G = '#a3a8ad'; base(WHITE, N); both((c) => { exits(c, 'rgba(150,156,164,.8)', 0.012, true);
+  const q = (z0, z1, y0, y1, col) => c.fill([[z0, y0], [z1, y0], [z1, y1], [z0, y1]], col);
+  c.fill([[-7.55, 1.6], [-7.72, 1.05], [-7.92, 0.60], [-9.20, 0.60], [-9.20, 1.6]], G); ctx.save(); c.path([...FOOT, [-12, 0.6], [-12, 4.4], [-3.62, 4.4]]); ctx.fillStyle = WHITE; ctx.fill(); ctx.clip();
+  q(-6, -9.7, 3.59, 4.4, N); q(-9.7, -10.3, 3.12, 4.4, G); q(-10.33, -12, 3.5, 4.4, N); q(-6, -10.0, 2.80, 3.59, B); q(-9.7, -10.03, 3.12, 3.59, N); q(-9.22, -10.0, 0, 2.80, N); q(-10.0, -12, 0, 2.80, G);
+  q(-7.18, -7.64, 0, 2.6, G); q(-7.64, -8.17, 0, 2.14, N); q(-8.17, -8.72, 1.53, 2.14, G); q(-8.17, -8.72, 0, 1.53, N); q(-8.72, -9.22, 0, 1.53, B); ctx.restore();
+  const ring = (z, y, s, t, col) => { q(z, z - s, y, y + s, col); q(z - t, z - s + t, y + t, y + s - t, WHITE); }; ring(-7.42, 0.02, 0.80, 0.16, B); ring(-6.82, 0.02, 0.55, 0.12, '#1c1f5c');
+  const S = { font: 'Arial Black', weight: 400, color: N }; c.text('TRIP', 3.62, -0.24, 0.45, { ...S, w: 2.62, space: 0.03, colors: [['TR', N], ['I', B], ['P', N]] });
+  c.text('voetrip.com.br', 0.4, 0.92, 0.18, { font: 'Verdana', color: '#4a92d8', w: 2.0, space: 0.02 }); c.text('PP-PTA', -4.1, 0.88, 0.22, { weight: 400, color: N, w: 1.35, skew: 0.18 }); c.flag(3.1, 0.88, 0.32); plate(c, 'PTA'); }); wings('PP-PTA', N); });
+
+add('PP-PTA-2', { name: 'TRIP, pinceladas', title: 'PP-PTA 2', ...TRIPS }, () => { const N = '#222a68', R = '#c8323f'; base(); both((c) => { exits(c, 'rgba(120,126,134,.55)', 0.010, true);
+  const E = smooth([[-6.35, 1.86], [-6.60, 1.74], [-7.40, 1.48], [-7.92, 1.28], [-8.40, 1.05], [-8.77, 0.70], [-8.95, 0.20], [-9.02, -0.6]]), all = (d) => [...shift(E, d), [-12, -0.6], [-12, 4.4], [-6.35 + d, 4.4]];
+  c.fill(all(0.10), R); c.fill(all(0), N); cap(c, N);
+  const m = (x, y) => [-6.02 - (x - 100) * 0.00575 - (y - 480) * 0.0004, 1.30 - (y - 410) * 0.0072], T = [[[215, 402, 14], [262, 425, 40], [300, 470, 56], [335, 530, 50], [362, 580, 44], [345, 612, 16]], [[320, 400, 14], [380, 420, 34], [425, 460, 46], [452, 520, 44], [462, 580, 16]], [[400, 402, 14], [450, 425, 40], [482, 480, 52], [492, 560, 50], [478, 620, 34], [440, 634, 8]],
+    [[172, 418, 10], [212, 436, 42], [236, 490, 52], [236, 545, 46], [212, 592, 16]], [[106, 462, 6], [140, 480, 34], [170, 520, 30], [200, 570, 34], [214, 594, 14]], [[120, 480, 14], [146, 520, 24], [146, 570, 30], [122, 625, 28], [82, 660, 18], [38, 664, 3]]];
+  const off = (S, dx, dy, k) => S.map(([x, y, w]) => [x - dx, y + dy, w * k]);
+  for (const S of T) c.brush([off(S, 13, 4, 1)], m, R, 0.0068); for (const S of T) c.brush([S], m, N, 0.0068);
+  for (const [a, b] of [[[88, 462], [126, 474]], [[90, 474], [130, 486]], [[104, 448], [132, 472]], [[112, 444], [140, 470]]]) c.brush([[[...a, 1], [...b, 9]]], m, N, 0.0068);
+  for (const S of [[[186, 432, 1], [206, 480, 5], [204, 540, 1]], [[262, 440, 1], [306, 512, 4], [322, 556, 1]], [[432, 452, 1], [440, 500, 4], [446, 540, 1]], [[140, 500, 1], [150, 540, 4], [138, 590, 1]]]) c.brush([S], m, WHITE, 0.0068);
+  c.text('TRIP', -9.36, 1.98, 0.50, { font: 'Rockwell', weight: 800, color: '#f6f6f4', w: 1.50 });
+  { const s = c.port ? -1 : 1, o = -9.36 + s * 0.22; for (const [dz, dy] of [[0, 0], [0.16, 0.07]]) c.blob([[o + s * (dz - 0.24), 2.36 + dy], [o + s * (dz - 0.12), 2.47 + dy], [o + s * (dz + 0.02), 2.46 + dy], [o + s * (dz + 0.08), 2.36 + dy], [o + s * (dz + 0.01), 2.39 + dy], [o + s * (dz - 0.10), 2.39 + dy]], '#f6f6f4'); }
+  const F = (z) => (c.port ? z : 9.3 - z), S = { font: 'Trebuchet MS', skew: 0.2 }; c.text('www.', F(5.82), 0.02, 0.12, { ...S, color: R, w: 0.45, small: 0.8 }); c.text('VOETRIP', F(4.76), 0.05, 0.26, { ...S, color: N, w: 1.80, weight: 900 }); c.text('.COM.BR', F(3.47), 0.02, 0.12, { ...S, color: R, w: 0.70 });
+  c.flag(2.92, 0.84, 0.36, '#23262b'); c.text('PP-PTA', -2.45, 0.86, 0.17, { font: 'Arial', color: '#2b2f45', w: 1.45 }); plate(c, 'TA'); }); wings('PP-PTA', '#1d2030'); });
+
+add('PP-ISA', { name: 'InterBrasil Star, listras', reg: 'PP-ISA', airline: 'INTERBRASIL', icao: 'ITB' }, () => { const N = '#1d2360', L = '#6cb9dd'; base(WHITE, WHITE, WHITE, N); both((c) => { exits(c, '#1d2026', 0.020, true);
+  ctx.save(); c.path([...FOOT, [-12, 0.6], [-12, 4.4], [-3.62, 4.4]]); ctx.fillStyle = N; ctx.fill(); ctx.clip(); const y = (h, z) => h + 0.2115 * (-9 - z);
+  for (const [a, b, col] of [[2.50, 2.46, '#4a86c4'], [2.40, 2.33, '#56a4d4'], [2.28, 2.00, L], [2.001, 1.955, '#ddd8f0'], [1.956, 1.86, L], [1.861, 1.80, '#ddd8f0'], [1.801, 1.74, '#7fb4e0'], [1.741, 1.60, '#d3cbea'], [1.601, 1.50, '#f3f2f8'], [1.501, 1.40, '#dc8238'], [1.401, 1.33, '#d9a199'], [1.331, 1.21, '#b3262e'], [1.211, -1, '#4a1f2a']]) c.fill([[-3, y(a, -3)], [-12, y(a, -12)], [-12, y(b, -12)], [-3, y(b, -3)]], col);
+  { const Z = -9.52, Y = 3.36, P = [[-0.02, 0.10], [-0.22, 0.14], [-0.10, 0.02], [-0.14, -0.17], [0.0, -0.08], [0.20, -0.23], [0.10, -0.03], [0.17, 0.10], [0.03, 0.10], [-0.08, 0.27]], S = P.map(([a, b]) => [Z + a * 1.05, Y + b * 1.05]); c.fill(S, '#f5f6fa'); c.fill([S[0], S[1], S[2], [Z, Y + 0.02]], '#8d93b8'); c.fill([S[0], S[9], S[8], [Z, Y + 0.02]], '#8d93b8'); }
+  ctx.restore(); brasilia(c, -6.2, 1.62, '#1d2360'); const s = c.port ? 1 : -1, z0 = c.port ? 5.15 : 3.18, T = { font: 'Arial', weight: 900, skew: 0.14 }; c.text('InterBrasil', z0 - s * 0.44, -0.40, 0.23, { ...T, w: 1.62, colors: [['Inter', '#4d93cb'], ['Brasil', N]] }); c.text('Star', z0 - s * 1.48, -0.62, 0.34, { font: 'Mistral', weight: 400, color: '#17181d', w: 0.80, rot: 0.06 });
+  c.text('PP-ISA', -7.55, 0.42, 0.27, { font: 'Bahnschrift', weight: 400, color: '#20242e', w: 1.25 }); plate(c, 'ISA'); }); wings('PP-ISA', '#20242e'); });
+
+add('PP-PSA', { name: 'Passaredo, PAZ', reg: 'PP-PSA', airline: 'PASSAREDO', icao: 'PTB' }, () => { const G = '#124a28', B = '#2f5fc4', Y = '#dcaa35', K = '#1d2740'; base(WHITE, WHITE, WHITE, '#123f24'); both((c) => {
+  const E = smooth([[-8.75, 3.1], [-8.25, 2.25], [-7.93, 1.65], [-7.74, 1.20], [-7.58, 0.75], [-7.36, 0.20], [-7.02, -0.43], [-6.55, -1.10], [-6.15, -1.6]]), st = (a, b, col) => c.fill([...shift(E, a), ...shift(E, b).reverse()], col);
+  st(1.63, 1.59, K); st(1.50, 0.93, B); st(0.93, 0.87, K); st(0.87, 0.80, '#d9dcd6'); st(0.80, 0.18, Y); st(0.18, 0.13, K); st(0.13, 0.05, Y); st(0.05, -0.1, K); c.fill([...E, [-12, -1.6], [-12, 4.4], [-8.75, 4.4]], c.grad([0, 1.5], [0, -0.2], [[0, G], [0.35, '#185c2f'], [1, '#0b2f1a']])); c.fill([[-8.27, 2.25], [-7.4, 2.42], [-7.4, 4.4], [-12, 4.4], [-12, 2.25]], G); cap(c, G);
+  const dove = [[125, 1080], [187, 1080], [172, 1124], [158, 1120], [143, 1134], [139, 1156], [158, 1170], [143, 1205], [126, 1235], [131, 1290], [88, 1288], [62, 1240], [79, 1194], [69, 1190], [71, 1183], [100, 1181], [95, 1160], [80, 1152], [77, 1136], [92, 1127], [108, 1131]];
+  const doves = (f, bw) => [['#e9ebf0', 0], ['#3f62c8', 62], ['#b8882c', 126]].forEach(([col, dx]) => { ctx.save(); c.path(dove.map(([x, y]) => f(x + dx, y))); ctx.fillStyle = col; ctx.fill(); ctx.clip(); if (bw) for (let k = 0; k < 9; k++) c.line([f(120 + dx + k * 9, 1080), f(28 + dx + k * 9, 1292)], 'rgba(10,20,40,.30)', bw); ctx.restore(); });
+  doves((x, y) => [-9.30 - (x - 125) * 0.0064, 3.50 - (y - 1080) * 0.0072], 0.012); c.text('PAZ', -9.02, 1.68, 0.27, { font: 'Times New Roman', weight: 700, color: '#f1f2f0', w: 0.60, skew: 0.2 });
+  { const z = 4.93, y = -0.22; c.fill([[z + 0.35, y + 0.42], [z - 0.35, y + 0.42], [z - 0.35, y - 0.42], [z + 0.35, y - 0.42]], '#a98a3a'); c.fill([[z + 0.32, y + 0.39], [z - 0.32, y + 0.39], [z - 0.32, y - 0.39], [z + 0.32, y - 0.39]], '#132218'); doves((x, q) => [z + 0.24 - (x - 62) * 0.0019, y + 0.32 - (q - 1080) * 0.00215]); c.text('PAZ', z, y - 0.26, 0.11, { font: 'Times New Roman', color: '#f1f2f0', w: 0.26, skew: 0.2 }); }
+  exits(c, '#23282b', 0.022, true); c.fill([[7.5, 1], [9, 1], [9, -1.6], [7.5, -1.6]], '#17191c'); c.text('Passaredo', 1.30, 0.86, 0.22, { font: 'Bahnschrift', weight: 700, color: '#22372a', w: 3.0, space: 0.02 }); c.text('PP-PSA', -4.4, 0.80, 0.22, { font: 'Bahnschrift', weight: 400, color: '#3a3d33', w: 1.55 }); plate(c, 'SA'); }); wings('PP-PSA', '#22372a'); });
+
+add('PR-UHT', { name: 'Air Minas', reg: 'PR-UHT', airline: 'AIR MINAS', icao: 'AMG', metal: 1 }, () => { const N = '#1f3f86', R = '#d8262f', G = '#b9c0c6'; base(METAL, MIRROR, G, G); both((c) => {
+  const up = (z) => (z > -2 ? 0 : 0.0062 * (-2 - z) ** 2), Z = []; for (let z = 4.7; z > -10.6; z -= 0.25) Z.push(z); const band = (a, b, col) => c.fill([...Z.map((z) => [z, a + up(z)]), ...Z.slice().reverse().map((z) => [z, b + up(z)])], col);
+  band(-0.07, 0.66, WHITE); band(0.47, 0.64, R); band(-0.045, 0.445, N); c.fill([[4.72, -0.07], [4.72, 0.47], [4.4, 0.47], [4.4, -0.07]], N); c.fill([[4.41, -0.07], [4.41, 0.62], [9, 0.62], [9, -0.07]], WHITE); c.fill([[4.41, -0.045], [4.41, 0.60], [9, 0.60], [9, -0.045]], N);
+  fin(c, G); ctx.save(); c.path([...FOOT, [-12, 0.6], [-12, 4.4], [-3.62, 4.4]]); ctx.clip(); c.fill([[-7.62, 0.6], [-9.32, 3.95], [-10.86, 3.95], [-9.52, 0.6]], N); ctx.restore(); cap(c, G);
+  { const O = -9.48, Y = 2.86, r = 0.46, P = (L) => L.map(([a, b]) => [O - a * r, Y + b * r]), D = smooth(P([[1, 0], [0.707, 0.707], [0, 1], [-0.707, 0.707], [-1, 0], [-0.707, -0.707], [0, -1], [0.707, -0.707]]), true); c.path(D); ctx.fillStyle = '#f3f4f5'; ctx.fill(); ctx.strokeStyle = '#6a6455'; ctx.lineWidth = 0.02 * M; ctx.stroke();
+    c.fill(P([[-0.66, 0.60], [-0.20, 0.76], [0.42, 0.74], [0.10, 0.30], [-0.10, -0.12], [-0.46, -0.68], [-0.36, -0.10], [-0.14, 0.46], [-0.30, 0.58]]), '#17264f'); c.fill(P([[-0.08, 0.20], [0.30, 0.18], [0.36, -0.04], [0.86, -0.12], [0.62, -0.50], [0.44, -0.80], [0.56, -0.28], [0.18, -0.16], [0.24, 0.08]]), '#4b4a44'); }
+  c.text('AIR MINAS', -9.03, 2.08, 0.19, { font: 'Arial Black', weight: 400, color: R, w: 1.12, skew: 0.14 });
+  const S = { font: 'Arial', weight: 700, skew: 0.12 }; c.text('www.airminas.com.br', -1.05, 0.92, 0.235, { ...S, w: 5.2, colors: [['www.', N], ['airminas', R], ['.com.br', N]] });
+  { const a = c.port ? -0.07 : 0.07; c.flag(-6.9, 0.37, 0.36); c.text('PR-UHT', -7.95, 0.44, 0.21, { font: 'Segoe UI', weight: 700, color: '#f5f6f8', w: 1.25, rot: a }); }
+  exits(c, N, 0.045, true); c.fill([[7.52, 1], [9, 1], [9, -1.6], [7.40, -1.6]], '#1b1d21');
+  if (c.port) { c.line([[5.06, -0.10], [4.72, -0.48]], '#24272c', 0.012); c.line([[4.80, -0.08], [5.08, -0.48]], '#24272c', 0.012); const fl = (z, y, rot, f) => { const [x, q] = c.pt(z, y); ctx.save(); ctx.translate(x, q); ctx.rotate(rot); ctx.translate(-x, -q); f(x, q); ctx.restore(); };
+    fl(5.22, -0.06, -0.42, (x, q) => { const w = 0.36 * M, h = 0.24 * M; ctx.fillStyle = '#eef0f2'; ctx.fillRect(x - w / 2, q - h / 2, w, h); ctx.beginPath(); ctx.moveTo(x, q - h * 0.32); ctx.lineTo(x + h * 0.34, q + h * 0.26); ctx.lineTo(x - h * 0.34, q + h * 0.26); ctx.closePath(); ctx.fillStyle = '#d3202b'; ctx.fill(); }); fl(4.64, -0.05, 0.42, () => c.flag(4.64, -0.05, 0.34)); }
+  plate(c, 'UHT'); }); wings('PR-UHT', N); });
+
+add('PR-STZ', { name: 'Bala de Prata, metal polido', reg: 'PR-STZ', airline: '', icao: '', metal: 1 }, () => { const K = '#16181c', G = '#979593', W = '#f2f3f4', A = '#c3c7ca'; base(METAL, MIRROR, A, A); both((c) => {
+  const top = smooth([[4.9, 0.66], [2, 0.70], [-3, 0.76], [-7, 0.82], [-10.6, 0.90]]), bot = smooth([[4.9, 0.55], [2, 0.57], [-3, 0.60], [-7, 0.66], [-10.6, 0.74]]), low = smooth([[7.9, -0.40], [6, -0.26], [4, -0.20], [0, -0.16], [-4, -0.08], [-7, 0.08], [-10.6, 0.40]]), rv = (P) => P.slice().reverse();
+  c.fill([...bot, ...rv(low)], G); c.fill([[4.88, 0.62], [5.6, 0.66], [6.3, 0.62], [9, 0.62], [9, -0.42], [7.9, -0.40], [6, -0.26], [4.88, -0.22]], G); c.fill([...top, ...rv(bot)], K); c.line(bot, W, 0.026); c.line(top, W, 0.014); c.line(low, W, 0.026);
+  ctx.save(); fin(c, K); c.path([...FOOT, [-12, 0.6], [-12, 4.4], [-3.62, 4.4]]); ctx.clip(); c.fill([[-9.62, 0.7], [-10.86, 3.72], [-12, 3.72], [-12, 0.6]], METAL); ctx.restore(); cap(c, K);
+  exits(c, W, 0.020, true); c.fill([[7.52, 1], [9, 1], [9, -1.6], [7.40, -1.6]], '#b7b9ba'); c.flag(4.42, 0.88, 0.26); c.text('PR-STZ', -6.55, 0.38, 0.29, { font: 'Bahnschrift', weight: 700, color: '#f5f6f7', w: 1.35, space: 0.02 }); plate(c, 'STZ'); }); wings('PR-STZ', '#2a2d31'); });
+
 add('BLANK', { name: 'White', reg: 'PT-ZZZ', airline: '', icao: '', kit: 1 }, () => { base(); both((c) => plate(c, '')); });
 if (typeof module !== 'undefined') module.exports = LIVERIES;
