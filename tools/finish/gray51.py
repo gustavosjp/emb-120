@@ -1,14 +1,14 @@
 """Cockpit, 0.9.11: the pilots' cockpit in one family of aviation gray, overhead and breaker panels included, after the colours that Hudson Frota proposed (cockpit-texturas-reais).
-The blue-gray paint of the sheets turns neutral and lighter, the legends stay as sharp and get a little lighter with it, the green EFIS panels keep a trace of green; reliefs stay as they were made.
-Flat colours of the model follow, the toggles are worn nickel and the glareshield is matt black. python gray51.py <in> <out> <folder of the sheets> <folder for the new sheets>"""
+The blue-gray paint of the sheets turns lighter, with just a trace of blue, the legends stay as sharp and get a little lighter with it, the green EFIS panels keep a trace of green; reliefs stay as they were made.
+Flat colours of the model follow, the toggles are worn nickel and the glareshield is matt black. python gray51.py <in> <out> <folder of the sheets> <folder for the new sheets>; hires51.py makes the last sheets from them"""
 import copy, glob, os, shutil, sys, numpy as np
 from PIL import Image
 from gl import Gltf
 Image.MAX_IMAGE_PIXELS = None
 F, O, TI, TO = sys.argv[1:5] if len(sys.argv) > 4 else ('src/pre51/EMB120ER_INTERIOR', 'pkg/EMB120ER_INTERIOR', 'src/pre51', 'texture')
-PAINT = np.float32([.982, 1.004, 1.014])   # tint of the gray, luminance 1
+PAINT = np.float32([.970, 1.003, 1.045])   # tint of the gray, luminance 1
 TEAL = np.float32([.90, 1.035, .985])
-KNOTS = [0, 47, 84, 118, 170, 255], [0, 47, 105, 122, 172, 255]   # luminance of flat paint, before and after
+KNOTS = [0, 47, 84, 118, 170, 255], [0, 47, 100, 117, 170, 255]   # luminance of flat paint, before and after
 WHITE = 232.   # legends
 
 
@@ -29,7 +29,7 @@ def paintness(a):   # 1 on gray and blue-gray paint, 0 on colours, on black and 
     return ramp(y, 48, 54) * (1 - ramp(y, 135, 150)) * (1 - ramp(hi - lo, 34, 44)) * ramp(blue, -9, -4), y
 
 
-def panel(a, target=110., r=36):
+def panel(a, target=104., r=36):
     """a sheet of panels: the paint around each point goes to the target, what is darker or lighter than the paint keeps its place between black and the legends"""
     a = a.astype(np.float32); H, W = a.shape[:2]; k = 4
     for r_ in (3, 8): b = np.stack([box(a[..., c], r_) for c in range(3)], -1); q = 1 - ramp(np.abs(luma(a) - luma(b)), 3, 6); a += (b - a) * q[..., None]   # steps and specks of the baked shadows, not the drawing
@@ -80,6 +80,10 @@ if __name__ == '__main__':
 
     # ---- toggles: worn nickel, not white metal
     t = d['materials'][MT.index('EMB120_CkToggle_01')]['pbrMetallicRoughness']; t.update(baseColorFactor=[.43, .42, .39, 1], metallicFactor=1, roughnessFactor=.62)
+
+    # ---- rudder trim knob: its knurled rim is dark metal
+    for p in g.prim('RUD_TRIM_MESH'):
+        if MT[p['material']] == 'EMB120_CkSteelFine': c = g.acc(p['attributes']['COLOR_0']).copy(); c[:, :3] *= .22; p['attributes']['COLOR_0'] = g.add(f32(c), d['accessors'][p['attributes']['COLOR_0']]['type'])
 
     # ---- coaming of the glareshield: matt black, no grain that breaks the light
     h = copy.deepcopy(d['materials'][MT.index('EMB120_CkPlasticFine')]); h['name'] = 'EMB120_CkHood'; h.pop('normalTexture', None); h['pbrMetallicRoughness']['roughnessFactor'] = 1.6; d['materials'].append(h); HOOD = len(d['materials']) - 1; n = 0

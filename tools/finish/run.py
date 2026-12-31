@@ -78,7 +78,8 @@ def before49():
 def before50():
     if fresh('CK_FOOTWELL'): keep('pre50', INT, xml=True)
 def before51():
-    if fresh('EMB120_CkHood'): keep('pre51', INT); cp([f'texture/EMB120_{t}.PNG' for t in ('COCKPIT_ALBD', 'KIT_ALBD', 'PARTS_ALBD', 'LEVERS_ALBD')], 'src/pre51')
+    if fresh('EMB120_CkHood'): keep('pre51', INT); cp([f'texture/EMB120_{t}.PNG' for t in ('COCKPIT_ALBD', 'KIT_ALBD', 'PARTS_ALBD', 'LEVERS_ALBD', 'COCKPIT_COMP', 'COCKPIT_NORM', 'PARTS_COMP', 'PARTS_NORM', 'KIT_COMP', 'LEVERS_COMP', 'LEVERS_NORM')], 'src/pre51')
+    os.makedirs('src/gray51', exist_ok=True)
 def names(): os.makedirs('src/pre39c'); cp('pkg/*.xml', 'src/pre39c')
 
 
@@ -154,7 +155,7 @@ STEPS = [
     # foot wells, glareshield
     before50, 'low50 src/pre50/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR texture',
     # one gray for the whole cockpit, overhead and breakers included; matt coaming, retainer strip over the windshields
-    before51, 'gray51 src/pre51/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre51 texture', pack,
+    before51, 'gray51 src/pre51/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre51 src/gray51', 'hires51 src/gray51 src/pre51 texture', pack,
     # shock struts that move, on the packed models
     struts, liveries, deliver, sheets,
 ]
