@@ -26,6 +26,7 @@ function world(init = {}) {
     else if ((m = /^PROP_PITCH(\d)_SET$/.exec(k))) V[`GENERAL ENG PROPELLER LEVER POSITION:${m[1]}`] = a / 163.83; else if ((m = /^MIXTURE(\d)_SET$/.exec(k))) V[`GENERAL ENG MIXTURE LEVER POSITION:${m[1]}`] = a / 163.83; else if (k === 'PRESSURIZATION_PRESSURE_DUMP_SWITCH') flip('PRESSURIZATION DUMP SWITCH');
     else if ((m = /^PRESSURIZATION_PRESSURE_ALT_(INC|DEC)$/.exec(k))) V['PRESSURIZATION CABIN ALTITUDE GOAL'] = get('PRESSURIZATION CABIN ALTITUDE GOAL') + (m[1] === 'INC' ? 100 : -100);
     else if (k === 'FUELSYSTEM_PUMP_TOGGLE') flip(`FUELSYSTEM PUMP SWITCH:${a}`);
+    else if (k === 'FUELSYSTEM_PUMP_ON') V[`FUELSYSTEM PUMP SWITCH:${a}`] = 1;
     else if (k === 'FUELSYSTEM_VALVE_TOGGLE') flip(`FUELSYSTEM VALVE SWITCH:${a}`);
     else if ((m = /^TOGGLE_STARTER(\d)$/.exec(k))) flip(`GENERAL ENG STARTER:${m[1]}`); else if ((m = /^TURBINE_IGNITION_SWITCH_SET(\d)$/.exec(k))) V[`TURB ENG IGNITION SWITCH EX1:${m[1]}`] = a;
     else if ((m = /^TOGGLE_ELECT_FUEL_PUMP(\d)$/.exec(k))) flip(`GENERAL ENG FUEL PUMP SWITCH:${m[1]}`); else if ((m = /^ANTI_ICE_TOGGLE_ENG(\d)$/.exec(k))) flip(`ENG ANTI ICE:${m[1]}`); else if ((m = /^TOGGLE_FEATHER_SWITCH_(\d)$/.exec(k))) flip(`PROP FEATHER SWITCH:${m[1]}`);
@@ -99,6 +100,21 @@ for (const id in PUSH) { const w = world(); w.run(2); ok(w.rpn(PUSH[id]).length 
   const w = world(stale); w.run(3);
   for (const q of ['AUXG1', 'GEN1', 'BUS1', 'CBUS', 'BATT', 'INV1', 'EEC1', 'HY1_MP', 'FPRS1', 'RUD_G', 'TAT', 'PIT2', 'AOA1', 'SLIP']) ok(!w.lit(q), `${q} lit after a cold start left its switches`);
   ok(w.V['HYDRAULIC SWITCH:1'] === 1 && w.V['HYDRAULIC SWITCH:2'] === 1, 'hydraulics on after a cold start left its switches');
+}
+// 3b. starts told by the .flt: L:EMB120_START, 2 on the runway, 1 at the gate
+{
+  const flt = (f) => { const V = {}; let sec = ''; for (const l of readFileSync(join(root, `PackageSources/emb120-brasilia/SimObjects/Airplanes/EMB120ER/${f}.flt`), 'utf8').split(/\r?\n/)) { const m = /^([^=]+)=(.*)$/.exec(l); if (l[0] === '[') sec = l; else if (m) V[`${sec}${m[1]}`] = m[2]; } return V; };
+  const late = { ...running, 'GENERAL ENG COMBUSTION:1': 0, 'GENERAL ENG COMBUSTION:2': 0, 'GENERAL ENG MASTER ALTERNATOR:1': 0, 'GENERAL ENG MASTER ALTERNATOR:2': 0, 'ELECTRICAL MASTER BATTERY:1': 0, 'PITOT HEAT': 0, 'TURB ENG N1:1': 0, 'TURB ENG N1:2': 0, 'SIM ON GROUND': 1 };
+  const alight = (w) => { for (const i of [1, 2]) { w.V[`GENERAL ENG COMBUSTION:${i}`] = 1; w.V[`TURB ENG N1:${i}`] = 66; } };
+  const flies = (w, n) => { for (const q of ['GEN1', 'GEN2', 'BUS1', 'CBUS', 'BATT', 'INV1', 'EEC1', 'HY1_MP', 'FPRS1', 'PIT1', 'PIT2']) ok(!w.lit(q), `${n}: ${q} lit`); for (const k of ['PMP_LF', 'PMP_RR', 'TIE1', 'EEC1', 'HYD2']) ok(w.V[`L:EMB120_SW_${k}`] === 1, `${n}: ${k} not set`); ok(w.V['FUELSYSTEM PUMP SWITCH:5'] && w.V['FUELSYSTEM PUMP SWITCH:6'], `${n}: jet pumps`); };
+  const a = world({ ...late, 'L:EMB120_START': 2, 'L:EMB120_FIRE_HANDLE_1': 1 }); a.run(2); ok(a.V['FUELSYSTEM PUMP SWITCH:1'] && a.V['FUELSYSTEM PUMP SWITCH:4'], 'runway: boost pumps on while the engines come up'); ok(!a.V['L:EMB120_FIRE_HANDLE_1'] && !a.V['L:EMB120_START'], 'runway: old fire handle in, start used up');
+  alight(a); a.run(3); flies(a, 'runway, engines reported late'); ok(!a.V['FUELSYSTEM PUMP SWITCH:1'], 'boost pumps back to AUTO');
+  const b = world(late); b.run(1); alight(b); b.V['ELECTRICAL MASTER BATTERY:1'] = b.V['GENERAL ENG MASTER ALTERNATOR:1'] = b.V['GENERAL ENG MASTER ALTERNATOR:2'] = b.V['PITOT HEAT'] = 1; b.run(3); ok(b.V['L:EMB120_SW_PMP_LF'] === 1 && b.V['L:EMB120_SW_TIE1'] === 1, 'saved flight, engines reported late');
+  const c = world(late); c.run(1); ok(!c.V['L:EMB120_SW_TIE1'], 'cold before the .flt speaks'); c.V['L:EMB120_START'] = 2; alight(c); c.run(3); flies(c, '.flt read late');
+  const g = world({ ...running, 'L:EMB120_START': 1 }); g.run(3); ok(!g.V['L:EMB120_SW_PMP_LF'] && !g.V['L:EMB120_SW_TIE1'], 'gate: everything off'); g.V['L:EMB120_SW_TIE1'] = 1; g.run(20); ok(g.V['L:EMB120_SW_TIE1'] === 1, 'and set only once');
+  const d = world({ ...late, 'L:EMB120_START': 1 }); d.run(20); d.V['ELECTRICAL MASTER BATTERY:1'] = 1; alight(d); d.run(3); ok(!d.V['L:EMB120_SW_PMP_LF'], 'gate: starting an engine moves no switch');
+  for (const f of ['runway', 'taxi', 'climb', 'cruise', 'approach', 'final']) { const v = flt(f); ok(v['[LocalVars.0]EMB120_START'] === '2' && [1, 2, 3, 4, 5, 6].every((i) => v[`[FuelSystem.0]Pump.${i}`] === 'True') && [1, 2].every((i) => v[`[Engine Parameters.${i}.0]GeneratorSwitch`] === 'True' && v[`[Engine Parameters.${i}.0]IgnitionSwitch`] === '1'), `${f}.flt`); ok(v['[SimVars.0]SimOnGround'] === (f === 'runway' || f === 'taxi' ? 'True' : 'False'), `${f}.flt: ground`); }
+  { const v = flt('apron'); ok(v['[LocalVars.0]EMB120_START'] === '1' && v['[Systems.0]BatterySwitch'] === 'False' && v['[Engine Parameters.1.0]Pct N1'] === '0' && v['[FuelSystem.0]Pump.1'] === 'False', 'apron.flt'); }
 }
 // 4. electrical system (10-eletrico.md): multi-bus topology, ties, inverters/XFER, EMERG, GEN/AUXG/RESET, BATT/EXT/APU
 {

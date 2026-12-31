@@ -1626,28 +1626,31 @@ fallback.2 = ..\\..\\..\\..\\texture
 
 // =====================================================================================================================================
 // Flight presets (.flt): apron.flt = Cold & Dark (gate/ramp spawn, everything OFF), runway/taxi/climb/cruise/approach/final = engines & systems ON
-const mkFlt = (on, { gearUp = false, flaps = '000.00', park = false, thr = 0.05 } = {}) => {
+// Only the key names of the SDK page "FLT File Properties" count: the sim skips the others without a word (MasterAlternator, Combustion and TurbineIgnSwitch did nothing).
+// The engine-driven jet pumps 5 and 6 have no switch in the cockpit, and a pump that is not listed starts OFF: with the boost pumps at AUTO the engines then ran dry.
+// L:EMB120_START tells overhead-sys.ts how to set its switches: 1 cold and dark, 2 ready for flight.
+const mkFlt = (on, { air = false, gearUp = false, flaps = '000.00', park = false, thr = 0.05 } = {}) => {
   const b = (v) => (v ? 'True' : 'False');
   const eng = (i) => `[Engine Parameters.${i}.0]
 ThrottleLeverPct=${on ? thr : 0}
 PropellerLeverPct=${on ? 1.0 : 0}
 MixtureLeverPct=${on ? 1.0 : 0}
-Pct Engine RPM=${on ? 0.62 : 0}
-MaxRPMPercent=${on ? 1.0 : 0}
-LeftMagneto=${b(on)}
+Pct Engine RPM=${on ? (air ? 0.95 : 0.62) : 0}
+Pct N1=${on ? (air ? 88 : 66) : 0}
+Pct N2=${on ? (air ? 95 : 65) : 0}
+${on && !air ? 'CorrectedFF=250\n' : ''}LeftMagneto=${b(on)}
 RightMagneto=${b(on)}
-GeneratorAlternator=${b(on)}
-MasterAlternator=${b(on)}
+GeneratorSwitch=${b(on)}
+EngineMasterSwitch=${b(on)}
 Afterburner=0
 CowlFlapPct=0
 FuelPumpSwitch=False
 FuelValveOpen=True
-CarbHeat=False
-StarterActive=False
-Combustion=${b(on)}
-TurbineIgnSwitch=${on ? 1 : 0}`;
+CarbHeat/DeiceSwitch=False
+StarterSwitch=False
+IgnitionSwitch=${on ? 1 : 0}`;
   return `[SimVars.0]
-SimOnGround=${b(!gearUp)}
+SimOnGround=${b(!air)}
 
 [Avionics.0]
 Comm1Active=124.850
@@ -1659,10 +1662,10 @@ Nav1Standby=110.50
 Nav2Active=112.10
 Nav2Standby=110.60
 Transponder=1200
+AvionicsSwitch=${b(on)}
 
 [Systems.0]
 BatterySwitch=${b(on)}
-AvionicsSwitch=${b(on)}
 StructuralDeiceSwitch=False
 PropDeiceSwitch=False
 AutopilotMaster=False
@@ -1690,20 +1693,19 @@ ParkingBrake=${park ? '100.00' : '000.00'}
 FlapsHandle=${flaps}
 LeftFlap=${flaps}
 RightFlap=${flaps}
-GearHandle=${gearUp ? '000.00' : '100.00'}
-LeftGear=${gearUp ? '000.00' : '100.00'}
-RightGear=${gearUp ? '000.00' : '100.00'}
-NoseGear=${gearUp ? '000.00' : '100.00'}
-
+${air ? `GearsHandle=${gearUp ? '000.00' : '000.01'}\n${[1, 2, 3].map((i) => `Gear${i}=${gearUp ? '000.00' : '100.00'}\n`).join('')}` : ''}
 [FuelSystem.0]
 Valve.1=True
 Valve.2=True
 Valve.3=False
 Valve.4=True
-Pump.1=False
-Pump.2=False
-Pump.3=False
-Pump.4=False
+${[1, 2, 3, 4].map((i) => `Pump.${i}=${b(on)}`).join('\n')}
+Pump.5=True
+Pump.6=True
+
+[LocalVars.0]
+EMB120_START=${on ? 2 : 1}
+${['FIRE_HANDLE_1', 'FIRE_HANDLE_2', 'COND_CUT_1', 'COND_CUT_2', 'GUST_LOCK'].map((n) => `EMB120_${n}=0`).join('\n')}
 
 ${eng(1)}
 
@@ -1713,8 +1715,8 @@ ${eng(2)}
 out('apron.flt', mkFlt(false, { park: true }));
 out('runway.flt', mkFlt(true, { flaps: '033.33', park: false, thr: 0.05 }));
 out('taxi.flt', mkFlt(true, { flaps: '033.33', park: true, thr: 0.03 }));
-out('climb.flt', mkFlt(true, { gearUp: true, flaps: '000.00', thr: 0.75 }));
-out('cruise.flt', mkFlt(true, { gearUp: true, flaps: '000.00', thr: 0.65 }));
-out('approach.flt', mkFlt(true, { gearUp: false, flaps: '066.67', thr: 0.35 }));
-out('final.flt', mkFlt(true, { gearUp: false, flaps: '066.67', thr: 0.25 }));
+out('climb.flt', mkFlt(true, { air: true, gearUp: true, flaps: '000.00', thr: 0.75 }));
+out('cruise.flt', mkFlt(true, { air: true, gearUp: true, flaps: '000.00', thr: 0.65 }));
+out('approach.flt', mkFlt(true, { air: true, gearUp: false, flaps: '066.67', thr: 0.35 }));
+out('final.flt', mkFlt(true, { air: true, gearUp: false, flaps: '066.67', thr: 0.25 }));
 generateSound(dir);

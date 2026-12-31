@@ -11,10 +11,10 @@ Nav1Standby=110.50
 Nav2Active=112.10
 Nav2Standby=110.60
 Transponder=1200
+AvionicsSwitch=False
 
 [Systems.0]
 BatterySwitch=False
-AvionicsSwitch=False
 StructuralDeiceSwitch=False
 PropDeiceSwitch=False
 AutopilotMaster=False
@@ -42,10 +42,6 @@ ParkingBrake=100.00
 FlapsHandle=000.00
 LeftFlap=000.00
 RightFlap=000.00
-GearHandle=100.00
-LeftGear=100.00
-RightGear=100.00
-NoseGear=100.00
 
 [FuelSystem.0]
 Valve.1=True
@@ -56,41 +52,51 @@ Pump.1=False
 Pump.2=False
 Pump.3=False
 Pump.4=False
+Pump.5=True
+Pump.6=True
+
+[LocalVars.0]
+EMB120_START=1
+EMB120_FIRE_HANDLE_1=0
+EMB120_FIRE_HANDLE_2=0
+EMB120_COND_CUT_1=0
+EMB120_COND_CUT_2=0
+EMB120_GUST_LOCK=0
 
 [Engine Parameters.1.0]
 ThrottleLeverPct=0
 PropellerLeverPct=0
 MixtureLeverPct=0
 Pct Engine RPM=0
-MaxRPMPercent=0
+Pct N1=0
+Pct N2=0
 LeftMagneto=False
 RightMagneto=False
-GeneratorAlternator=False
-MasterAlternator=False
+GeneratorSwitch=False
+EngineMasterSwitch=False
 Afterburner=0
 CowlFlapPct=0
 FuelPumpSwitch=False
 FuelValveOpen=True
-CarbHeat=False
-StarterActive=False
-Combustion=False
-TurbineIgnSwitch=0
+CarbHeat/DeiceSwitch=False
+StarterSwitch=False
+IgnitionSwitch=0
 
 [Engine Parameters.2.0]
 ThrottleLeverPct=0
 PropellerLeverPct=0
 MixtureLeverPct=0
 Pct Engine RPM=0
-MaxRPMPercent=0
+Pct N1=0
+Pct N2=0
 LeftMagneto=False
 RightMagneto=False
-GeneratorAlternator=False
-MasterAlternator=False
+GeneratorSwitch=False
+EngineMasterSwitch=False
 Afterburner=0
 CowlFlapPct=0
 FuelPumpSwitch=False
 FuelValveOpen=True
-CarbHeat=False
-StarterActive=False
-Combustion=False
-TurbineIgnSwitch=0
+CarbHeat/DeiceSwitch=False
+StarterSwitch=False
+IgnitionSwitch=0
