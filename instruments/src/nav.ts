@@ -1,3 +1,4 @@
+import { failing } from './failures';
 import { cb } from './breakers';
 import { C, angDiff, clamp, rad } from './draw';
 import { adfBearing } from './radio-mode';
@@ -132,9 +133,9 @@ export const hdgSource = (sim: Sim, side: number): 1 | 2 => (sim.get(`L:${LV.hdg
 export function tube(sim: Sim, side: number, which: 'EADI' | 'EHSI'): 'off' | 'DPU' | 'MPU' | 'ok' {
   const dc = powered(sim, side === 1 ? 'rm1a' : 'rm2c') && sim.get('L:EMB120_SW_RMN', 'number') > 0;   // RADIO MASTER NORMAL
   const ac = powered(sim, 'ac_ess') || (side === 1 && powered(sim, 'ac_emerg'));
-  if (!dc || !ac || cb(sim, `G${(which === 'EADI' ? 21 : 23) + side}`)) return 'off';
+  if (!dc || !ac || cb(sim, `G${(which === 'EADI' ? 21 : 23) + side}`) || (which === 'EADI' && failing(sim, 'TUBE', side))) return 'off';
   if (sim.get(`L:${LV.dspXfr(side)}`, 'number') > 0) return cb(sim, 'G30+G31') ? 'MPU' : 'ok';
-  return cb(sim, `G${27 + side}`) ? 'DPU' : 'ok';
+  return cb(sim, `G${27 + side}`) || failing(sim, 'DISPLAY', side) ? 'DPU' : 'ok';
 }
 /** The display control panel of this side answers (its breaker is in). */
 export const dcpOk = (sim: Sim, side: number): boolean => !cb(sim, `G${25 + side}`);

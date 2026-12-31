@@ -1,5 +1,6 @@
 import { App, PHASES, Phase, Screen } from './app';
 import { charts } from './screens/charts';
+import { emerg } from './screens/emerg';
 import { flight } from './screens/flight';
 import { ground } from './screens/ground';
 import { lists } from './screens/lists';
@@ -15,6 +16,7 @@ import { h, VNode } from './vdom';
 export const NAV: [Screen, string, string, string, (a: App) => VNode][] = [
   ['now', 'Agora', 'Now', 'M12 3v9l6 3M12 21a9 9 0 1 1 0-18a9 9 0 0 1 0 18', now], ['flight', 'Voo', 'Flight', 'M4 19L20 5M4 19h5M20 5v5M4 5h4M16 19h4', flight], ['charts', 'Cartas', 'Charts', 'M4 5l5-2l6 2l5-2v16l-5 2l-6-2l-5 2ZM9 3v16M15 5v16', charts],
   ['perf', 'Desemp.', 'Perform.', 'M8 3L4 21M16 3l4 18M12 4v3M12 10v4M12 17v4', perf], ['load', 'Pesos', 'Weights', 'M12 4v16M5 20h14M4 8h16M4 8l-2 6h5ZM20 8l-2 6h5Z', load], ['lists', 'Listas', 'Lists', 'M4 6l2 2l3-4M4 14l2 2l3-4M12 6h8M12 14h8M12 20h8', lists],
+  ['emerg', 'Emerg.', 'Emerg.', 'M12 3L2 20h20ZM12 9v5M12 16v2', emerg],
   ['tables', 'Tabelas', 'Tables', 'M4 4h16v16H4ZM4 9h16M4 14h16M10 4v16', tables], ['ground', 'Solo', 'Ground', 'M3 17h13V7H3ZM16 11h4l2 3v3h-6M7 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4M18 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4', ground], ['sys', 'Sistemas', 'Systems', 'M3 12h4l2-6l4 12l3-9l2 3h3', sys], ['set', 'Ajustes', 'Setup', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6', setup],
 ];
 export const PH: Record<Phase, [string, string]> = { prep: ['Preparar', 'Prepare'], board: ['Embarcar', 'Board'], out: ['Sair', 'Leave'], fly: ['Voar', 'Fly'], down: ['Descer', 'Descend'], in: ['Chegar', 'Arrive'] };

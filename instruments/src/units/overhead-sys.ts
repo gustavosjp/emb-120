@@ -3,6 +3,7 @@ import { Cat2 } from '../cat2';
 import { radarStep } from '../radar';
 import { ahrsOk } from '../nav';
 import { DARK, GATE, REST, breakerIds, cb, gearLever, gearLoose } from '../breakers';
+import { FailSys, failing } from '../failures';
 import { Sim, vmoAt } from '../sim';
 import { readTorquePct } from './eng';
 import { Light } from './ovhmap';
@@ -68,7 +69,9 @@ const engBleed = (s: Sim, i: number): boolean => sw(s, `BLD${i}`) > 0 && !is(s, 
 const apuBleed = (s: Sim): boolean => is(s, 'BLEED AIR APU') && is(s, 'L:EMB120_APU_READY') && ![1, 2].some((k) => (k === 1 || sw(s, 'XBLD') > 0) && engBleed(s, k) && is(s, `GENERAL ENG COMBUSTION:${k}`));
 const timer = (id: string, get: string, key: string): Link => ({ want: (s) => sw(s, id) !== 1, get, toggle: [key], back: (s, on) => s.setL(`EMB120_SW_${id}`, on ? 2 : 1) });
 /** The electrical feathering of a propeller is commanded and has its breaker, ELEC FEATHER, in. */
-const elecFeather = (s: Sim, i: number): boolean => !cb(s, `C${6 + i}`) && (sw(s, `FTHR${i}`) > 0 || is(s, `L:EMB120_FIRE_HANDLE_${i}`) || is(s, `L:EMB120_AF_FTHR_${i}`));
+const elecFeather = (s: Sim, i: number): boolean => !cb(s, `C${6 + i}`) && (sw(s, `FTHR${i}`) > 0 || is(s, `L:EMB120_FIRE_HANDLE_${i}`) || is(s, `L:EMB120_AF_FTHR_${i}`) || failing(s, 'FEATHER', i));
+/** A hydraulic system without fluid. */
+const dry = (s: Sim, i: number): boolean => failing(s, i === 1 ? 'GREEN' : 'BLUE') || failing(s, 'HYD_BOTH');
 const LINKS: Link[] = [
   simple('BELTS', 'CABIN SEATBELTS ALERT SWITCH', 'CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE'),
   ...PUMP_LIST.map(([id, eng, pumpIdx]): Link => ({
@@ -78,7 +81,7 @@ const LINKS: Link[] = [
   })),
   ...(([] as Link[]).concat(...ENG.map((i): Link[] => [
     // The sim's HYDRAULIC SWITCH is the whole pump of that side, engine-driven too: keep ON while engine runs or electric pump runs (avoids 0.8.2 gear-stuck bug).
-    { want: (s) => nh(s, i) >= 50 || hydAuto(s, i), get: `HYDRAULIC SWITCH:${i}`, toggle: ['HYDRAULIC_SWITCH_TOGGLE', i] },
+    { want: (s) => !dry(s, i) && (failing(s, 'HYD_PUMP', i) ? s.get(`L:EMB120_HYD_${i === 1 ? 'GRN' : 'BLU'}_PSI`, 'number') > 1000 : nh(s, i) >= 50 || hydAuto(s, i)), get: `HYDRAULIC SWITCH:${i}`, toggle: ['HYDRAULIC_SWITCH_TOGGLE', i] },
     { want: (s) => engBleed(s, i), get: `BLEED AIR ENGINE:${i}`, toggle: ['ENGINE_BLEED_AIR_SOURCE_TOGGLE', i] },
     simple(`INL${i}`, `ENG ANTI ICE:${i}`, `ANTI_ICE_TOGGLE_ENG${i}`), 
     // electrical feathering: ELEC FEATHER, the fire handle or the auto feather, without moving the guarded lever
@@ -103,7 +106,8 @@ export class OverheadSys {
   private bTemp = NaN;
   private hydPsi = [0, 0];
   private hydLatch = [false, false];
-  private cabAlt = NaN;
+  private cabAlt = NaN; private cabOff = false;
+  private readonly fail = new FailSys();
   private startSince = [0, 0];
   private bootTimer = 0;
   private apPrev = false;
@@ -210,11 +214,12 @@ export class OverheadSys {
     const g1 = gen(s, 1), g2 = gen(s, 2), apuG = apuGen(s), ext = is(s, 'EXTERNAL POWER ON:1'), bat = is(s, 'ELECTRICAL MASTER BATTERY:1') && !cb(s, 'NB2');   // NB1 to NB6: breakers in the nose compartment
     const aux = auxGen(s, 1) || auxGen(s, 2), genSw = ENG.map((i) => is(s, `GENERAL ENG MASTER ALTERNATOR:${i}`));
     const emg = this.emergencyMode(s, g1, g2, bat && !ext && !apuG, genSw);
-    const tie1 = !emg && sw(s, 'TIE1') > 0, tie2 = !emg && sw(s, 'TIE2') > 0;
+    const shortC = failing(s, 'SHORT_C'), short1 = failing(s, 'SHORT_DC1'), short2 = failing(s, 'SHORT_DC2');   // a shorted bus is cut off from the others and stays dead
+    const tie1 = !emg && !shortC && !short1 && sw(s, 'TIE1') > 0, tie2 = !emg && !shortC && !short2 && sw(s, 'TIE2') > 0;
     const bv = bat ? (s.get('ELECTRICAL BATTERY VOLTAGE:1', 'volts') || 24.2) : 0;
     const gv = (i: number, on: boolean): number => (on ? (s.get(`ELECTRICAL GENALT BUS VOLTAGE:${i}`, 'volts') || 28.5) : 0);
     // Source voltages per primary bus
-    let v1 = Math.max(emg ? 0 : bv, ext ? 28.5 : 0, gv(3, apuG));   // bus.1 CENTRAL_BUS (emergency mode: battery contactor open, the battery feeds the emergency buses)
+    let v1 = shortC ? 0 : Math.max(emg ? 0 : bv, ext ? 28.5 : 0, gv(3, apuG));   // bus.1 CENTRAL_BUS (emergency mode: battery contactor open, the battery feeds the emergency buses)
     let v2 = gv(1, g1);                                             // bus.2 DC_BUS_1
     let v3 = gv(2, g2);                                             // bus.3 DC_BUS_2
     // Propagate through closed bus ties (two passes cover DC1 <-> Central <-> DC2)
@@ -226,7 +231,7 @@ export class OverheadSys {
     const v4 = aux && !emg ? v5 : v3;                               // bus.4 DC_BUS_3: auxiliary bus, otherwise DC bus 2
     // Both emergency buses are one network: from DC bus 2 (emergency bus contactor 2), else DC bus 1 (contactor 1), in emergency mode from the
     // auxiliary generators and the battery. GEN 1 OFF + BUS TIE 1 OFF takes them off line on purpose (smoke procedure). Central as last source is ours.
-    const smoke = !genSw[0] && !(sw(s, 'TIE1') > 0) && g2, src = emg || smoke ? 0 : v3 > 18 ? 3 : v2 > 18 ? 2 : 1;
+    const smoke = (!genSw[0] && !(sw(s, 'TIE1') > 0) && g2) || failing(s, 'EMERG_BUS'), src = emg || smoke ? 0 : v3 > 18 ? 3 : v2 > 18 ? 2 : 1;
     const v6 = emg ? Math.max(cb(s, 'NB3') ? 0 : bv, v5) : [0, v1, v2, v3][src], v7 = v6;
     const v8 = cb(s, 'NB5') ? 0 : s.get('ELECTRICAL BATTERY VOLTAGE:1', 'volts') || (bat ? 24.2 : 24.0); // bus.8 HOT_BATT_BUS
     // bus.9, standby horizon: emergency DC bus 1; below 19 V, or in TEST, the back-up battery if BACK-UP BATT is not OFF. Thirty minutes of charge, taken back
@@ -337,7 +342,7 @@ export class OverheadSys {
    */
   private overspeed(s: Sim, now: number): void {
     ENG.forEach((i, j) => {
-      const q = this.gov[j], n = np(s, i), cond = s.get(`GENERAL ENG PROPELLER LEVER POSITION:${i}`, 'percent'), ok = s.get(`GENERAL ENG THROTTLE LEVER POSITION:${i}`, 'percent') >= 0 && !is(s, 'SIM ON GROUND') && cond > 2;
+      const q = this.gov[j], n = np(s, i), cond = s.get(`GENERAL ENG PROPELLER LEVER POSITION:${i}`, 'percent'), ok = s.get(`GENERAL ENG THROTTLE LEVER POSITION:${i}`, 'percent') >= 0 && !is(s, 'SIM ON GROUND') && cond > 2 && !failing(s, 'OVERSPEED', i);
       const send = (v: number): void => { q.sent = v; q.at = now; s.key(`PROP_PITCH${i}_SET`, Math.round(v * 163.83)); };
       if (q.back >= 0 && now - q.at > 1000 && Math.abs(cond - q.sent) > 3) q.back = -1;
       if (ok && n >= 103 && now - q.at > 500) { if (q.back < 0) { q.back = cond; q.sent = cond; } const v = Math.max(q.back - 30, 10, q.sent - (n >= 108 ? 8 : 4)); if (v < q.sent) send(v); }
@@ -377,7 +382,7 @@ export class OverheadSys {
     const iced = live && now < q.until; s.setL('EMB120_ICE_COND', iced || (live && held(s, 'ICETEST', 3)) ? 1 : 0);
     const ack = s.get('L:EMB120_MASTER_ACK', 'number'), test = live && pressed(s, 'LSTEST', 3);
     const low = live && !is(s, 'SIM ON GROUND') && s.get('GEAR RIGHT POSITION', 'percent') < 1 && ias(s) > 30 && ias(s) < 160 && s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') < 2 && (iced || sw(s, 'LETMR') !== 1);
-    const on = low || test; if (on !== L.was) L.quiet = false; else if (!Number.isNaN(L.ack) && ack !== L.ack) L.quiet = true;
+    const on = low || test || (live && failing(s, 'LOW_SPEED')); if (on !== L.was) L.quiet = false; else if (!Number.isNaN(L.ack) && ack !== L.ack) L.quiet = true;
     L.was = on; L.ack = ack; s.setL('EMB120_LOWSPD', on ? 1 : 0); s.setL('EMB120_SND_LOWSPD', on && !L.quiet ? 1 : 0);
   }
 
@@ -419,7 +424,7 @@ export class OverheadSys {
 
   /** Breaker STEER: no nose wheel steering, by tiller or pedals; the wheel stays centred. The limit of the sim goes down to next to nothing and back to the 50 deg of flight_model.cfg. */
   private steering(s: Sim, now: number): void {
-    const lim = s.get('NOSEWHEEL MAX STEERING ANGLE', 'degrees'), out = cb(s, 'B34');
+    const lim = s.get('NOSEWHEEL MAX STEERING ANGLE', 'degrees'), out = cb(s, 'B34') || is(s, 'L:EMB120_STEER_FAIL');
     if (now - this.steerAt > 1000 && (out ? lim > 1 : lim > 0 && lim < 1)) { this.steerAt = now; s.setA?.('NOSEWHEEL MAX STEERING ANGLE', 'degrees', out ? 0.1 : 50); }
   }
   private steerAt = 0;
@@ -446,13 +451,15 @@ export class OverheadSys {
 
   step(s: Sim): void {
     const now = s.now();
-    if (!this.ready) { this.ready = true; this.init(s); this.last = now; this.from = now + 1000; this.gearKeys(s); }
+    if (!this.ready) { this.ready = true; this.fail.init(s); this.init(s); this.last = now; this.from = now + 1000; this.gearKeys(s); }
+    this.fail.step(s, Math.min(5, Math.max(0, (now - this.last) / 1000)));
     this.syncElec(s);
     // NiCd main battery thermal model [EST]: warms above OAT with current load, cools slowly toward ambient
     const dt = Math.min(5, Math.max(0, (now - this.last) / 1000)), oatRaw = s.get('AMBIENT TEMPERATURE', 'celsius'), oat = Math.max(10, Math.min(30, oatRaw));
     const batAmps = Math.abs(s.get('ELECTRICAL BATTERY LOAD:1', 'amperes'));
     const bGoal = Math.max(15, oatRaw + 4) + Math.min(38, batAmps * 0.14);
     this.bTemp = Number.isNaN(this.bTemp) ? Math.max(15, oatRaw + 4) : this.bTemp + (bGoal - this.bTemp) * (1 - Math.exp(-dt / 240));
+    if (failing(s, 'BATT_HOT') && is(s, 'ELECTRICAL MASTER BATTERY:1')) this.bTemp = Math.min(92, this.bTemp + 1.5 * dt);   // it runs hot for as long as it is charged or drawn from
     // TEST of the gauge: the needle climbs while it is held, past 70 C with light and voice, and comes back when released; 9 C a second [EST]
     this.batTest = Math.max(0, Math.min(Math.max(0, 80 - this.bTemp), this.batTest + (pressed(s, 'BATTT', 8) ? 9 : -12) * dt));
     s.setL('EMB120_BATT_TEMP', Math.round(this.battTemp() * 10) / 10);
@@ -480,7 +487,7 @@ export class OverheadSys {
       const busOk = busV(s, hydBus(i)) > 18;
       const res = s.get(`HYDRAULIC RESERVOIR PERCENT:${i}`, 'percent');
       const resOk = res > 10 || (res === 0 && !s.get('L:EMB120_HYD_RES_SIM', 'bool'));
-      const mainPump = (nh(s, i) >= 50 || s.get(`PROP RPM:${i}`, 'rpm') > 650) && resOk && !is(s, `L:EMB120_FIRE_HANDLE_${i}`);   // the handle shuts the fluid off ahead of the engine pump
+      const mainPump = (nh(s, i) >= 50 || s.get(`PROP RPM:${i}`, 'rpm') > 650) && resOk && !failing(s, 'HYD_PUMP', i) && !is(s, `L:EMB120_FIRE_HANDLE_${i}`);   // the handle shuts the fluid off ahead of the engine pump
       const hSw = sw(s, `HYD${i}`);
       const prev = this.hydPsi[j] || (mainPump ? 3000 : 0);
       if (hSw === 2 && busOk && resOk) this.hydLatch[j] = true;
@@ -527,10 +534,13 @@ export class OverheadSys {
     const ground = is(s, 'SIM ON GROUND'); if (ground) this.airSince = 0; else if (!this.airSince) this.airSince = this.last ? now : now - 15000;
     const to = packsRunning && sw(s, 'PRSYS') === 0 && (ground ? ENG.some((i) => s.get(`GENERAL ENG THROTTLE LEVER POSITION:${i}`, 'percent') > 62) : now - this.airSince < 15000 && this.pre > 0);
     const pre0 = this.pre; this.pre = to ? Math.min(300, this.pre + (ground || this.pre < 300 ? 7.5 : 0) * dt) : Math.max(0, this.pre - (650 / 60) * dt); s.setL('EMB120_CAB_PRE', Math.round(this.pre)); s.setL('EMB120_CAB_PRE_RATE', dt > 0 ? Math.round(((pre0 - this.pre) / dt) * 60) : 0);
-    if (packsRunning) {
-      this.cabAlt = simCab - this.pre;
+    const cur = Number.isNaN(this.cabAlt) ? simCab : this.cabAlt, climbs = sw(s, 'PRSYS') > 0 ? 0 : failing(s, 'CABIN_ALT') ? 3000 : failing(s, 'AUTO_PRESS') ? 800 : 0;   // the automatic control lets the cabin climb, the manual one holds it
+    if (failing(s, 'DEPRESS')) { this.cabAlt = cur + (pressAlt - cur) * (1 - Math.exp(-dt / 15)); this.cabOff = true; }
+    else if (climbs) { this.cabAlt = Math.max(cur, Math.min(pressAlt, cur + (climbs / 60) * dt)); this.cabOff = true; }
+    else if (packsRunning) {
+      const goal = simCab - this.pre, d = goal - cur; if (Math.abs(d) <= 30 * dt) this.cabOff = false;
+      this.cabAlt = this.cabOff ? cur + Math.sign(d) * 30 * dt : goal;   // back to the sim's cabin at 1,800 fpm
     } else {
-      const cur = Number.isNaN(this.cabAlt) ? simCab : this.cabAlt;
       this.cabAlt = cur + (pressAlt - cur) * (1 - Math.exp(-dt / 12));
     }
     s.setL('EMB120_CAB_ALT', Math.round(this.cabAlt));
@@ -677,7 +687,7 @@ const boots = (s: Sim): boolean => ENG.some((i) => nh(s, i) >= 80);
 /** MONITOR test, 7 s: INOP alone for 2 s, every light of the deicing panel for 2 s, then all dark until it ends. */
 const monLit = (s: Sim): boolean => held(s, 'MON', 4) && !held(s, 'MON', 2);
 const mon = (r: Rule): Rule => [r[0], r[1], (s) => (held(s, 'MON', 7) ? monLit(s) : !!r[2]?.(s))];
-const boot = (t: string): Rule => [t, Y, (s) => sw(s, 'LETMR') !== 1 && !boots(s)];
+const boot = (t: string): Rule => [t, Y, (s) => sw(s, 'LETMR') !== 1 && (!boots(s) || (t.endsWith('WING|OUTBD') && failing(s, 'BOOTS', t[0] === 'L' ? 1 : 2)))];
 /** Bleed air at pack i: its engine, or the other engine or the APU through the crossbleed valve. */
 const bleedOk = (s: Sim, i: number): boolean => {
   const eng = (k: number): boolean => engBleed(s, k) && is(s, `GENERAL ENG COMBUSTION:${k}`), apu = apuBleed(s);
@@ -707,7 +717,7 @@ const TABLE: Record<string, Rule> = {
   DR_FWD: ['FWD|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2],
   DR_CRG: ['CARGO|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:1', 'percent') > 2],
   DR_SVC: ['SERVICE', R, (s) => is(s, 'L:EMB120_FUEL_HATCH') || is(s, 'L:EMB120_ADAPTER_HATCH')],
-  APU_START: ['START|CONTACTOR', W, (s) => is(s, 'APU SWITCH') && apuRpm(s) < 50],
+  APU_START: ['START|CONTACTOR', W, (s) => (is(s, 'APU SWITCH') && apuRpm(s) < 50) || failing(s, 'APU_START')],
   APU_OIL: ['LOW|PRESS', Y, (s) => (apuOn(s) && apuRpm(s) < 50) || s.get('L:EMB120_APU_OIL_FAIL', 'bool') > 0],
   APU_FUEL: ['LOW|PRESS', Y, (s) => (apuOn(s) && (sw(s, 'APUSOV') > 0 || (s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, 2) < 9))) || s.get('L:EMB120_APU_FUEL_FAIL', 'bool') > 0],
   APU_FSOV: ['CLOSED', W, (s) => is(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || sw(s, 'APUSOV') > 0) || is(s, 'L:EMB120_FIRE_TEST')],
@@ -717,8 +727,8 @@ const TABLE: Record<string, Rule> = {
   APU_DET: ['INOP', Y, (s) => s.get('L:EMB120_APU_DET_FAIL', 'bool') > 0 || is(s, 'L:EMB120_FIRE_TEST')], APU_BTL: ['INOP', Y, (s) => sw(s, 'APUSOV') === 2 || is(s, 'L:EMB120_FIRE_TEST')],   // the test lights all four
   APU_ABLE: ['ABLE', G, (s) => (apuOn(s) && apuRpm(s) > 95 && !is(s, 'APU ON FIRE DETECTED')) || is(s, 'L:EMB120_FIRE_TEST')],
   FILT1: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_1', 'bool') > 0], FILT2: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_2', 'bool') > 0],
-  FTMP1: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 1) < 50],
-  FTMP2: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 2) < 50],
+  FTMP1: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 1) < 50 || failing(s, 'FUEL_COLD', 1)],
+  FTMP2: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 2) < 50 || failing(s, 'FUEL_COLD', 2)],
   FPRS1: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 1) < 9 && !PUMPS[0].some((p) => fuelAuto(s, p, 1))],
   FPRS2: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 2) < 9 && !PUMPS[1].some((p) => fuelAuto(s, p, 2))],
   XFEED: ['CROSSFEED|OPEN', W, (s) => sw(s, 'XFEED') > 0], PMP_LF: pump('PMP_LF', 1), PMP_LR: pump('PMP_LR', 1), PMP_RR: pump('PMP_RR', 2), PMP_RF: pump('PMP_RF', 2),
@@ -744,9 +754,9 @@ const TABLE: Record<string, Rule> = {
   PRP_R: ['RIGHT|INOP', Y, (s) => is(s, 'L:EMB120_PROP2_DEICE_FAIL') || is(s, 'L:EMB120_PROP_ICE_OIL_2')],
   PRP_N: ['NORMAL', G, (s) => (sw(s, 'PRTMR') !== 1 && ENG.some((i) => is(s, `GENERAL ENG COMBUSTION:${i}`)))],
   INL_N1: ['NORMAL', G, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) >= 80)], INL_N2: ['NORMAL', G, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) >= 80)],
-  INL_F1: ['INOP', Y, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) < 80 && is(s, 'GENERAL ENG COMBUSTION:1'))],
-  INL_F2: ['INOP', Y, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) < 80 && is(s, 'GENERAL ENG COMBUSTION:2'))],
-  MON: ['INOP', Y, (s) => held(s, 'MON', 4)],
+  INL_F1: ['INOP', Y, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) < 80 && is(s, 'GENERAL ENG COMBUSTION:1')) || failing(s, 'INLET', 1)],
+  INL_F2: ['INOP', Y, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) < 80 && is(s, 'GENERAL ENG COMBUSTION:2')) || failing(s, 'INLET', 2)],
+  MON: ['INOP', Y, (s) => held(s, 'MON', 4) || (!held(s, 'MON', 7) && failing(s, 'MONITOR'))],
   TAT: off('TAT'), PIT1: off('PIT1'), PIT2: off('PIT2'), PITX: off('PITX'), SLIP: off('SLIP'), AOA1: off('AOA1'), AOA2: off('AOA2'),
   WS_ON1: ['ON', G, (s) => sw(s, 'WSH1') > 0], WS_ON2: ['ON', G, (s) => sw(s, 'WSH2') > 0],
   WS_F1: ['INOP', Y, (s) => held(s, 'WSTL', 3) || s.get('L:EMB120_WSH_FAIL_1', 'bool') > 0],
@@ -756,7 +766,7 @@ const TABLE: Record<string, Rule> = {
 for (const id in DARK) { const [t, c, lit] = TABLE[id], out = DARK[id]; TABLE[id] = [t, c, lit && ((s) => !cb(s, ...out) && lit(s))]; }   // indication breaker out: dark
 for (const id in TABLE) if (/^(LE\d+|PRP_[LRN]|INL_[NF]\d|TAT|PIT.|SLIP|AOA\d|WS_(ON|F)\d)$/.test(id)) TABLE[id] = mon(TABLE[id]);
 export const RULES = TABLE as Record<Light, Rule>;   // complete: checked by tools/test-overhead.mjs
-function ign(s: Sim, i: number): boolean { const p = s.get(`TURB ENG IGNITION SWITCH EX1:${i}`, 'enum'); return !cb(s, `D${11 + i}`) && (p === 2 || (p === 1 && is(s, `GENERAL ENG STARTER:${i}`) && nh(s, i) < 50)); }
+function ign(s: Sim, i: number): boolean { const p = s.get(`TURB ENG IGNITION SWITCH EX1:${i}`, 'enum'); return !cb(s, `D${11 + i}`) && (failing(s, 'IGNITION', i) || p === 2 || (p === 1 && is(s, `GENERAL ENG STARTER:${i}`) && nh(s, i) < 50)); }
 /** 1 = bright; DIM on the ALARM LT switch: 0.45 at night, 0.75 by day, when less cannot be read. PANEL LT dims the print only, not the warnings. */
 export const brightness = (s: Sim): number => {
   return sw(s, 'ALARM') > 0 ? 1 : s.get('E:TIME OF DAY', 'enum') === 1 ? 0.75 : 0.45;

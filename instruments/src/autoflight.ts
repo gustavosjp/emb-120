@@ -1,3 +1,4 @@
+import { failing } from './failures';
 import { cb } from './breakers';
 import { altMissed, powered, preselected } from './nav';
 import { LV, type Sim } from './sim';
@@ -17,7 +18,7 @@ const alt = (s: Sim): number => s.get('INDICATED ALTITUDE', 'feet'), slot = (s: 
 const lateral = (s: Sim): boolean => [HDG, NAV, APR, BC].some((v) => on(s, v));
 export { altMissed, preselected };
 /** A flight guidance computer with its supplies in: 1 = D19 to D21, 2 = D22 to D24. */
-export const fgcOk = (s: Sim, k: number): boolean => !(k === 1 ? cb(s, 'D19', 'D20', 'D21') : cb(s, 'D22', 'D23', 'D24'));
+export const fgcOk = (s: Sim, k: number): boolean => !failing(s, 'AP_COMP', k) && !(k === 1 ? cb(s, 'D19', 'D20', 'D21') : cb(s, 'D22', 'D23', 'D24'));
 /** Computer in use, chosen with the AP transfer switches of the glareshield; without the breaker of the transfer box it is always the pilot's [EST]. */
 export const computer = (s: Sim): 1 | 2 => (s.get(`L:${LV.apXfr}`, 'number') > 0 && !cb(s, 'D18') ? 2 : 1);
 

@@ -1,3 +1,4 @@
+import { failing } from '../failures';
 import { C, Ctx, Unit, angDiff, band, circle, clamp, dialAngle, line, needle, poly, rad, text } from '../draw';
 import { computer, preselected } from '../autoflight';
 import { cb, gearLever } from '../breakers';
@@ -86,11 +87,11 @@ const firePanel = (i: 1 | 2): [string, 'r' | 'a' | 'g' | 'w', (s: Sim) => boolea
   const det = `F${10 + 2 * i}`, ind = `F${11 + 2 * i}`, squib = i === 1 ? ['G12', 'G14', 'G13'] : ['G15', 'G17', 'G16'], hot = (s: Sim): boolean => (is(s, `ENG ON FIRE:${i}`) || fireTest(s)) && !cb(s, det), inop = (s: Sim): boolean => (cb(s, det) || fireTest(s)) && !cb(s, ind);
   const shut = (s: Sim): boolean => A(s, `L:EMB120_FIRE_HANDLE_${i}`) > 0 || fireTest(s);
   return [['FIRE|PIPE ZONE', 'r', (s) => fireTest(s) && !cb(s, det)], ['FIRE|ENG/WW', 'r', hot], ['DET|INOP', 'a', inop], ['DET|INOP', 'a', inop], ['CLOSED', 'a', (s) => shut(s) && !cb(s, 'E32')], ['CLOSED', 'a', shut],
-    ['ABLE', 'g', (s) => fireTest(s) && !cb(s, squib[0], squib[1])], ['INOP', 'a', (s) => (fireTest(s) || cb(s, squib[0], squib[1])) && !cb(s, squib[2])]];
+    ['ABLE', 'g', (s) => fireTest(s) && !cb(s, squib[0], squib[1])], ['INOP', 'a', (s) => (fireTest(s) || cb(s, squib[0], squib[1]) || A(s, `L:EMB120_AGENT_${i === 1 ? 'A' : 'B'}`) > 0) && !cb(s, squib[2])]];
 };
 export const GSL_LIGHTS: [string, 'r' | 'a' | 'g' | 'w', (s: Sim) => boolean][] = [...firePanel(1), ...firePanel(2),
   ['EEC 1', 'a', (s) => rLit(s, 'EEC1')], ['EEC 2', 'a', (s) => rLit(s, 'EEC2')], ['BETA', 'a', (s) => A(s, 'L:EMB120_BETA_1') > 0], ['BETA', 'a', (s) => A(s, 'L:EMB120_BETA_2') > 0],   // EEC 1/2 and BETA/BETA side by side
-  ['ABLE', 'g', (s) => bagTest(s) && !cb(s, 'D4')], ['INOP', 'a', (s) => bagTest(s) || cb(s, 'D4')], ['EXT', 'r', bagTest],
+  ['ABLE', 'g', (s) => bagTest(s) && !cb(s, 'D4')], ['INOP', 'a', (s) => bagTest(s) || cb(s, 'D4')], ['EXT', 'r', (s) => bagTest(s) || failing(s, 'SMOKE_BAG')],
   ['ON', 'w', (s) => A(s, 'L:EMB120_BKB_LIT') > 0]];   // BACK-UP BATT, on the main panel
 
 /**
@@ -141,7 +142,7 @@ export const ALARMS: [legend: string, on: (s: Sim) => boolean, red?: boolean][] 
   ['EEC', (s) => fail('EEC_FAULT_1')(s) || fail('EEC_FAULT_2')(s)],
   ['POWER|OFF', fail('MAP_PWR_OFF')],
   ['BRAKES', any('ASK_O', 'ASK_I', 'PARK_LP')],
-  ['ADVANCED|S.W.S.', any('FLP_CTL', 'FLP_DIS')],
+  ['ADVANCED|S.W.S.', (s) => any('FLP_CTL', 'FLP_DIS')(s) || failing(s, 'SWS')],
 ];
 
 /** Tracks active alarms and Master Warning / Master Caution acknowledge cycle. */
@@ -315,9 +316,9 @@ export class Aux implements Unit {
   private flight(at: (k: Key, f: Draw) => void, cap: (k: Key, legend: string, hi: string, lo: string, lit: boolean, size: number, off?: string) => void, pw: boolean, ap: boolean, ng: number): void {
     const s = this.sim, slow = s.now() % 800 < 500, sync = is(s, 'L:EMB120_AP_SYNC'), pup = is(s, 'L:EMB120_AP_PUP') && slow, yd = is(s, 'AUTOPILOT YAW DAMPER'), on = is(s, 'AUTOPILOT MASTER'), t = s.get('ELEVATOR TRIM PCT', 'percent');
     if (Math.abs(t - this.trimPct) > 0.02) this.trimAt = s.now(); this.trimPct = t; const G = '#63e08c', Y = '#ffb43c', R = '#ff5a3c', bad = is(s, 'L:EMB120_TRIM_FAIL');
-    // the servos have no failures of their own here: T, A, R and E stay dark
-    const strip: [string, number, string, boolean][] = [['YAW', 27, G, yd || pup], ['DIS', 60, Y, (is(s, 'L:EMB120_YD_DISC_ALERT') && slow) || (sync && yd) || pup], ['AP', 99, G, (on && !sync) || pup], ['DIS', 131, Y, (is(s, 'L:EMB120_AP_DISC_ALERT') && (slow || sync)) || pup], ['T', 164, Y, false], ['AP', 190, R, is(s, 'L:EMB120_AP_FAIL')], ['A', 226, Y, false], ['R', 246, Y, false],
-      ['E', 266, Y, false], ['1/2φ', 326, G, A(s, 'AUTOPILOT MAX BANK ID') > 0], ['SR', 368, G, A(s, 'L:EMB120_AP_SR') > 0], ['TRIM', 410, R, bad], ['TRIM', 452, '#fff3d0', on && !bad && s.now() > 1000 && s.now() - this.trimAt < 700]];
+    // T, A, R and E: only by a failure set from the tablet
+    const strip: [string, number, string, boolean][] = [['YAW', 27, G, yd || pup], ['DIS', 60, Y, (is(s, 'L:EMB120_YD_DISC_ALERT') && slow) || (sync && yd) || pup], ['AP', 99, G, (on && !sync) || pup], ['DIS', 131, Y, (is(s, 'L:EMB120_AP_DISC_ALERT') && (slow || sync)) || pup], ['T', 164, Y, failing(s, 'AP_TRIM')], ['AP', 190, R, is(s, 'L:EMB120_AP_FAIL')], ['A', 226, Y, failing(s, 'AP_SERVO', 1)], ['R', 246, Y, failing(s, 'AP_SERVO', 4)],
+      ['E', 266, Y, failing(s, 'AP_SERVO', 2)], ['1/2φ', 326, G, A(s, 'AUTOPILOT MAX BANK ID') > 0], ['SR', 368, G, A(s, 'L:EMB120_AP_SR') > 0], ['TRIM', 410, R, bad], ['TRIM', 452, '#fff3d0', on && !bad && s.now() > 1000 && s.now() - this.trimAt < 700]];
     at('APNL', (c, cw, ch) => { c.fillStyle = '#050506'; c.fillRect(0, 0, cw, ch); for (const [n, x, col, l] of strip) text(c, n, x, ch / 2 + 0.5, ap && l ? col : deadFront(IDLE, ng, 0.4), 12.5, 'center'); });   // the whole strip in one window: the panel is 146 mm wide
     at('APYW', (c, cw, ch) => [['AP', on && !sync], ['YAW', yd]].forEach(([n, l], i) => { const q = ap && (l || pup); c.fillStyle = q ? '#15281c' : '#050506'; c.fillRect(0, i * ch / 2, cw, ch / 2 - 1); text(c, n as string, cw / 2, ch * (0.26 + i * 0.5), q ? G : deadFront(IDLE, ng, 0.4), 15, 'center'); }));
     const used = computer(s);
@@ -465,7 +466,7 @@ export class Overhead implements Unit {
     meters(s).forEach(([volts, amps], k) => twin(k + 1, 'DC', [{ name: 'VOLTS', v: volts, min: 10, max: 35, minor: 1, major: 5, bands: [[26, 29.5, G]] }, { name: 'AMPS', v: amps / 100, min: 0, max: 6, minor: 0.5, major: 2, bands: [[0, 4, G]] }]));
     // both dead with the APU master OFF, as on the aircraft; bands and limits
     const rpm = s.get('APU PCT RPM', 'percent'), master = s.get('L:EMB120_APU_MASTER', 'number') > 0 && !cb(s, 'C16'), egt = this.egt.step(s.now(), rpm, is(s, 'APU SWITCH'), is(s, 'APU GENERATOR SWITCH:1'), is(s, 'BLEED AIR APU'), s.get('AMBIENT TEMPERATURE', 'celsius')); s.setL('EMB120_APU_EGT', Math.round(egt));
-    single(3, 'EGT', '°C X100', master ? Math.max(0, egt / 100) : 0, 10, 0.5, 2, [[0, 6.8, G], [6.8, 7.32, Y], [7.32, 7.5, R]]);
+    single(3, 'EGT', '°C X100', master ? Math.max(0, (failing(s, 'APU_EGT') ? 745 : egt) / 100) : 0, 10, 0.5, 2, [[0, 6.8, G], [6.8, 7.32, Y], [7.32, 7.5, R]]);
     single(4, '% RPM', 'APU', master ? rpm : 0, 120, 5, 20, [[96, 104, G], [104, 110, Y], [110, 112, R]]);
     twin(5, 'QTY', ['GREEN', 'BLUE'].map((name, i) => ({ name, v: cb(s, `J${11 + i}`) ? 0 : g('HYDRAULIC RESERVOIR PERCENT', i + 1, 'percent'), min: 0, max: 100, minor: 25, major: 100, bands: [[0, 18.6, Y], [18.6, 100, G]] as [number, number, string][], lab: (x: number): string => (x ? 'F' : 'E') })));
     twin(6, 'PSI X1000', ['GREEN', 'BLUE'].map((name, i) => ({ name, v: cb(s, `J${9 + i}`) ? 0 : hydPsi(s, (i + 1) as 1 | 2) / 1000, min: 0, max: 5, minor: 0.5, major: 1, bands: [[1, 2.7, Y], [2.7, 3.1, G], [3.1, 3.7, Y], [3.8, 5, R]] as [number, number, string][] })));

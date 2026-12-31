@@ -15,7 +15,7 @@ if ((cfg.match(/^htmlgauge.*EFIS85/gm) ?? []).length !== 1 || (cfg.match(/^\[VCo
 const tmp = mkdtempSync(join(tmpdir(), 'emb120-scr-')), page = join(tmp, 'p.html');
 writeFileSync(page, `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#400"><script>
 let K = 10;
-window.SimVar = { GetSimVarValue: (n, u) => u === 'string' ? 'ABC' : /EMB120_CB_/.test(n) ? 0 : /BUS VOLTAGE|BATTERY VOLTAGE/.test(n) ? 28 : /^L:|bool/i.test(n + u) && !/PSI|_V_/.test(n) ? 1 : /LAT|LON/.test(n) ? K / 10 : K, SetSimVarValue: () => Promise.resolve() };
+window.SimVar = { GetSimVarValue: (n, u) => u === 'string' ? 'ABC' : /EMB120_(CB|FAIL)_/.test(n) ? 0 : /BUS VOLTAGE|BATTERY VOLTAGE/.test(n) ? 28 : /^L:|bool/i.test(n + u) && !/PSI|_V_/.test(n) ? 1 : /LAT|LON/.test(n) ? K / 10 : K, SetSimVarValue: () => Promise.resolve() };
 let Cls; window.registerInstrument = (n, c) => { Cls = c; };
 const list = (p, n) => Object.fromEntries(n.flatMap((k, i) => [[p + k, i], [i, p + k]]));
 window.ApproachType = list('APPROACH_TYPE_', ['UNKNOWN', 'GPS', 'VOR', 'NDB', 'ILS', 'LOCALIZER', 'SDF', 'LDA', 'VORDME', 'NDBDME', 'RNAV', 'LOCALIZER_BACK_COURSE']); window.RunwayDesignator = list('RUNWAY_DESIGNATOR_', ['NONE', 'LEFT', 'RIGHT', 'CENTER', 'WATER', 'A', 'B']);

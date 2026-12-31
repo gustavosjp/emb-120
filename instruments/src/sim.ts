@@ -18,6 +18,8 @@ export interface Sim {
   traffic?(): Promise<Traffic[] | null>;
   /** Milliseconds, for blinking and timers. */
   now(): number;
+  /** The sim itself, behind the failures (failures.ts). */
+  raw?: Sim;
 }
 
 const heard: { names: string[]; f: (name: string) => void }[] = [];
