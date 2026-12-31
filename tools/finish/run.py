@@ -77,6 +77,8 @@ def before49():
     if fresh('EMB120_CkLevers'): keep('pre49', INT, xml=True); cp([f'texture/EMB120_{t}.PNG' for t in ('COCKPIT_ALBD', 'COCKPIT_COMP', 'COCKPIT_NORM', 'COCKPIT_EMIS', 'KIT_ALBD', 'KIT_EMIS')], 'src/pre49')
 def before50():
     if fresh('CK_FOOTWELL'): keep('pre50', INT, xml=True)
+def before51():
+    if fresh('EMB120_CkHood'): keep('pre51', INT); cp([f'texture/EMB120_{t}.PNG' for t in ('COCKPIT_ALBD', 'KIT_ALBD', 'PARTS_ALBD', 'LEVERS_ALBD')], 'src/pre51')
 def names(): os.makedirs('src/pre39c'); cp('pkg/*.xml', 'src/pre39c')
 
 
@@ -150,7 +152,9 @@ STEPS = [
     # control stand after the real one: levers, gust lock, fuel cut-off stop, flap sector, quadrant, POWER PLANT buttons
     before49, 'lever49 src/pre49/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre49 texture',
     # foot wells, glareshield
-    before50, 'low50 src/pre50/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR texture', pack,
+    before50, 'low50 src/pre50/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR texture',
+    # one gray for the whole cockpit, overhead and breakers included; matt coaming, retainer strip over the windshields
+    before51, 'gray51 src/pre51/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre51 texture', pack,
     # shock struts that move, on the packed models
     struts, liveries, deliver, sheets,
 ]
