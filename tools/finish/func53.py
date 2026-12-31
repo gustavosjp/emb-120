@@ -72,12 +72,15 @@ LIT = '(L:EMB120_EMLT_LIT, bool)'
 # ---- cockpit
 def wheels(m):
     """The two big wheels at the sides of the pedestal leave it and turn together: four turns over the whole range of the sim's trim [EST]."""
-    cm, cy, cz, ky = -.28575, -.2529, 5.1258, .1678 / .20065; hb = mat(m, 'EMB120_CkHitbox')   # the cockpit was made taller once: the wheels are ovals, their middle at cm. Round again, with the top where it is
+    cy, cz, R = -.2529, 5.1258, .1678; hb = mat(m, 'EMB120_CkHitbox')
+    # the cockpit was made taller once, more in some places than in others: the wheels are ovals. The ring at the edge of the wheel tells where each height belongs; round again, with the top where it is
+    q = m.get(m.prims('CK_PEDESTAL')[1], 'POSITION'); q = np.unique(q[abs(q[:, 0] - .217) < .0008].round(5)[:, 1:], axis=0); q = q[abs(q[:, 1] - cz) < .162]; q = q[np.argsort(q[:, 0])]; y0 = q[:, 0]; y1 = np.sqrt(R * R - (q[:, 1] - cz) ** 2) * np.where(y0 < -.265, -1, 1); y0, i = np.unique(y0, return_index=True); y1 = y1[i]
+    k = (y1[-1] - y1[-6]) / (y0[-1] - y0[-6]); y0 = np.r_[y0[0] - .1, y0, y0[-1] + .1]; y1 = np.r_[y1[0] - .1 * k, y1, y1[-1] + .1 * k]; Y = lambda y: np.interp(y, y0, y1); dY = lambda y: (Y(y + .004) - Y(y - .004)) / .008
     for t, sg in (('L', 1), ('R', -1)):
         def pick(k, P, I, p):
-            X, r = P[:, 0] * sg, np.hypot((P[:, 1] - cm) * ky, P[:, 2] - cz); return ((X[I] > .1865) & (r[I] < .1772)).all(1)
-        n = f'TRIM_WHEEL_{t}'; ps = take(m, 'CK_PEDESTAL', pick, (0, cm, cz))
-        for p in ps: a = p['attributes']; a['POSITION'] = m.g.add(f32(m.get(p, 'POSITION') * [1, ky, 1]), 'VEC3'); a['NORMAL'] = m.g.add(f32(unit(m.get(p, 'NORMAL') * [1, 1 / ky, 1])), 'VEC3'); r = np.hypot(*m.get(p, 'POSITION')[:, 1:].T); print('   radius up to', r.max().round(4))
+            X, r = P[:, 0] * sg, np.hypot(Y(P[:, 1]), P[:, 2] - cz); return ((X[I] > .1865) & (r[I] < .1760)).all(1)
+        n = f'TRIM_WHEEL_{t}'; ps = take(m, 'CK_PEDESTAL', pick, (0, 0, cz))
+        for p in ps: a = p['attributes']; v, n_ = m.get(p, 'POSITION'), m.get(p, 'NORMAL'); a['NORMAL'] = m.g.add(f32(unit(n_ / np.c_[np.ones(len(v)), dY(v[:, 1]), np.ones(len(v))])), 'VEC3'); v[:, 1] = Y(v[:, 1]); a['POSITION'] = m.g.add(f32(v), 'VEC3'); r = np.hypot(*m.get(p, 'POSITION')[:, 1:].T); print('   radius up to', r.max().round(4))
         m.set(n, ps, None, (0, cy, cz)); print('  ', n, [m.d['accessors'][p['indices']]['count'] // 3 for p in ps]); anim(m, n, quat((1, 0, 0), np.linspace(720, -720, 73)))
         # click zone: the rim from the front round the top to the back, outside of the wheel; it stands still
         th = np.linspace(-115, 115, 24) * D2; R = .1785; x0, x1 = sg * .1880, sg * .2215; c, d = np.cos(th), np.sin(th); G = lambda x, r: np.stack([np.full(24, x), r * c, r * d], 1)
