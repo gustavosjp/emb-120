@@ -79,6 +79,66 @@
     "icao": "EMB"
   },
   {
+    "id": "PT-MFB",
+    "name": "Pantanal",
+    "reg": "PT-MFB",
+    "airline": "PANTANAL",
+    "icao": "PTN"
+  },
+  {
+    "id": "PT-FLY",
+    "name": "META",
+    "reg": "PT-FLY",
+    "airline": "META",
+    "icao": "MSQ",
+    "metal": 1
+  },
+  {
+    "id": "PP-PTA",
+    "name": "TRIP, quadrados",
+    "airline": "TRIP",
+    "icao": "TIB",
+    "reg": "PP-PTA"
+  },
+  {
+    "id": "PP-PTA-2",
+    "name": "TRIP, pinceladas",
+    "title": "PP-PTA 2",
+    "airline": "TRIP",
+    "icao": "TIB",
+    "reg": "PP-PTA"
+  },
+  {
+    "id": "PP-ISA",
+    "name": "InterBrasil Star, listras",
+    "reg": "PP-ISA",
+    "airline": "INTERBRASIL",
+    "icao": "ITB"
+  },
+  {
+    "id": "PP-PSA",
+    "name": "Passaredo, PAZ",
+    "reg": "PP-PSA",
+    "airline": "PASSAREDO",
+    "icao": "PTB"
+  },
+  {
+    "id": "PR-UHT",
+    "name": "Air Minas",
+    "reg": "PR-UHT",
+    "airline": "AIR MINAS",
+    "icao": "AMG",
+    "metal": 1
+  },
+  {
+    "id": "PR-STZ",
+    "name": "Bala de Prata, metal polido",
+    "reg": "PR-STZ",
+    "airline": "",
+    "icao": "",
+    "metal": 1
+  },
+  {
     "id": "BLANK",
     "name": "White",
     "reg": "PT-ZZZ",

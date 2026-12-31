@@ -6,7 +6,7 @@
 
 Already compiled, just install it: close the simulator, delete the old `emb120-brasilia` folder if you have one, and extract the zip into your `Community` folder. [Step by step](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.10) · [Changelog](CHANGELOG.md) · [All versions](https://github.com/gustavosjp/emb-120/releases)
 
-Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and 12 liveries: Passaredo (`PT-SLE`) and 11 others.
+Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and 20 liveries: Passaredo (`PT-SLE`) and 19 others.
 
 Current version: **0.9.10** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
 
@@ -55,6 +55,9 @@ Each one is its own option in the aircraft selection, with its registration on t
 | ![Rio-Sul, 1990, PT-SRC](docs/liveries/PT-SRC.jpg)<br>**Rio-Sul, 1990**<br>`PT-SRC` | ![Nordeste, Varig colors, PT-MNG](docs/liveries/PT-MNG.jpg)<br>**Nordeste, Varig colors**<br>`PT-MNG` | ![Brazilian Air Force C-97, white, FAB2008](docs/liveries/FAB-2008.jpg)<br>**Brazilian Air Force C-97, white**<br>`FAB2008` |
 | ![Brazilian Air Force C-97, gray, FAB2020](docs/liveries/FAB-2020.jpg)<br>**Brazilian Air Force C-97, gray**<br>`FAB2020` | ![OceanAir, blue letters, PT-SLC](docs/liveries/PT-SLC.jpg)<br>**OceanAir, blue letters**<br>`PT-SLC` | ![OceanAir, red letters, PT-SRF](docs/liveries/PT-SRF.jpg)<br>**OceanAir, red letters**<br>`PT-SRF` |
 | ![SETE Linhas Aéreas, PR-STE](docs/liveries/PR-STE.jpg)<br>**SETE Linhas Aéreas**<br>`PR-STE` | ![Rico Linhas Aéreas, PT-WJG](docs/liveries/PT-WJG.jpg)<br>**Rico Linhas Aéreas**<br>`PT-WJG` | ![Embraer, demonstrator, PP-PSC](docs/liveries/PP-PSC.jpg)<br>**Embraer, demonstrator**<br>`PP-PSC` |
+| ![Pantanal, PT-MFB](docs/liveries/PT-MFB.jpg)<br>**Pantanal**<br>`PT-MFB` | ![META, PT-FLY](docs/liveries/PT-FLY.jpg)<br>**META**<br>`PT-FLY` | ![TRIP, squares, PP-PTA](docs/liveries/PP-PTA.jpg)<br>**TRIP, squares**<br>`PP-PTA` |
+| ![TRIP, brush strokes, PP-PTA](docs/liveries/PP-PTA-2.jpg)<br>**TRIP, brush strokes**<br>`PP-PTA` | ![InterBrasil Star, stripes, PP-ISA](docs/liveries/PP-ISA.jpg)<br>**InterBrasil Star, stripes**<br>`PP-ISA` | ![Passaredo, PAZ, PP-PSA](docs/liveries/PP-PSA.jpg)<br>**Passaredo, PAZ**<br>`PP-PSA` |
+| ![Air Minas, PR-UHT](docs/liveries/PR-UHT.jpg)<br>**Air Minas**<br>`PR-UHT` | ![Silver bullet, polished metal, PR-STZ](docs/liveries/PR-STZ.jpg)<br>**"Silver bullet", polished metal**<br>`PR-STZ` |  |
 
 ## How to use it
 

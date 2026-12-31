@@ -13,3 +13,4 @@ instruments/build/
 instruments/dist/
 # paints of the liveries: tools/liveries/build.py puts them together from assets/livery (compilar.ps1 does it by itself)
 PackageSources/**/texture.*/EMB120_LIVERY.PNG
+PackageSources/**/texture.*/EMB120_LIVERY_COMP.PNG
