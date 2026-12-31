@@ -48,7 +48,7 @@ Some functions are estimates, such as the MODE, A/B and RNG keys of the TCAS pan
 
 ## Liveries
 
-Each one is its own option in the aircraft selection, with its registration on the instrument panel. To make your own, see the [paintkit](docs/paintkit/README.md). The pictures are renders of the model, made outside the simulator.
+Each one is its own option in the aircraft selection, with its registration on the instrument panel. To make your own, see the [paintkit](docs/paintkit/README.md). The pictures are renders of the model, made outside the simulator. The last eight (from Pantanal on) are not in the 0.9.10 download; they come with the next version.
 
 | ![Passaredo, PT-SLE](docs/liveries/PT-SLE.jpg)<br>**Passaredo**<br>`PT-SLE` | ![InterBrasil Star, PP-ISE](docs/liveries/PP-ISE.jpg)<br>**InterBrasil Star**<br>`PP-ISE` | ![Rio-Sul, Varig colors, PT-SLD](docs/liveries/PT-SLD.jpg)<br>**Rio-Sul, Varig colors**<br>`PT-SLD` |
 |:---:|:---:|:---:|

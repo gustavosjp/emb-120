@@ -48,7 +48,7 @@ Algumas funções são estimativas, como as das teclas MODE, A/B e RNG do painel
 
 ## Pinturas
 
-Cada uma é uma opção separada na escolha de aeronaves, com a matrícula dela no painel. Para fazer a sua, veja o [paintkit](docs/paintkit/README.pt-BR.md). As imagens são renders do modelo, feitos fora do simulador.
+Cada uma é uma opção separada na escolha de aeronaves, com a matrícula dela no painel. Para fazer a sua, veja o [paintkit](docs/paintkit/README.pt-BR.md). As imagens são renders do modelo, feitos fora do simulador. As oito últimas (da Pantanal em diante) não estão no download da 0.9.10; elas vêm na próxima versão.
 
 | ![Passaredo, PT-SLE](docs/liveries/PT-SLE.jpg)<br>**Passaredo**<br>`PT-SLE` | ![InterBrasil Star, PP-ISE](docs/liveries/PP-ISE.jpg)<br>**InterBrasil Star**<br>`PP-ISE` | ![Rio-Sul, cores da Varig, PT-SLD](docs/liveries/PT-SLD.jpg)<br>**Rio-Sul, cores da Varig**<br>`PT-SLD` |
 |:---:|:---:|:---:|
