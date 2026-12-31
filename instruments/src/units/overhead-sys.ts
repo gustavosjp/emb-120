@@ -88,7 +88,7 @@ const LINKS: Link[] = [
   { want: (s) => sw(s, 'NOSMK') === 2 || (sw(s, 'NOSMK') === 1 && gearLever(s)), get: 'CABIN NO SMOKING ALERT SWITCH', toggle: ['CABIN_NO_SMOKING_ALERT_SWITCH_TOGGLE'] },
   { want: (s) => sw(s, 'EXT') > 0 && is(s, 'EXTERNAL POWER AVAILABLE:1') && !cb(s, 'NB4'), get: 'EXTERNAL POWER ON:1', toggle: ['TOGGLE_EXTERNAL_POWER', 1] },
   { want: (s) => sw(s, 'WSH1') + sw(s, 'WSH2') > 0, get: 'WINDSHIELD DEICE SWITCH', toggle: ['WINDSHIELD_DEICE_TOGGLE'] },
-  { want: (s) => sw(s, 'ASK_O') + sw(s, 'ASK_I') > 0, get: 'ANTISKID BRAKES ACTIVE', toggle: ['ANTISKID_BRAKES_TOGGLE'] },
+  { want: (s) => antiskid(s, 'O') || antiskid(s, 'I'), get: 'ANTISKID BRAKES ACTIVE', toggle: ['ANTISKID_BRAKES_TOGGLE'] },
   timer('LETMR', 'STRUCTURAL DEICE SWITCH', 'TOGGLE_STRUCTURAL_DEICE'), timer('PRTMR', 'PROP DEICE SWITCH:1', 'TOGGLE_PROPELLER_DEICE'),
   simple('PIT1', 'PITOT HEAT', 'PITOT_HEAT_TOGGLE'), simple('AFTHR', 'PROP AUTO FEATHER ARMED:1', 'TOGGLE_AUTOFEATHER_ARM'), // it lets go by itself below 80 % Np or with more than 2.5 % between the two, and takes hold again inside those limits
   { ...simple('PSYNC', 'PROP SYNC ACTIVE:1', 'TOGGLE_PROPELLER_SYNC'), want: (s) => { const [a, b] = ENG.map((i) => np(s, i)); return sw(s, 'PSYNC') > 0 && a > 80 && b > 80 && Math.abs(a - b) <= 2.5; } },
@@ -101,7 +101,7 @@ export class OverheadSys {
   private from = 0;
   private temp = [NaN, NaN];
   private bTemp = NaN;
-  private hydPsi = [0, 0];
+  private hydPsi = [0, 0]; private brkAcc = NaN; private brkWas = false;
   private hydLatch = [false, false];
   private cabAlt = NaN;
   private startSince = [0, 0];
@@ -181,7 +181,7 @@ export class OverheadSys {
     s.setL('EMB120_OXY_PSI', 1800); s.setL('EMB120_O2_FLOW', 0.5); s.setL('EMB120_MIC_VOL', 0.5); s.setL('EMB120_SW_SPKR', 1);
     s.setL('EMB120_HYD_GRN_PSI', run ? 3000 : 0);
     s.setL('EMB120_HYD_BLU_PSI', run ? 3000 : 0);
-    s.setL('EMB120_HYD_READY', 1);
+    s.setL('EMB120_HYD_READY', 1); s.setL('EMB120_BRK_ACC_PSI', 3000);
     s.setL('EMB120_FUEL_PSI_1', run ? 14 : 0);
     s.setL('EMB120_FUEL_PSI_2', run ? 14 : 0);
     s.setL('EMB120_FUEL_READY', 1);
@@ -500,6 +500,14 @@ export class OverheadSys {
     s.setL('EMB120_HYD_GRN_PSI', Math.round(this.hydPsi[0]));
     s.setL('EMB120_HYD_BLU_PSI', Math.round(this.hydPsi[1]));
     s.setL('EMB120_HYD_READY', 1);
+    // accumulator of the emergency / parking brake: the blue system charges it through a check valve, so it keeps its pressure without the system; each time the handle is
+    // pulled takes a tenth of a full charge, 9 applications down to the LOW PRESS light. Found charged at the start of a flight [EST]
+    if (Number.isNaN(this.brkAcc)) this.brkAcc = 3000;
+    const parked = is(s, 'BRAKE PARKING POSITION');
+    if (parked && !this.brkWas) this.brkAcc = Math.max(0, this.brkAcc - 165);
+    this.brkWas = parked;
+    if (this.hydPsi[1] > this.brkAcc) this.brkAcc += (this.hydPsi[1] - this.brkAcc) * (1 - Math.exp(-dt / 4));
+    s.setL('EMB120_BRK_ACC_PSI', Math.round(this.brkAcc)); s.setL('EMB120_PARK_BRK_PSI', parked ? Math.round(Math.min(1300, this.brkAcc)) : 0);
     // either engine or the APU keeps both reservoirs at 30 psi, light below 12 psi; the slow leak is [EST]
     const airGoal = bleedOk(s, 1) || bleedOk(s, 2) ? 30 : 0; if (Number.isNaN(this.resAir)) this.resAir = airGoal;
     this.resAir += (airGoal - this.resAir) * (1 - Math.exp(-dt / (airGoal ? 5 : 1800))); s.setL('EMB120_HYD_RES_PSI', Math.round(this.resAir * 10) / 10);
@@ -656,7 +664,12 @@ const hydSidePsi = (s: Sim, i: number): number => {
   if (s.get('L:EMB120_HYD_READY', 'bool') > 0) return s.get(i === 1 ? 'L:EMB120_HYD_GRN_PSI' : 'L:EMB120_HYD_BLU_PSI', 'number');
   return s.get(`HYDRAULIC PRESSURE:${i}`, 'psi');
 };
-const brk = (s: Sim, side: string, b: string): boolean => held(s, b, 3) && s.get(`BRAKE ${side} POSITION`, 'percent') > 15 && Math.max(hydSidePsi(s, 1), hydSidePsi(s, 2)) > 300;
+/** Pressure in a brake line: the outboard pair of wheels is on the green system, the inboard pair on the blue; the valve gives up to 1,200 psi, in proportion to the pedal. */
+const linePsi = (s: Sim, side: string, pair: string): number => Math.min(hydSidePsi(s, pair === 'O' ? 1 : 2), 1200 * Math.min(1, Math.max(0, s.get(`BRAKE ${side} POSITION`, 'percent') / 100)));
+/** BRAKES TEST: the light tells that its line has 300 psi, only while the button is pressed. The mouse has one hand, so a short click keeps a button in for 10 s: time for the other one and the pedals. */
+const brk = (s: Sim, side: string, pair: string): boolean => pressed(s, `BRKT_${pair}`, 10) && linePsi(s, side, pair) >= 300;
+/** Anti-skid of a pair of wheels: its switch, its breaker and its bus (OUTBD on DC bus 1, INBD on DC bus 2). */
+const antiskid = (s: Sim, pair: string): boolean => sw(s, `ASK_${pair}`) > 0 && !busDead(s, pair === 'O' ? 2 : 3);
 const hyd = (i: number): Record<string, Rule> => ({
   LP: ['LOW|PRESS', Y, (s) => is(s, 'L:EMB120_HYD_READY') && s.get('L:EMB120_HYD_RES_PSI', 'number') < 12],   // reservoir air, not the system
   LL: ['LOW|LEVEL', Y, (s) => s.get(`HYDRAULIC RESERVOIR PERCENT:${i}`, 'percent') < 18.6],   // 0.8 of 4.3 litres
@@ -732,9 +745,9 @@ const TABLE: Record<string, Rule> = {
   FLP_ASY: ['ASYMMETRY', Y, (s) => Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - s.get('TRAILING EDGE FLAPS RIGHT ANGLE', 'degrees')) > 7],
   FLP_CTL: ['CONTROL|FAULT', Y, (s) => s.get('L:EMB120_FLP_CTL_FAULT', 'bool') > 0 || s.get('L:EMB120_FLP_OVR_ON', 'bool') > 0 || flapBit(s) > 0],
   FLP_DIS: ['DISAGREE-|MENT', Y, (s) => s.get('L:EMB120_FLP_DISAGREE', 'bool') > 0],
-  BRK_LO: ['OUTBOARD', G, (s) => brk(s, 'LEFT', 'BRKT_O')], BRK_LI: ['INBOARD', G, (s) => brk(s, 'LEFT', 'BRKT_I')], BRK_RI: ['INBOARD', G, (s) => brk(s, 'RIGHT', 'BRKT_I')], BRK_RO: ['OUTBOARD', G, (s) => brk(s, 'RIGHT', 'BRKT_O')],
-  PARK_LP: ['LOW|PRESS', Y, (s) => is(s, 'BRAKE PARKING POSITION') && hydSidePsi(s, 2) < 1300],
-  ASK_O: ['INOP', Y, (s) => !sw(s, 'ASK_O') && gearLever(s)], ASK_I: ['INOP', Y, (s) => !sw(s, 'ASK_I') && gearLever(s)],
+  BRK_LO: ['OUTBOARD', G, (s) => brk(s, 'LEFT', 'O')], BRK_LI: ['INBOARD', G, (s) => brk(s, 'LEFT', 'I')], BRK_RI: ['INBOARD', G, (s) => brk(s, 'RIGHT', 'I')], BRK_RO: ['OUTBOARD', G, (s) => brk(s, 'RIGHT', 'O')],
+  PARK_LP: ['LOW|PRESS', Y, (s) => is(s, 'L:EMB120_HYD_READY') && s.get('L:EMB120_BRK_ACC_PSI', 'number') < 1500],
+  ASK_O: ['INOP', Y, (s) => !antiskid(s, 'O') && gearLever(s)], ASK_I: ['INOP', Y, (s) => !antiskid(s, 'I') && gearLever(s)],
   ICE_INOP: ['INOP', Y, (s) => held(s, 'ICETEST', 3) || is(s, 'L:EMB120_ICE_DET_FAIL')],
   ...tag(hyd(1), (k) => `HY1_${k}`), ...tag(hyd(2), (k) => `HY2_${k}`),
   LE0: boot('L STAB|OUTBD'), LE1: boot('L STAB|INBD'), LE2: boot('R STAB|INBD'), LE3: boot('R STAB|OUTBD'),   // legends and places

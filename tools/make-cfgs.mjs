@@ -1525,8 +1525,8 @@ for (const [id, q] of Object.entries(SWITCH_LOGIC)) {
   int.push(anim(`Ovh_${id}`, `OV_${id}`, q.state, `\n\t\t\t\t<ANIM_LAG>${id.endsWith('_LID') ? 300 : 600}</ANIM_LAG>`));
   if (q.click) int.push(click(`OH_${id}`, q.click)); else int.push(click(`OH_${id}_U`, q.up), click(`OH_${id}_D`, q.down));
 }
-// held buttons: fire detection TEST, LOW SPEED ALARM TEST, GPWS TEST and the TEST of the battery temperature
-for (const [node, id] of [['LAMP_TEST_GLARE', 'FIRETEST'], ['LS_TEST_HIT', 'LSTEST'], ['GPWS_TEST_HIT', 'GPWST'], ['OH_BATTT', 'BATTT']]) int.push(`\t\t<Component ID="${node}" Node="${node}">
+// held buttons: fire detection TEST, LOW SPEED ALARM TEST, GPWS TEST, the TEST of the battery temperature and the two of the brakes
+for (const [node, id] of [['LAMP_TEST_GLARE', 'FIRETEST'], ['LS_TEST_HIT', 'LSTEST'], ['GPWS_TEST_HIT', 'GPWST'], ['OH_BATTT', 'BATTT'], ['OH_BRKT_O', 'BRKT_O'], ['OH_BRKT_I', 'BRKT_I']]) int.push(`\t\t<Component ID="${node}" Node="${node}">
 \t\t\t<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Leave_Code">
 \t\t\t\t<LEFT_SINGLE_CODE>${hold(id).down}</LEFT_SINGLE_CODE>
 \t\t\t\t<LEFT_LEAVE_CODE>${hold(id).up}</LEFT_LEAVE_CODE>
@@ -1540,7 +1540,7 @@ for (const [node, id] of [['LAMP_TEST_GLARE', 'FIRETEST'], ['LS_TEST_HIT', 'LSTE
   const R = 'L:EMB120_SW_PRATE', K = 'PRESSURIZATION_CLIMB_RATE', rate = (lim, op, step, dir) => `(${R}, number) ${lim} ${op} if{ (${R}, number) 1 ${step} (&gt;${R}, number) (&gt;K:${K}_${dir}) }`;
   const up = rate(16, '&lt;', '+', 'INC'), dn = rate(-9, '&gt;', '-', 'DEC'), A = 'PRESSURIZATION_PRESSURE_ALT';
   for (const [id, u, d] of [['PRESS_ALT', `(&gt;K:${A}_INC)`, `(&gt;K:${A}_DEC)`], ['PRESS_RATE', up, dn]]) int.push(`\t\t<Component ID="${id}_HIT" Node="${id}_HIT">\n${mouse({ press: u, up: u, down: d })}\n\t\t</Component>`); }
-for (const id in PUSH) if (id !== 'BATTT') int.push(click(`OH_${id}`, PUSH[id]));
+for (const id in PUSH) if (!/^(BATTT|BRKT_[OI])$/.test(id)) int.push(click(`OH_${id}`, PUSH[id]));
 // RADIO MASTER on the main panel, EMERG on the left and NORMAL on the right, ON up
 for (const k of ['E', 'N']) { int.push(anim(`RadioMaster${k}`, `RM_SW_${k}`, `(L:EMB120_SW_RM${k}, bool) 100 *`, '\n\t\t\t\t<ANIM_LAG>600</ANIM_LAG>')); int.push(click(`RM_HIT_${k}`, `(L:EMB120_SW_RM${k}, bool) ! (&gt;L:EMB120_SW_RM${k}, bool)`)); }
 // Click sounds: every click point of the cockpit sets L:EMB120_SND_CLK to its kind, sound.xml plays it (same order in make-sound.mjs) and ClickSound clears it within 0.15 s, so the next

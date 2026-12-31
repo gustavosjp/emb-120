@@ -746,7 +746,7 @@
 		<Component ID="PR_OH_BRKT_O" Node="PR_OH_BRKT_O">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>PR_OH_BRKT_O</ANIM_NAME>
-				<ANIM_CODE>(L:EMB120_PRS_OH_BRKT_O, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_PRS_OH_BRKT_O, number) - 0.22 &lt; and 100 *</ANIM_CODE>
+				<ANIM_CODE>(L:EMB120_SW_BRKT_O_DN, number) 0 &gt; (L:EMB120_SW_BRKT_O_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_SW_BRKT_O_T, number) - 10 &lt; and or 100 *</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>900</ANIM_LAG>
 			</UseTemplate>
@@ -754,7 +754,7 @@
 		<Component ID="PR_OH_BRKT_I" Node="PR_OH_BRKT_I">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>PR_OH_BRKT_I</ANIM_NAME>
-				<ANIM_CODE>(L:EMB120_PRS_OH_BRKT_I, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_PRS_OH_BRKT_I, number) - 0.22 &lt; and 100 *</ANIM_CODE>
+				<ANIM_CODE>(L:EMB120_SW_BRKT_I_DN, number) 0 &gt; (L:EMB120_SW_BRKT_I_T, number) 0 &gt; (E:SIMULATION TIME, second) (L:EMB120_SW_BRKT_I_T, number) - 10 &lt; and or 100 *</ANIM_CODE>
 				<ANIM_LENGTH>100</ANIM_LENGTH>
 				<ANIM_LAG>900</ANIM_LAG>
 			</UseTemplate>
@@ -10759,6 +10759,11 @@
 				<LEFT_SINGLE_CODE>6 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_CB_J30, bool) ! (&gt;L:EMB120_CB_J30, bool)</LEFT_SINGLE_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="Light_PARK_ON_LAMP" Node="PARK_ON_LAMP">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_ELEC_V_6, number) 18 &gt; (L:EMB120_PARK_BRK_PSI, number) 300 &gt; and if{ (E:TIME OF DAY, enum) 1 == if{ 1.6 } els{ 1 } } els{ 0 }</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
 		<Component ID="ParkBrake" Node="PARK_BRAKE">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>PARK_BRAKE</ANIM_NAME>
@@ -14845,17 +14850,19 @@
 			</UseTemplate>
 		</Component>
 		<Component ID="OH_BRKT_O" Node="OH_BRKT_O">
-			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Leave_Code">
 				<TOOLTIPID>BRAKE TEST, OUTBOARD</TOOLTIPID>
 				<TOOLTIP_TITLE>BRAKE TEST, OUTBOARD</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>(E:SIMULATION TIME, second) (&gt;L:EMB120_PRS_OH_BRKT_O, number) 2 (&gt;L:EMB120_SND_CLK, number) (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_BRKT_O_T, number)</LEFT_SINGLE_CODE>
+				<LEFT_SINGLE_CODE>(E:SIMULATION TIME, second) (&gt;L:EMB120_PRS_OH_BRKT_O, number) 2 (&gt;L:EMB120_SND_CLK, number) (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_BRKT_O_T, number) 1 (&gt;L:EMB120_SW_BRKT_O_DN, number)</LEFT_SINGLE_CODE>
+				<LEFT_LEAVE_CODE>0 (&gt;L:EMB120_SW_BRKT_O_DN, number) (E:SIMULATION TIME, second) (L:EMB120_SW_BRKT_O_T, number) - 1 &gt; if{ 0 (&gt;L:EMB120_SW_BRKT_O_T, number) }</LEFT_LEAVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="OH_BRKT_I" Node="OH_BRKT_I">
-			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Leave_Code">
 				<TOOLTIPID>BRAKE TEST, INBOARD</TOOLTIPID>
 				<TOOLTIP_TITLE>BRAKE TEST, INBOARD</TOOLTIP_TITLE>
-				<LEFT_SINGLE_CODE>(E:SIMULATION TIME, second) (&gt;L:EMB120_PRS_OH_BRKT_I, number) 2 (&gt;L:EMB120_SND_CLK, number) (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_BRKT_I_T, number)</LEFT_SINGLE_CODE>
+				<LEFT_SINGLE_CODE>(E:SIMULATION TIME, second) (&gt;L:EMB120_PRS_OH_BRKT_I, number) 2 (&gt;L:EMB120_SND_CLK, number) (E:SIMULATION TIME, second) (&gt;L:EMB120_SW_BRKT_I_T, number) 1 (&gt;L:EMB120_SW_BRKT_I_DN, number)</LEFT_SINGLE_CODE>
+				<LEFT_LEAVE_CODE>0 (&gt;L:EMB120_SW_BRKT_I_DN, number) (E:SIMULATION TIME, second) (L:EMB120_SW_BRKT_I_T, number) - 1 &gt; if{ 0 (&gt;L:EMB120_SW_BRKT_I_T, number) }</LEFT_LEAVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="OH_SLPS1" Node="OH_SLPS1">

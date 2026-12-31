@@ -155,7 +155,7 @@ STEPS = [
     # foot wells, glareshield
     before50, 'low50 src/pre50/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR texture',
     # one gray for the whole cockpit, overhead and breakers included; matt coaming, retainer strip over the windshields
-    before51, 'gray51 src/pre51/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre51 src/gray51', 'hires51 src/gray51 src/pre51 texture', pack,
+    before51, 'gray51 src/pre51/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR src/pre51 src/gray51', 'hires51 src/gray51 src/pre51 texture', 'knobs51 pkg/EMB120ER_INTERIOR pkg/EMB120ER_INTERIOR texture', pack,
     # shock struts that move, on the packed models
     struts, liveries, deliver, sheets,
 ]
