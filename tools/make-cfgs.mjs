@@ -678,6 +678,8 @@ Volumetric=${vol}
 ScatDir=0.0
 `;
 for (const [id, a] of [['FLOOD', [1.35, 90, 36, 106]], ['CHART', [1.05, 85, 24, 52]], ['MAP', [1.45, 105, 15, 38]], ['DOME', [2.6, 75, 60, 145]], ['CABIN', [1.75, 45, 60, 140, '255, 214, 170']],
+  // emergency lights (lights and circuit: tools/finish/func53.py): the lamps behind the wing fillets, and those of the ceiling [EST]
+  ['EMERG', [9, 160, 34, 88, '255, 240, 214']], ['EMERG_CABIN', [1.9, 7, 60, 140, '255, 240, 214']],
   // intensity in candela. The sim's own landing and taxi effects lit only the ground just ahead; these are in the range of the filament lamps of other
   // aircraft for the 2024 sim (100,000 to 150,000 cd landing, 15,000 to 50,000 cd taxi), a tight beam and a wide one [EST]
   ['LANDING', [1000, 130000, 5, 22, '255, 238, 208', 0.5]], ['TAXI', [500, 24000, 16, 54, '255, 238, 208', 0.3]]]) out(`../../../effects/EMB120_LIGHT_${id}.fx`, lightFx(...a));

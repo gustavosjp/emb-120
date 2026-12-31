@@ -1,7 +1,7 @@
 // Clicks every switch of the overhead against a fake sim: runs the RPN of overhead-switches.mjs and the logic of overhead-sys.ts together.
 // Usage: node tools/test-overhead.mjs   (after `npm run build` in instruments)
 import { execSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -12,7 +12,7 @@ execSync(`npx rollup build/units/eng.js -f es -o "${tmpEng}" -p node-resolve --s
 execSync(`npx rollup build/units/aux-page.js -f es -o "${tmpAux}" -p node-resolve --silent`, { cwd: join(root, 'instruments'), stdio: 'pipe' });
 execSync(`npx rollup build/units/totalizer.js -f es -o "${tmpTot}" -p node-resolve --silent`, { cwd: join(root, 'instruments'), stdio: 'pipe' });
 const { totalizer, totalizerOn } = await import(pathToFileURL(tmpTot));
-const { OverheadSys, RULES, brightness } = await import(pathToFileURL(tmp)), { ENGINE, FUEL, Dials, dialState, oilTempColor, readTorquePct } = await import(pathToFileURL(tmpEng)), { ALARMS, AlarmTracker, GSL_LIGHTS, GPWS_WORDS, Gpws, Aural } = await import(pathToFileURL(tmpAux)), { OVH_LIGHTS } = await import(pathToFileURL(join(root, 'instruments/src/units/ovhmap.ts')));
+const { OverheadSys, RULES, brightness } = await import(pathToFileURL(tmp)), { ENGINE, FUEL, Dials, dialState, oilTempColor, readTorquePct } = await import(pathToFileURL(tmpEng)), { ALARMS, AlarmTracker, GSL_LIGHTS, GPWS_WORDS, Gpws, Aural, chrono } = await import(pathToFileURL(tmpAux)), { OVH_LIGHTS } = await import(pathToFileURL(join(root, 'instruments/src/units/ovhmap.ts')));
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 
 function world(init = {}) {
@@ -45,7 +45,7 @@ function world(init = {}) {
       const t = tk[i++]; if (t === undefined) { if (top) return; throw new Error(`no closing brace: ${code}`); } if (t === '}') { if (top) throw new Error(`stray brace: ${code}`); return; }
       if (t === 'if{') { const c = pop(); if (c) { block(); if (tk[i] === 'els{') { i++; skip(); } } else { skip(); if (tk[i] === 'els{') { i++; block(); } } continue; }
       if (t[0] === '(') { const n = t.slice(1, -1).split(',')[0].trim(); if (n[0] !== '>') st.push(get(n.replace(/^A:/, ''))); else if (n.startsWith('>K:')) key(n.slice(3), st.length ? pop() : 0); else V[n.slice(1)] = pop(); continue; }
-      const f = { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b, min: Math.min, max: Math.max, and: (a, b) => +(!!a && !!b), or: (a, b) => +(!!a || !!b), '>': (a, b) => +(a > b), '<': (a, b) => +(a < b) }[t];
+      const f = { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b, min: Math.min, max: Math.max, and: (a, b) => +(!!a && !!b), or: (a, b) => +(!!a || !!b), '>': (a, b) => +(a > b), '<': (a, b) => +(a < b), '==': (a, b) => +(a === b) }[t];
       if (f) { const b = pop(), a = pop(); st.push(f(a, b)); } else if (t === '!') st.push(+!pop()); else { if (Number.isNaN(Number(t))) throw new Error(`token ${t}: ${code}`); st.push(Number(t)); }
     } };
     block(true); return st;
@@ -475,4 +475,14 @@ for (const id in PUSH) { const w = world(); w.run(2); ok(w.rpn(PUSH[id]).length 
   CB('F16', 1); w.run(3); ok(T() === 20 && w.lit('RUD_G') && !w.lit('RUD_B'), 'F16 alone: blue side carries on'); CB('F17', 1); w.run(3); ok(T() === 0 && K() === 20 && w.lit('RUD_B'), 'F16 and F17: no trim, wheel stays'); w.V['RUDDER TRIM PCT'] = 5; w.run(3); ok(T() === 0 && K() === 25, 'wheel turned meanwhile'); CB('F17', 0); w.run(3); ok(T() === 25 && K() === 0, 'one back: trim as the wheel');
   CB('F16', 0); const n = wr.length; w.run(10); ok(wr.length === n, 'and quiet'); }
 { const w = world(); w.run(2); w.V['L:EMB120_SW_BKB'] = 1; w.run(2); ok(w.V['L:EMB120_ELEC_V_9'] > 20, 'back-up battery feeds the horizon'); w.V['L:EMB120_CB_G11'] = 1; w.run(2); ok(w.V['L:EMB120_ELEC_V_9'] === 0 && !w.V['L:EMB120_BKB_LIT'], 'G11: it does not'); }
+// emergency lights, ELT and yoke clocks: the clicks as they stand in the cockpit's XML (tools/finish/func53.py)
+{ const xml = readFileSync(join(root, 'PackageSources/emb120-brasilia/SimObjects/Airplanes/EMB120ER/model/EMB120ER_INTERIOR.xml'), 'utf8'), press = (w, n) => { const m = new RegExp(`Node="${n}">[^]*?<LEFT_SINGLE_CODE>([^<]*)<`).exec(xml); ok(m && w.rpn(m[1]).length === 0, `click ${n}`); };
+  const e = world(running), L = () => e.V['L:EMB120_EMLT_LIT'], sw = (v) => { e.V['L:EMB120_SW_EMLT'] = v; }; e.run(5); ok(!L() && e.V['L:EMB120_SW_EMLT'] === 1, 'armed and dark with power'); sw(2); e.run(1); ok(L() === 1, 'EMERG LT ON'); sw(0); e.run(1); ok(!L(), 'OFF');
+  sw(1); for (const k of ['ELECTRICAL MASTER BATTERY:1', 'GENERAL ENG GENERATOR ACTIVE:1', 'GENERAL ENG GENERATOR ACTIVE:2', 'GENERAL ENG MASTER ALTERNATOR:1', 'GENERAL ENG MASTER ALTERNATOR:2']) e.V[k] = 0; e.run(0.6); ok(!L(), 'not in the first second'); e.run(3); ok(e.V['L:EMB120_ELEC_V_6'] < 18 && L() === 1, 'ARM: on when the emergency bus dies');
+  e.run(16 * 60); ok(L() === 1, 'still on after 16 minutes'); e.run(80); ok(!L(), 'packs flat after 17'); const c = world(); c.run(5); ok(!c.V['L:EMB120_EMLT_LIT'], 'cold and dark: OFF');
+  const t = world(running), TX = () => t.V['L:EMB120_ELT_TX']; t.run(12); ok(!TX(), 'ELT quiet'); press(t, 'ELT_SW_HIT'); t.run(1); ok(!TX() && t.V['L:EMB120_ELT_LID'] === 1, 'guard first'); press(t, 'ELT_SW_HIT'); t.run(1); ok(TX() === 1, 'ELT ON transmits'); press(t, 'ELT_LID_HIT'); t.run(1); ok(!TX() && !t.V['L:EMB120_ELT_LID'], 'the guard puts it back to ARM');
+  t.V['ACCELERATION BODY Z'] = -100; t.run(1); ok(!TX(), '3 G: quiet'); t.V['ACCELERATION BODY Z'] = -200; t.run(0.4); t.V['ACCELERATION BODY Z'] = 0; t.run(5); ok(TX() === 1, '6 G starts it, and it goes on'); press(t, 'ELT_LID_HIT'); press(t, 'ELT_SW_HIT'); t.run(1); press(t, 'ELT_SW_HIT'); t.run(1); ok(!TX(), 'ON and ARM: reset');
+  const k = world({ ...running, 'E:ZULU TIME': 45720, 'E:ZULU MONTH OF YEAR': 12, 'E:ZULU DAY OF MONTH': 31 }), T = (q = 'L') => chrono(k.sim, q); k.run(2); ok(T()[0] === '12:42', `clock ${T()[0]}`); press(k, 'YK_L_CHR_STSP'); ok(T()[0] === '12 31', 'date'); k.run(2); ok(T()[0] === '12:42', 'and the time again');
+  press(k, 'YK_L_CHR_MODE'); ok(T()[0] === '00:00' && T()[2] && !T('R')[2], 'timer, on the left only'); press(k, 'YK_L_CHR_STSP'); k.run(65); ok(Math.abs(T()[1] - 65) < 0.3 && T()[0].replace(' ', ':') === '01:05', `65 s: ${T()[0]}`); press(k, 'YK_L_CHR_STSP'); k.run(20); ok(T()[0] === '01:05', 'stopped'); press(k, 'YK_L_CHR_STSP'); k.run(10); ok(Math.abs(T()[1] - 75) < 0.5, 'goes on');
+  k.run(3600); ok(T()[0].replace(' ', ':') === '01:01', `hours: ${T()[0]}`); press(k, 'YK_L_CHR_RST'); k.run(3); ok(T()[0] === '00:00' && T()[1] === 0, 'RST'); press(k, 'YK_L_CHR_MODE'); ok(T()[0] === '12:42', 'clock again'); }
 console.log(fails ? `${fails} failures` : `overhead: ${Object.keys(SWITCH_LOGIC).length} switches, ${OVH_LIGHTS.length} lights, all checks passed`); process.exit(fails ? 1 : 0);

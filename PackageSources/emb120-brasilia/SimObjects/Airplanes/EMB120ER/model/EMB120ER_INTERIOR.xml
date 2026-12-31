@@ -10764,6 +10764,127 @@
 				<EMISSIVE_CODE>(L:EMB120_ELEC_V_6, number) 18 &gt; (L:EMB120_PARK_BRK_PSI, number) 300 &gt; and if{ (E:TIME OF DAY, enum) 1 == if{ 1.6 } els{ 1 } } els{ 0 }</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="Fn_TRIM_WHEEL_L" Node="TRIM_WHEEL_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>TRIM_WHEEL_L</ANIM_NAME>
+				<ANIM_CODE>(A:ELEVATOR TRIM PCT, percent) 100 + 2 / 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>300</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="TrimWheelLHit" Node="TRIM_WHEEL_L_HIT">
+			<UseTemplate Name="ASOBO_GT_Interaction_WheelLeftDrag_Axis">
+				<TOOLTIPID>ELEVATOR TRIM</TOOLTIPID>
+				<TOOLTIP_TITLE>ELEVATOR TRIM</TOOLTIP_TITLE>
+				<AXIS>Y</AXIS>
+				<DOWN_CODE></DOWN_CODE>
+				<DRAG_CODE></DRAG_CODE>
+				<POSITIVE_AXIS_CODE>(&gt;K:ELEV_TRIM_DN)</POSITIVE_AXIS_CODE>
+				<NEGATIVE_AXIS_CODE>(&gt;K:ELEV_TRIM_UP)</NEGATIVE_AXIS_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_TRIM_WHEEL_R" Node="TRIM_WHEEL_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>TRIM_WHEEL_R</ANIM_NAME>
+				<ANIM_CODE>(A:ELEVATOR TRIM PCT, percent) 100 + 2 / 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>300</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="TrimWheelRHit" Node="TRIM_WHEEL_R_HIT">
+			<UseTemplate Name="ASOBO_GT_Interaction_WheelLeftDrag_Axis">
+				<TOOLTIPID>ELEVATOR TRIM</TOOLTIPID>
+				<TOOLTIP_TITLE>ELEVATOR TRIM</TOOLTIP_TITLE>
+				<AXIS>Y</AXIS>
+				<DOWN_CODE></DOWN_CODE>
+				<DRAG_CODE></DRAG_CODE>
+				<POSITIVE_AXIS_CODE>(&gt;K:ELEV_TRIM_DN)</POSITIVE_AXIS_CODE>
+				<NEGATIVE_AXIS_CODE>(&gt;K:ELEV_TRIM_UP)</NEGATIVE_AXIS_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="YK_L_CHR_MODE" Node="YK_L_CHR_MODE">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>CLOCK MODE (CLOCK / TIMER)</TOOLTIPID>
+				<TOOLTIP_TITLE>CLOCK MODE (CLOCK / TIMER)</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>2 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_CHR_M_L, number) 0 == (&gt;L:EMB120_CHR_M_L, number)</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="YK_L_CHR_RST" Node="YK_L_CHR_RST">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>TIMER RESET</TOOLTIPID>
+				<TOOLTIP_TITLE>TIMER RESET</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>2 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_CHR_M_L, number) 0 &gt; if{ 0 (&gt;L:EMB120_CHR_ACC_L, number) 0 (&gt;L:EMB120_CHR_RUN_L, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="YK_L_CHR_STSP" Node="YK_L_CHR_STSP">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>TIMER START / STOP, DATE</TOOLTIPID>
+				<TOOLTIP_TITLE>TIMER START / STOP, DATE</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>2 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_CHR_M_L, number) 0 == if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_CHR_DT_L, number) } els{ (L:EMB120_CHR_RUN_L, number) 0 &gt; if{ (L:EMB120_CHR_ACC_L, number) (E:SIMULATION TIME, second) (L:EMB120_CHR_T0_L, number) - + (&gt;L:EMB120_CHR_ACC_L, number) 0 (&gt;L:EMB120_CHR_RUN_L, number) } els{ (E:SIMULATION TIME, second) (&gt;L:EMB120_CHR_T0_L, number) 1 (&gt;L:EMB120_CHR_RUN_L, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="YK_R_CHR_MODE" Node="YK_R_CHR_MODE">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>CLOCK MODE (CLOCK / TIMER)</TOOLTIPID>
+				<TOOLTIP_TITLE>CLOCK MODE (CLOCK / TIMER)</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>2 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_CHR_M_R, number) 0 == (&gt;L:EMB120_CHR_M_R, number)</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="YK_R_CHR_RST" Node="YK_R_CHR_RST">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>TIMER RESET</TOOLTIPID>
+				<TOOLTIP_TITLE>TIMER RESET</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>2 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_CHR_M_R, number) 0 &gt; if{ 0 (&gt;L:EMB120_CHR_ACC_R, number) 0 (&gt;L:EMB120_CHR_RUN_R, number) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="YK_R_CHR_STSP" Node="YK_R_CHR_STSP">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>TIMER START / STOP, DATE</TOOLTIPID>
+				<TOOLTIP_TITLE>TIMER START / STOP, DATE</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>2 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_CHR_M_R, number) 0 == if{ (E:SIMULATION TIME, second) (&gt;L:EMB120_CHR_DT_R, number) } els{ (L:EMB120_CHR_RUN_R, number) 0 &gt; if{ (L:EMB120_CHR_ACC_R, number) (E:SIMULATION TIME, second) (L:EMB120_CHR_T0_R, number) - + (&gt;L:EMB120_CHR_ACC_R, number) 0 (&gt;L:EMB120_CHR_RUN_R, number) } els{ (E:SIMULATION TIME, second) (&gt;L:EMB120_CHR_T0_R, number) 1 (&gt;L:EMB120_CHR_RUN_R, number) } }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_ELT_LID" Node="ELT_LID">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>ELT_LID</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_ELT_LID, bool) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>300</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="ELT_LID_HIT" Node="ELT_LID_HIT">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>ELT GUARD</TOOLTIPID>
+				<TOOLTIP_TITLE>ELT GUARD</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>4 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_ELT_LID, bool) if{ 0 (&gt;L:EMB120_SW_ELT, number) } (L:EMB120_ELT_LID, bool) ! (&gt;L:EMB120_ELT_LID, bool)</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_ELT_SW" Node="ELT_SW">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>ELT_SW</ANIM_NAME>
+				<ANIM_CODE>(L:EMB120_SW_ELT, number) 100 *</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>600</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="ELT_SW_HIT" Node="ELT_SW_HIT">
+			<UseTemplate Name="ASOBO_GT_Interaction_LeftSingle_Code">
+				<TOOLTIPID>ELT ON / ARM</TOOLTIPID>
+				<TOOLTIP_TITLE>ELT ON / ARM</TOOLTIP_TITLE>
+				<LEFT_SINGLE_CODE>1 (&gt;L:EMB120_SND_CLK, number) (L:EMB120_ELT_LID, bool) if{ (L:EMB120_SW_ELT, number) 0 == (&gt;L:EMB120_SW_ELT, number) } els{ 1 (&gt;L:EMB120_ELT_LID, bool) }</LEFT_SINGLE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_ELT_LAMP" Node="ELT_LAMP">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_ELT_TX, bool) 4 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="EmergLights" Node="TRIM_WHEEL_L">
+			<UseTemplate Name="ASOBO_GT_Update">
+				<FREQUENCY>4</FREQUENCY>
+				<UPDATE_CODE>(L:EMB120_ELEC_READY, bool) (A:CIRCUIT SWITCH ON:59, bool) (L:EMB120_EMLT_LIT, bool) != and if{ 59 (&gt;K:ELECTRICAL_CIRCUIT_TOGGLE) }</UPDATE_CODE>
+			</UseTemplate>
+		</Component>
 		<Component ID="ParkBrake" Node="PARK_BRAKE">
 			<UseTemplate Name="ASOBO_GT_Anim_Code">
 				<ANIM_NAME>PARK_BRAKE</ANIM_NAME>

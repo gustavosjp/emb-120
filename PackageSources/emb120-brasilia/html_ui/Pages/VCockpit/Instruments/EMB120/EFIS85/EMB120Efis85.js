@@ -1650,7 +1650,7 @@
     const AUXMAP = {
         "RMI1": [0, 0, 256, 256], "RMI2": [256, 0, 256, 256], "RA1": [512, 0, 256, 256], "RA2": [768, 0, 256, 256],
         "HOR": [0, 256, 192, 192], "FLAP": [192, 256, 192, 192], "OXY": [384, 256, 160, 160], "CLK1": [544, 256, 160, 160], "CLK2": [704, 256, 160, 160],
-        "CMP": [864, 256, 160, 64], "CHR": [864, 320, 160, 64], "PBRK": [864, 386, 120, 51],
+        "CMP": [864, 256, 160, 64], "CHR": [864, 320, 160, 64], "CHR2": [916, 518, 107, 43], "PBRK": [864, 386, 120, 51],
         "PRESS": [0, 448, 240, 240], "O2C": [240, 448, 192, 192], "CABCT": [784, 634, 152, 152], "SETALT": [432, 530, 240, 90],
         "OAT": [672, 448, 160, 65], "CABALT": [832, 448, 160, 65], "TOTM": [672, 515, 120, 53], "TOTV": [794, 515, 120, 53], "FLPTXT": [676, 574, 344, 30],
         "GRN0": [0, 700, 74, 60], "GRN1": [78, 700, 74, 60], "GRN2": [156, 700, 74, 60], "RED0": [234, 700, 74, 60], "RED1": [312, 700, 74, 60], "RED2": [390, 700, 74, 60],
@@ -2040,6 +2040,8 @@
         }
     }
 
+    /** Seconds the packs of the emergency lights last: 17 minutes. */
+    const EM_PACK = 17 * 60;
     /**
      * Systems behind the overhead switches. The levers write L:EMB120_SW_<id> (tools/overhead-switches.mjs); this sets them at load, passes them on to the sim
      * and works out the annunciators. Legends, colours and conditions unless marked [EST]; which of the blank caps carries which legend is
@@ -2126,7 +2128,7 @@
         { want: (s) => sw(s, 'NOSMK') === 2 || (sw(s, 'NOSMK') === 1 && gearLever(s)), get: 'CABIN NO SMOKING ALERT SWITCH', toggle: ['CABIN_NO_SMOKING_ALERT_SWITCH_TOGGLE'] },
         { want: (s) => sw(s, 'EXT') > 0 && is$1(s, 'EXTERNAL POWER AVAILABLE:1') && !cb(s, 'NB4'), get: 'EXTERNAL POWER ON:1', toggle: ['TOGGLE_EXTERNAL_POWER', 1] },
         { want: (s) => sw(s, 'WSH1') + sw(s, 'WSH2') > 0, get: 'WINDSHIELD DEICE SWITCH', toggle: ['WINDSHIELD_DEICE_TOGGLE'] },
-        { want: (s) => sw(s, 'ASK_O') + sw(s, 'ASK_I') > 0, get: 'ANTISKID BRAKES ACTIVE', toggle: ['ANTISKID_BRAKES_TOGGLE'] },
+        { want: (s) => antiskid(s, 'O') || antiskid(s, 'I'), get: 'ANTISKID BRAKES ACTIVE', toggle: ['ANTISKID_BRAKES_TOGGLE'] },
         timer('LETMR', 'STRUCTURAL DEICE SWITCH', 'TOGGLE_STRUCTURAL_DEICE'), timer('PRTMR', 'PROP DEICE SWITCH:1', 'TOGGLE_PROPELLER_DEICE'),
         simple('PIT1', 'PITOT HEAT', 'PITOT_HEAT_TOGGLE'), simple('AFTHR', 'PROP AUTO FEATHER ARMED:1', 'TOGGLE_AUTOFEATHER_ARM'),
         Object.assign(Object.assign({}, simple('PSYNC', 'PROP SYNC ACTIVE:1', 'TOGGLE_PROPELLER_SYNC')), { want: (s) => { const [a, b] = ENG.map((i) => np(s, i)); return sw(s, 'PSYNC') > 0 && a > 80 && b > 80 && Math.abs(a - b) <= 2.5; } }),
@@ -2140,6 +2142,8 @@
             this.temp = [NaN, NaN];
             this.bTemp = NaN;
             this.hydPsi = [0, 0];
+            this.brkAcc = NaN;
+            this.brkWas = false;
             this.hydLatch = [false, false];
             this.cabAlt = NaN;
             this.startSince = [0, 0];
@@ -2188,6 +2192,10 @@
             this.ductHot = [false, false];
             this.flap = [0, 1, 2].map(() => ({ deg: 0, own: false, back: false })); // outboard, nacelle, inboard pair; own = let go by the computer
             this.o2Last = 0;
+            this.emPack = EM_PACK;
+            this.emDead = 0;
+            this.eltAge = 0;
+            this.eltOn = false;
             this.ign = ENG.map(() => ({ out: false, at: 0 }));
             this.steerAt = 0;
             this.trimAt = 0;
@@ -2271,9 +2279,19 @@
             s.setL('EMB120_HYD_GRN_PSI', run ? 3000 : 0);
             s.setL('EMB120_HYD_BLU_PSI', run ? 3000 : 0);
             s.setL('EMB120_HYD_READY', 1);
+            s.setL('EMB120_BRK_ACC_PSI', 3000);
             s.setL('EMB120_FUEL_PSI_1', run ? 14 : 0);
             s.setL('EMB120_FUEL_PSI_2', run ? 14 : 0);
             s.setL('EMB120_FUEL_READY', 1);
+            this.emPack = EM_PACK;
+            this.emDead = 0;
+            this.eltAge = 0;
+            this.eltOn = false;
+            for (const k of ['EMLT_LIT', 'ELT_TX', 'ELT_LID', 'SW_ELT'])
+                s.setL(`EMB120_${k}`, 0);
+            for (const t of ['L', 'R'])
+                for (const k of ['M', 'RUN', 'T0', 'ACC', 'DT'])
+                    s.setL(`EMB120_CHR_${k}_${t}`, 0); // yoke clocks (chrono in aux-page.ts)
             this.syncElec(s);
         }
         /**
@@ -2289,6 +2307,26 @@
             if (use > 0 && psi > 0)
                 s.setL('EMB120_OXY_PSI', Math.max(0, psi - use * dt * 0.25));
             s.setL('EMB120_O2_DIP', test ? 150 : 0);
+        }
+        /**
+         * Emergency lights, EMERG LT switch: OFF (0) they are apart from their packs, ARM (1) they come on by themselves when EMERGENCY DC BUS 1 dies, ON (2) they burn. The packs last 17 minutes
+         * and that bus recharges them whenever the lights are out, in about an hour [EST]. A second without the bus, so that the transfer of a contactor does not flash them [EST].
+         */
+        emergencyLights(s, dt) {
+            const k = sw(s, 'EMLT'), bus = s.get('L:EMB120_ELEC_V_6', 'number') > 18;
+            this.emDead = bus ? 0 : this.emDead + dt;
+            const lit = (k > 1 || (k === 1 && this.emDead > 1)) && this.emPack > 0;
+            this.emPack = Math.max(0, Math.min(EM_PACK, this.emPack + (lit ? -dt : bus ? dt * 0.28 : 0)));
+            s.setL('EMB120_EMLT_LIT', lit ? 1 : 0);
+        }
+        /** Emergency locator transmitter, on its own battery: ON transmits; in ARM a longitudinal deceleration of 5 G or more starts it, and only ON and back to ARM (reset) stops it. The red light burns while it transmits. */
+        elt(s, dt) {
+            const on = s.get('L:EMB120_SW_ELT', 'number') > 0, was = s.get('L:EMB120_ELT_TX', 'bool') > 0;
+            this.eltAge += dt; // the first seconds of a flight may jolt
+            const hit = this.eltAge > 10 && !is$1(s, 'IS SLEW ACTIVE') && s.get('ACCELERATION BODY Z', 'feet per second squared') < -5 * 32.174;
+            const tx = on || hit || (was && !this.eltOn);
+            this.eltOn = on;
+            s.setL('EMB120_ELT_TX', tx ? 1 : 0);
         }
         /**
          * Multi-bus electrical topology solver. Writes contactor commands (L:EMB120_BUS_*_CMD) for ElecLogic in the interior XML
@@ -2740,6 +2778,18 @@
             s.setL('EMB120_HYD_GRN_PSI', Math.round(this.hydPsi[0]));
             s.setL('EMB120_HYD_BLU_PSI', Math.round(this.hydPsi[1]));
             s.setL('EMB120_HYD_READY', 1);
+            // accumulator of the emergency / parking brake: the blue system charges it through a check valve, so it keeps its pressure without the system; each time the handle is
+            // pulled takes a tenth of a full charge, 9 applications down to the LOW PRESS light. Found charged at the start of a flight [EST]
+            if (Number.isNaN(this.brkAcc))
+                this.brkAcc = 3000;
+            const parked = is$1(s, 'BRAKE PARKING POSITION');
+            if (parked && !this.brkWas)
+                this.brkAcc = Math.max(0, this.brkAcc - 165);
+            this.brkWas = parked;
+            if (this.hydPsi[1] > this.brkAcc)
+                this.brkAcc += (this.hydPsi[1] - this.brkAcc) * (1 - Math.exp(-dt / 4));
+            s.setL('EMB120_BRK_ACC_PSI', Math.round(this.brkAcc));
+            s.setL('EMB120_PARK_BRK_PSI', parked ? Math.round(Math.min(1300, this.brkAcc)) : 0);
             // either engine or the APU keeps both reservoirs at 30 psi, light below 12 psi; the slow leak is [EST]
             const airGoal = bleedOk(s, 1) || bleedOk(s, 2) ? 30 : 0;
             if (Number.isNaN(this.resAir))
@@ -2827,6 +2877,8 @@
             this.ahrsAlign(s, now);
             this.flapOverride(s, dt);
             this.oxygen(s, now);
+            this.emergencyLights(s, dt);
+            this.elt(s, dt);
             // Tandem rudder Green disconnect > 120 KIAS & Stall stick pusher (< 153 KIAS, inhibited > 173 KIAS, releases < 0.5 G)
             this.autofeather(s, now);
             this.propellers(s, now, dt);
@@ -2953,7 +3005,12 @@
             return s.get(i === 1 ? 'L:EMB120_HYD_GRN_PSI' : 'L:EMB120_HYD_BLU_PSI', 'number');
         return s.get(`HYDRAULIC PRESSURE:${i}`, 'psi');
     };
-    const brk = (s, side, b) => held(s, b, 3) && s.get(`BRAKE ${side} POSITION`, 'percent') > 15 && Math.max(hydSidePsi(s, 1), hydSidePsi(s, 2)) > 300;
+    /** Pressure in a brake line: the outboard pair of wheels is on the green system, the inboard pair on the blue; the valve gives up to 1,200 psi, in proportion to the pedal. */
+    const linePsi = (s, side, pair) => Math.min(hydSidePsi(s, pair === 'O' ? 1 : 2), 1200 * Math.min(1, Math.max(0, s.get(`BRAKE ${side} POSITION`, 'percent') / 100)));
+    /** BRAKES TEST: the light tells that its line has 300 psi, only while the button is pressed. The mouse has one hand, so a short click keeps a button in for 10 s: time for the other one and the pedals. */
+    const brk = (s, side, pair) => pressed(s, `BRKT_${pair}`, 10) && linePsi(s, side, pair) >= 300;
+    /** Anti-skid of a pair of wheels: its switch, its breaker and its bus (OUTBD on DC bus 1, INBD on DC bus 2). */
+    const antiskid = (s, pair) => sw(s, `ASK_${pair}`) > 0 && !busDead(s, pair === 'O' ? 2 : 3);
     const hyd = (i) => ({
         LP: ['LOW|PRESS', Y, (s) => is$1(s, 'L:EMB120_HYD_READY') && s.get('L:EMB120_HYD_RES_PSI', 'number') < 12], // reservoir air, not the system
         LL: ['LOW|LEVEL', Y, (s) => s.get(`HYDRAULIC RESERVOIR PERCENT:${i}`, 'percent') < 18.6], // 0.8 of 4.3 litres
@@ -2991,7 +3048,7 @@
     });
     const tag = (o, f) => { const q = {}; for (const k in o)
         q[f(k)] = o[k]; return q; };
-    const TABLE = Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ INV1: ['INOP', Y, (s) => !sw(s, 'INV1') || busDead(s, 3)], INV2: ['INOP', Y, (s) => !sw(s, 'INV2') || busDead(s, 6)], ESS115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 10)], ESS26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 10)], EMG115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 11)], EMG26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 11)], AUXG1: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 1)], AUXG2: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 2)], EMBUS: ['EMERG|BUS OFF', Y, (s) => busDead(s, 6) || busDead(s, 7)], XFER: ['TRANSFER|FAIL', Y, (s) => s.get('L:EMB120_ELEC_XFER_FAIL', 'bool') > 0], CBUS: ['CENTRAL|BUS OFF', Y, (s) => busDead(s, 1)], BATT: ['BATT|OFF BUS', Y, (s) => !is$1(s, 'ELECTRICAL MASTER BATTERY:1') || is$1(s, 'L:EMB120_ELEC_EMERG')], BUS1: ['BUS 1|OFF', Y, (s) => busDead(s, 2)], BUS2: ['BUS 2|OFF', Y, (s) => busDead(s, 3)], GEN1: ['GEN 1|OFF BUS', Y, (s) => !gen(s, 1)], GEN2: ['GEN 2|OFF BUS', Y, (s) => !gen(s, 2)], DR_ACT: ['FWD|ACTUATOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2 && hydSidePsi(s, 1) < 1000], DR_FWD: ['FWD|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2], DR_CRG: ['CARGO|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:1', 'percent') > 2], DR_SVC: ['SERVICE', R, (s) => is$1(s, 'L:EMB120_FUEL_HATCH') || is$1(s, 'L:EMB120_ADAPTER_HATCH')], APU_START: ['START|CONTACTOR', W$1, (s) => is$1(s, 'APU SWITCH') && apuRpm(s) < 50], APU_OIL: ['LOW|PRESS', Y, (s) => (apuOn(s) && apuRpm(s) < 50) || s.get('L:EMB120_APU_OIL_FAIL', 'bool') > 0], APU_FUEL: ['LOW|PRESS', Y, (s) => (apuOn(s) && (sw(s, 'APUSOV') > 0 || (s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, 2) < 9))) || s.get('L:EMB120_APU_FUEL_FAIL', 'bool') > 0], APU_FSOV: ['CLOSED', W$1, (s) => is$1(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || sw(s, 'APUSOV') > 0) || is$1(s, 'L:EMB120_FIRE_TEST')], APU_GEN: ['GEN|OFF BUS', Y, (s) => apuOn(s) && !apuGen(s)], APU_BLD: ['CLOSED', W$1, (s) => is$1(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || !apuBleed(s))], APU_DUCT: ['DUCT|LEAK', R, (s) => s.get('L:EMB120_APU_DUCT_LEAK', 'bool') > 0], APU_FIRE: ['FIRE', R, (s) => (is$1(s, 'APU ON FIRE DETECTED') && !is$1(s, 'L:EMB120_APU_EXTG')) || is$1(s, 'L:EMB120_FIRE_TEST')], APU_DET: ['INOP', Y, (s) => s.get('L:EMB120_APU_DET_FAIL', 'bool') > 0 || is$1(s, 'L:EMB120_FIRE_TEST')], APU_BTL: ['INOP', Y, (s) => sw(s, 'APUSOV') === 2 || is$1(s, 'L:EMB120_FIRE_TEST')], APU_ABLE: ['ABLE', G$1, (s) => (apuOn(s) && apuRpm(s) > 95 && !is$1(s, 'APU ON FIRE DETECTED')) || is$1(s, 'L:EMB120_FIRE_TEST')], FILT1: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_1', 'bool') > 0], FILT2: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_2', 'bool') > 0], FTMP1: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 1) < 50], FTMP2: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 2) < 50], FPRS1: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 1) < 9 && !PUMPS[0].some((p) => fuelAuto(s, p, 1))], FPRS2: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 2) < 9 && !PUMPS[1].some((p) => fuelAuto(s, p, 2))], XFEED: ['CROSSFEED|OPEN', W$1, (s) => sw(s, 'XFEED') > 0], PMP_LF: pump('PMP_LF', 1), PMP_LR: pump('PMP_LR', 1), PMP_RR: pump('PMP_RR', 2), PMP_RF: pump('PMP_RF', 2), AFTHR: ['ARMED', G$1, (s) => is$1(s, 'L:EMB120_AFTHR_ARMED')], EEC1: ['MANUAL', W$1, (s) => !sw(s, 'EEC1') || is$1(s, 'L:EMB120_EEC_FAULT_1') || is$1(s, 'L:EMB120_EEC_OFF_1')], EEC2: ['MANUAL', W$1, (s) => !sw(s, 'EEC2') || is$1(s, 'L:EMB120_EEC_FAULT_2') || is$1(s, 'L:EMB120_EEC_OFF_2')], IGN1: ['IGNITION', W$1, (s) => ign(s, 1)], IGN2: ['IGNITION', W$1, (s) => ign(s, 2)], RUD_G: ['INOP', Y, (s) => rudInop(s, 1)], RUD_B: ['INOP', Y, (s) => rudInop(s, 2)], RUD_OB: ['OVERBOOST', Y, (s) => s.get('L:EMB120_RUD_OVB', 'bool') > 0], FLP_ASY: ['ASYMMETRY', Y, (s) => Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - s.get('TRAILING EDGE FLAPS RIGHT ANGLE', 'degrees')) > 7], FLP_CTL: ['CONTROL|FAULT', Y, (s) => s.get('L:EMB120_FLP_CTL_FAULT', 'bool') > 0 || s.get('L:EMB120_FLP_OVR_ON', 'bool') > 0 || flapBit(s) > 0], FLP_DIS: ['DISAGREE-|MENT', Y, (s) => s.get('L:EMB120_FLP_DISAGREE', 'bool') > 0], BRK_LO: ['OUTBOARD', G$1, (s) => brk(s, 'LEFT', 'BRKT_O')], BRK_LI: ['INBOARD', G$1, (s) => brk(s, 'LEFT', 'BRKT_I')], BRK_RI: ['INBOARD', G$1, (s) => brk(s, 'RIGHT', 'BRKT_I')], BRK_RO: ['OUTBOARD', G$1, (s) => brk(s, 'RIGHT', 'BRKT_O')], PARK_LP: ['LOW|PRESS', Y, (s) => is$1(s, 'BRAKE PARKING POSITION') && hydSidePsi(s, 2) < 1300], ASK_O: ['INOP', Y, (s) => !sw(s, 'ASK_O') && gearLever(s)], ASK_I: ['INOP', Y, (s) => !sw(s, 'ASK_I') && gearLever(s)], ICE_INOP: ['INOP', Y, (s) => held(s, 'ICETEST', 3) || is$1(s, 'L:EMB120_ICE_DET_FAIL')] }, tag(hyd(1), (k) => `HY1_${k}`)), tag(hyd(2), (k) => `HY2_${k}`)), { LE0: boot('L STAB|OUTBD'), LE1: boot('L STAB|INBD'), LE2: boot('R STAB|INBD'), LE3: boot('R STAB|OUTBD'), LE4: ['NORMAL', G$1, (s) => (sw(s, 'LETMR') !== 1 && boots(s))], LE5: boot('VERTICAL|FIN'), LE6: boot('L WING|OUTBD'), LE7: boot('L WING|MIDDLE'), LE8: boot('L WING|INBD'), LE9: boot('R WING|INBD'), LE10: boot('R WING|MIDDLE'), LE11: boot('R WING|OUTBD'), PRP_L: ['LEFT|INOP', Y, (s) => is$1(s, 'L:EMB120_PROP1_DEICE_FAIL') || is$1(s, 'L:EMB120_PROP_ICE_OIL_1')], PRP_R: ['RIGHT|INOP', Y, (s) => is$1(s, 'L:EMB120_PROP2_DEICE_FAIL') || is$1(s, 'L:EMB120_PROP_ICE_OIL_2')], PRP_N: ['NORMAL', G$1, (s) => (sw(s, 'PRTMR') !== 1 && ENG.some((i) => is$1(s, `GENERAL ENG COMBUSTION:${i}`)))], INL_N1: ['NORMAL', G$1, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) >= 80)], INL_N2: ['NORMAL', G$1, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) >= 80)], INL_F1: ['INOP', Y, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) < 80 && is$1(s, 'GENERAL ENG COMBUSTION:1'))], INL_F2: ['INOP', Y, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) < 80 && is$1(s, 'GENERAL ENG COMBUSTION:2'))], MON: ['INOP', Y, (s) => held(s, 'MON', 4)], TAT: off('TAT'), PIT1: off('PIT1'), PIT2: off('PIT2'), PITX: off('PITX'), SLIP: off('SLIP'), AOA1: off('AOA1'), AOA2: off('AOA2'), WS_ON1: ['ON', G$1, (s) => sw(s, 'WSH1') > 0], WS_ON2: ['ON', G$1, (s) => sw(s, 'WSH2') > 0], WS_F1: ['INOP', Y, (s) => held(s, 'WSTL', 3) || s.get('L:EMB120_WSH_FAIL_1', 'bool') > 0], WS_F2: ['INOP', Y, (s) => held(s, 'WSTR', 3) || s.get('L:EMB120_WSH_FAIL_2', 'bool') > 0] }), tag(air(1), (k) => `${k}1`)), tag(air(2), (k) => `${k}2`)), { XBLD: ['OPEN', W$1, (s) => sw(s, 'XBLD') > 0] });
+    const TABLE = Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ INV1: ['INOP', Y, (s) => !sw(s, 'INV1') || busDead(s, 3)], INV2: ['INOP', Y, (s) => !sw(s, 'INV2') || busDead(s, 6)], ESS115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 10)], ESS26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 10)], EMG115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 11)], EMG26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 11)], AUXG1: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 1)], AUXG2: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 2)], EMBUS: ['EMERG|BUS OFF', Y, (s) => busDead(s, 6) || busDead(s, 7)], XFER: ['TRANSFER|FAIL', Y, (s) => s.get('L:EMB120_ELEC_XFER_FAIL', 'bool') > 0], CBUS: ['CENTRAL|BUS OFF', Y, (s) => busDead(s, 1)], BATT: ['BATT|OFF BUS', Y, (s) => !is$1(s, 'ELECTRICAL MASTER BATTERY:1') || is$1(s, 'L:EMB120_ELEC_EMERG')], BUS1: ['BUS 1|OFF', Y, (s) => busDead(s, 2)], BUS2: ['BUS 2|OFF', Y, (s) => busDead(s, 3)], GEN1: ['GEN 1|OFF BUS', Y, (s) => !gen(s, 1)], GEN2: ['GEN 2|OFF BUS', Y, (s) => !gen(s, 2)], DR_ACT: ['FWD|ACTUATOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2 && hydSidePsi(s, 1) < 1000], DR_FWD: ['FWD|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2], DR_CRG: ['CARGO|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:1', 'percent') > 2], DR_SVC: ['SERVICE', R, (s) => is$1(s, 'L:EMB120_FUEL_HATCH') || is$1(s, 'L:EMB120_ADAPTER_HATCH')], APU_START: ['START|CONTACTOR', W$1, (s) => is$1(s, 'APU SWITCH') && apuRpm(s) < 50], APU_OIL: ['LOW|PRESS', Y, (s) => (apuOn(s) && apuRpm(s) < 50) || s.get('L:EMB120_APU_OIL_FAIL', 'bool') > 0], APU_FUEL: ['LOW|PRESS', Y, (s) => (apuOn(s) && (sw(s, 'APUSOV') > 0 || (s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, 2) < 9))) || s.get('L:EMB120_APU_FUEL_FAIL', 'bool') > 0], APU_FSOV: ['CLOSED', W$1, (s) => is$1(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || sw(s, 'APUSOV') > 0) || is$1(s, 'L:EMB120_FIRE_TEST')], APU_GEN: ['GEN|OFF BUS', Y, (s) => apuOn(s) && !apuGen(s)], APU_BLD: ['CLOSED', W$1, (s) => is$1(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || !apuBleed(s))], APU_DUCT: ['DUCT|LEAK', R, (s) => s.get('L:EMB120_APU_DUCT_LEAK', 'bool') > 0], APU_FIRE: ['FIRE', R, (s) => (is$1(s, 'APU ON FIRE DETECTED') && !is$1(s, 'L:EMB120_APU_EXTG')) || is$1(s, 'L:EMB120_FIRE_TEST')], APU_DET: ['INOP', Y, (s) => s.get('L:EMB120_APU_DET_FAIL', 'bool') > 0 || is$1(s, 'L:EMB120_FIRE_TEST')], APU_BTL: ['INOP', Y, (s) => sw(s, 'APUSOV') === 2 || is$1(s, 'L:EMB120_FIRE_TEST')], APU_ABLE: ['ABLE', G$1, (s) => (apuOn(s) && apuRpm(s) > 95 && !is$1(s, 'APU ON FIRE DETECTED')) || is$1(s, 'L:EMB120_FIRE_TEST')], FILT1: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_1', 'bool') > 0], FILT2: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_2', 'bool') > 0], FTMP1: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 1) < 50], FTMP2: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 2) < 50], FPRS1: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 1) < 9 && !PUMPS[0].some((p) => fuelAuto(s, p, 1))], FPRS2: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 2) < 9 && !PUMPS[1].some((p) => fuelAuto(s, p, 2))], XFEED: ['CROSSFEED|OPEN', W$1, (s) => sw(s, 'XFEED') > 0], PMP_LF: pump('PMP_LF', 1), PMP_LR: pump('PMP_LR', 1), PMP_RR: pump('PMP_RR', 2), PMP_RF: pump('PMP_RF', 2), AFTHR: ['ARMED', G$1, (s) => is$1(s, 'L:EMB120_AFTHR_ARMED')], EEC1: ['MANUAL', W$1, (s) => !sw(s, 'EEC1') || is$1(s, 'L:EMB120_EEC_FAULT_1') || is$1(s, 'L:EMB120_EEC_OFF_1')], EEC2: ['MANUAL', W$1, (s) => !sw(s, 'EEC2') || is$1(s, 'L:EMB120_EEC_FAULT_2') || is$1(s, 'L:EMB120_EEC_OFF_2')], IGN1: ['IGNITION', W$1, (s) => ign(s, 1)], IGN2: ['IGNITION', W$1, (s) => ign(s, 2)], RUD_G: ['INOP', Y, (s) => rudInop(s, 1)], RUD_B: ['INOP', Y, (s) => rudInop(s, 2)], RUD_OB: ['OVERBOOST', Y, (s) => s.get('L:EMB120_RUD_OVB', 'bool') > 0], FLP_ASY: ['ASYMMETRY', Y, (s) => Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - s.get('TRAILING EDGE FLAPS RIGHT ANGLE', 'degrees')) > 7], FLP_CTL: ['CONTROL|FAULT', Y, (s) => s.get('L:EMB120_FLP_CTL_FAULT', 'bool') > 0 || s.get('L:EMB120_FLP_OVR_ON', 'bool') > 0 || flapBit(s) > 0], FLP_DIS: ['DISAGREE-|MENT', Y, (s) => s.get('L:EMB120_FLP_DISAGREE', 'bool') > 0], BRK_LO: ['OUTBOARD', G$1, (s) => brk(s, 'LEFT', 'O')], BRK_LI: ['INBOARD', G$1, (s) => brk(s, 'LEFT', 'I')], BRK_RI: ['INBOARD', G$1, (s) => brk(s, 'RIGHT', 'I')], BRK_RO: ['OUTBOARD', G$1, (s) => brk(s, 'RIGHT', 'O')], PARK_LP: ['LOW|PRESS', Y, (s) => is$1(s, 'L:EMB120_HYD_READY') && s.get('L:EMB120_BRK_ACC_PSI', 'number') < 1500], ASK_O: ['INOP', Y, (s) => !antiskid(s, 'O') && gearLever(s)], ASK_I: ['INOP', Y, (s) => !antiskid(s, 'I') && gearLever(s)], ICE_INOP: ['INOP', Y, (s) => held(s, 'ICETEST', 3) || is$1(s, 'L:EMB120_ICE_DET_FAIL')] }, tag(hyd(1), (k) => `HY1_${k}`)), tag(hyd(2), (k) => `HY2_${k}`)), { LE0: boot('L STAB|OUTBD'), LE1: boot('L STAB|INBD'), LE2: boot('R STAB|INBD'), LE3: boot('R STAB|OUTBD'), LE4: ['NORMAL', G$1, (s) => (sw(s, 'LETMR') !== 1 && boots(s))], LE5: boot('VERTICAL|FIN'), LE6: boot('L WING|OUTBD'), LE7: boot('L WING|MIDDLE'), LE8: boot('L WING|INBD'), LE9: boot('R WING|INBD'), LE10: boot('R WING|MIDDLE'), LE11: boot('R WING|OUTBD'), PRP_L: ['LEFT|INOP', Y, (s) => is$1(s, 'L:EMB120_PROP1_DEICE_FAIL') || is$1(s, 'L:EMB120_PROP_ICE_OIL_1')], PRP_R: ['RIGHT|INOP', Y, (s) => is$1(s, 'L:EMB120_PROP2_DEICE_FAIL') || is$1(s, 'L:EMB120_PROP_ICE_OIL_2')], PRP_N: ['NORMAL', G$1, (s) => (sw(s, 'PRTMR') !== 1 && ENG.some((i) => is$1(s, `GENERAL ENG COMBUSTION:${i}`)))], INL_N1: ['NORMAL', G$1, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) >= 80)], INL_N2: ['NORMAL', G$1, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) >= 80)], INL_F1: ['INOP', Y, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) < 80 && is$1(s, 'GENERAL ENG COMBUSTION:1'))], INL_F2: ['INOP', Y, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) < 80 && is$1(s, 'GENERAL ENG COMBUSTION:2'))], MON: ['INOP', Y, (s) => held(s, 'MON', 4)], TAT: off('TAT'), PIT1: off('PIT1'), PIT2: off('PIT2'), PITX: off('PITX'), SLIP: off('SLIP'), AOA1: off('AOA1'), AOA2: off('AOA2'), WS_ON1: ['ON', G$1, (s) => sw(s, 'WSH1') > 0], WS_ON2: ['ON', G$1, (s) => sw(s, 'WSH2') > 0], WS_F1: ['INOP', Y, (s) => held(s, 'WSTL', 3) || s.get('L:EMB120_WSH_FAIL_1', 'bool') > 0], WS_F2: ['INOP', Y, (s) => held(s, 'WSTR', 3) || s.get('L:EMB120_WSH_FAIL_2', 'bool') > 0] }), tag(air(1), (k) => `${k}1`)), tag(air(2), (k) => `${k}2`)), { XBLD: ['OPEN', W$1, (s) => sw(s, 'XBLD') > 0] });
     for (const id in DARK) {
         const [t, c, lit] = TABLE[id], out = DARK[id];
         TABLE[id] = [t, c, lit && ((s) => !cb(s, ...out) && lit(s))];
@@ -3120,6 +3177,21 @@
     function hand(ctx, c, r, a, w = 5) { needle(ctx, c, c, a, r * 0.84, WHITE$1, w, r * 0.18); circle(ctx, c, c, r * 0.10, '#2a2c30', true); }
     const hhmm = (sec) => `${String(Math.floor(sec / 3600) % 24).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}`;
     const A = (s, n, u = 'number') => s.get(n, u);
+    /**
+     * Yoke clock, [figures, seconds counted, timer mode]. MODE changes between clock and timer; ST/SP starts, stops and goes on, RST zeroes (the clicks are in the cockpit's XML, tools/finish/func53.py).
+     * Timer: minutes and seconds up to 59:59, the colon blinking every second, then hours and minutes up to 23:59 with a slower blink. Clock: UTC; ST/SP shows month and day for 1.5 s.
+     */
+    function chrono(s, side) {
+        const v = (k) => s.get(`L:EMB120_CHR_${k}_${side}`, 'number'), now = s.get('E:SIMULATION TIME', 'second'), two = (n) => String(Math.floor(n)).padStart(2, '0');
+        if (v('M') > 0) {
+            const run = v('RUN') > 0, e = Math.max(0, Math.min(86399, v('ACC') + (run ? now - v('T0') : 0))), long = e >= 3600, dot = !run || (long ? Math.floor(e / 10) % 2 === 0 : Math.floor(e * 2) % 2 === 0);
+            return [(long ? [two(e / 3600), two((e / 60) % 60)] : [two(e / 60), two(e % 60)]).join(dot ? ':' : ' '), e, true];
+        }
+        const d = now - v('DT');
+        if (v('DT') > 0 && d >= 0 && d < 1.5)
+            return [`${two(s.get('E:ZULU MONTH OF YEAR', 'number'))} ${two(s.get('E:ZULU DAY OF MONTH', 'number'))}`, 0, false];
+        return [hhmm(s.get('E:ZULU TIME', 'seconds')), 0, false];
+    }
     const is = (s, n) => s.get(n, 'bool') > 0;
     const flying = (s) => !is(s, 'SIM ON GROUND');
     const LEGS = ['LEFT', 'CENTER', 'RIGHT'];
@@ -3474,21 +3546,33 @@
                 needle(c, m, m, (goal % 10) * 36, R * 0.84, WHITE$1, 2.4, R * 0.1);
                 circle(c, m, m, R * 0.08, '#2a2c30', true);
             }));
-            at('CHR', (c, cw, ch) => {
-                const ng = night(s), q = panelLevel(s, 1);
-                if (ng > 0.3 && pw) {
-                    const d = 0.22 + 0.78 * q;
-                    c.fillStyle = `rgb(${Math.round(212 * d)},${Math.round(146 * d)},${Math.round(74 * d)})`;
+            for (const [win, side] of [['CHR', 'L'], ['CHR2', 'R']])
+                at(win, (c, w, h) => {
+                    const ng = night(s), q = panelLevel(s, 1), [word, , timer] = chrono(s, side), cw = 160, ch = 64;
+                    let ink = '';
+                    if (ng > 0.3 && pw) {
+                        const d = 0.22 + 0.78 * q;
+                        c.fillStyle = `rgb(${Math.round(212 * d)},${Math.round(146 * d)},${Math.round(74 * d)})`;
+                        ink = '#1a0d04';
+                    }
+                    else {
+                        c.fillStyle = ng > 0.3 ? '#141612' : '#8f9679';
+                        if (pw || ng <= 0.3)
+                            ink = '#15170f';
+                    }
+                    c.save();
+                    c.scale(w / cw, h / ch);
                     c.fillRect(0, 0, cw, ch);
-                    text(c, hhmm(t), cw / 2, ch * 0.55, '#1a0d04', 46, 'center');
-                }
-                else {
-                    c.fillStyle = ng > 0.3 ? '#141612' : '#8f9679';
-                    c.fillRect(0, 0, cw, ch);
-                    if (pw || ng <= 0.3)
-                        text(c, hhmm(t), cw / 2, ch * 0.55, '#15170f', 46, 'center');
-                }
-            });
+                    if (ink) { // a colon that is out leaves its place empty: the figures do not move
+                        const [a, b] = word.split(/[: ]/), y = ch * 0.44;
+                        text(c, a, 43, y, ink, 46, 'center');
+                        text(c, b, 117, y, ink, 46, 'center');
+                        if (word.indexOf(':') >= 0)
+                            text(c, ':', 80, y - 3, ink, 46, 'center');
+                        text(c, timer ? 'TIMER' : 'CLOCK', timer ? 122 : 38, 57, ink, 12, 'center');
+                    }
+                    c.restore();
+                });
             at('CMP', (c, cw, ch) => withLamp(s, LAMPS.warm, (face, _l, g) => {
                 var _a;
                 const hd = s.get('WISKEY COMPASS INDICATION DEGREES', 'degrees');

@@ -8,6 +8,9 @@ import { readTorquePct } from './eng';
 import { Light } from './ovhmap';
 import { Totalizer } from './totalizer';
 
+/** Seconds the packs of the emergency lights last: 17 minutes. */
+const EM_PACK = 17 * 60;
+
 /**
  * Systems behind the overhead switches. The levers write L:EMB120_SW_<id> (tools/overhead-switches.mjs); this sets them at load, passes them on to the sim
  * and works out the annunciators. Legends, colours and conditions unless marked [EST]; which of the blank caps carries which legend is
@@ -185,6 +188,9 @@ export class OverheadSys {
     s.setL('EMB120_FUEL_PSI_1', run ? 14 : 0);
     s.setL('EMB120_FUEL_PSI_2', run ? 14 : 0);
     s.setL('EMB120_FUEL_READY', 1);
+    this.emPack = EM_PACK; this.emDead = 0; this.eltAge = 0; this.eltOn = false;
+    for (const k of ['EMLT_LIT', 'ELT_TX', 'ELT_LID', 'SW_ELT']) s.setL(`EMB120_${k}`, 0);
+    for (const t of ['L', 'R']) for (const k of ['M', 'RUN', 'T0', 'ACC', 'DT']) s.setL(`EMB120_CHR_${k}_${t}`, 0);   // yoke clocks (chrono in aux-page.ts)
     this.syncElec(s);
   }
 
@@ -201,6 +207,26 @@ export class OverheadSys {
     s.setL('EMB120_O2_DIP', test ? 150 : 0);
   }
   private o2Last = 0;
+
+  /**
+   * Emergency lights, EMERG LT switch: OFF (0) they are apart from their packs, ARM (1) they come on by themselves when EMERGENCY DC BUS 1 dies, ON (2) they burn. The packs last 17 minutes
+   * and that bus recharges them whenever the lights are out, in about an hour [EST]. A second without the bus, so that the transfer of a contactor does not flash them [EST].
+   */
+  private emergencyLights(s: Sim, dt: number): void {
+    const k = sw(s, 'EMLT'), bus = s.get('L:EMB120_ELEC_V_6', 'number') > 18; this.emDead = bus ? 0 : this.emDead + dt;
+    const lit = (k > 1 || (k === 1 && this.emDead > 1)) && this.emPack > 0;
+    this.emPack = Math.max(0, Math.min(EM_PACK, this.emPack + (lit ? -dt : bus ? dt * 0.28 : 0)));
+    s.setL('EMB120_EMLT_LIT', lit ? 1 : 0);
+  }
+  private emPack = EM_PACK; private emDead = 0;
+
+  /** Emergency locator transmitter, on its own battery: ON transmits; in ARM a longitudinal deceleration of 5 G or more starts it, and only ON and back to ARM (reset) stops it. The red light burns while it transmits. */
+  private elt(s: Sim, dt: number): void {
+    const on = s.get('L:EMB120_SW_ELT', 'number') > 0, was = s.get('L:EMB120_ELT_TX', 'bool') > 0; this.eltAge += dt;   // the first seconds of a flight may jolt
+    const hit = this.eltAge > 10 && !is(s, 'IS SLEW ACTIVE') && s.get('ACCELERATION BODY Z', 'feet per second squared') < -5 * 32.174;
+    const tx = on || hit || (was && !this.eltOn); this.eltOn = on; s.setL('EMB120_ELT_TX', tx ? 1 : 0);
+  }
+  private eltAge = 0; private eltOn = false;
 
   /**
    * Multi-bus electrical topology solver. Writes contactor commands (L:EMB120_BUS_*_CMD) for ElecLogic in the interior XML
@@ -571,7 +597,7 @@ export class OverheadSys {
     this.apu(s, now);
     this.ahrsAlign(s, now);
     this.flapOverride(s, dt);
-    this.oxygen(s, now);
+    this.oxygen(s, now); this.emergencyLights(s, dt); this.elt(s, dt);
 
     // Tandem rudder Green disconnect > 120 KIAS & Stall stick pusher (< 153 KIAS, inhibited > 173 KIAS, releases < 0.5 G)
     this.autofeather(s, now); this.propellers(s, now, dt); this.eecs(s, now, dt); this.overspeed(s, now);

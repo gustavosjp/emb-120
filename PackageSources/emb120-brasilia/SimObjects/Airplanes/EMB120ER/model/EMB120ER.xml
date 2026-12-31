@@ -1355,24 +1355,86 @@
 				<EMISSIVE_CODE>(A:INTERACTIVE POINT OPEN:0, percent) 2 &gt; (A:INTERACTIVE POINT OPEN:0, percent) 98 &lt; and (L:EMB120_DOOR_PWR, bool) and 8 *</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
+		<Component ID="Fn_LENS_EMERG_L" Node="LENS_EMERG_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EMLT_LIT, bool) 7 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_LENS_EMERG_R" Node="LENS_EMERG_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EMLT_LIT, bool) 7 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_LENS_EMERG2_L" Node="LENS_EMERG2_L">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EMLT_LIT, bool) 7 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_LENS_EMERG2_R" Node="LENS_EMERG2_R">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EMLT_LIT, bool) 7 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_EMLT_SIGNS" Node="EMLT_SIGNS">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EMLT_LIT, bool) 1.6 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_EMLT_CABIN" Node="EMLT_CABIN">
+			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
+				<EMISSIVE_CODE>(L:EMB120_EMLT_LIT, bool) 7 *</EMISSIVE_CODE>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_TAB_EL_L" Node="TAB_EL_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>TAB_EL_L</ANIM_NAME>
+				<ANIM_CODE>(A:ELEVATOR TRIM PCT, percent) -1 * 100 + 2 / 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>100</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_TAB_EL_R" Node="TAB_EL_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>TAB_EL_R</ANIM_NAME>
+				<ANIM_CODE>(A:ELEVATOR TRIM PCT, percent) -1 * 100 + 2 / 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>100</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_TAB_AI_L" Node="TAB_AI_L">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>TAB_AI_L</ANIM_NAME>
+				<ANIM_CODE>(A:AILERON TRIM PCT, percent) 100 + 2 / 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>100</ANIM_LAG>
+			</UseTemplate>
+		</Component>
+		<Component ID="Fn_TAB_AI_R" Node="TAB_AI_R">
+			<UseTemplate Name="ASOBO_GT_Anim_Code">
+				<ANIM_NAME>TAB_AI_R</ANIM_NAME>
+				<ANIM_CODE>(A:AILERON TRIM PCT, percent) -1 * 100 + 2 / 0 max 100 min</ANIM_CODE>
+				<ANIM_LENGTH>100</ANIM_LENGTH>
+				<ANIM_LAG>100</ANIM_LAG>
+			</UseTemplate>
+		</Component>
 		<Component ID="CabinGlowCEIL" Node="CABIN_CEIL">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! *</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! * (L:EMB120_EMLT_LIT, bool) 0.12 * max</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="CabinGlowWALL" Node="CABIN_WALL">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! *</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! * (L:EMB120_EMLT_LIT, bool) 0.12 * max</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="CabinGlowBIN" Node="CABIN_BIN">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! *</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! * (L:EMB120_EMLT_LIT, bool) 0.12 * max</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="CabinGlowTRIM" Node="CABIN_TRIM">
 			<UseTemplate Name="ASOBO_GT_Material_Emissive_Code">
-				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! *</EMISSIVE_CODE>
+				<EMISSIVE_CODE>(L:EMB120_SW_CABLT, number) 2 == if{ 1 } els{ (L:EMB120_SW_CABLT, number) 1 == if{ 0.35 } els{ 0 } } (L:EMB120_ELEC_V_4, number) 18 &gt; * (L:EMB120_CB_A31, bool) ! * (L:EMB120_EMLT_LIT, bool) 0.12 * max</EMISSIVE_CODE>
 			</UseTemplate>
 		</Component>
 		<Component ID="WiperARML" Node="WIPER_ARM_L">

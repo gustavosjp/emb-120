@@ -107,6 +107,9 @@ def struts(): run('strut47', *[f'build/{AC}/model/EMB120ER{x}' for x in ('', '_L
 def aft(): run('aft52', *[f'build/{AC}/model/EMB120ER{x}' for x in ('', '_LOD1', '_LOD2', '_LOD3')])
 
 
+def func(): run('func53', f'build/{AC}/model')
+
+
 def liveries():   # [FLTSIM.n], folders texture.<id>; their paints are big and go straight to PackageSources
     subprocess.run([sys.executable, ROOT + '/tools/liveries/build.py', f'build/{AC}', '--no-sheets'], check=True)
 
@@ -162,7 +165,9 @@ STEPS = [
     # shock struts that move, on the packed models
     struts,
     # tail, hull, joints and wing tips from the wing aft, after photos of the real one
-    aft, liveries, deliver, sheets,
+    aft,
+    # what was only drawn: elevator trim wheels, emergency lights, yoke clocks, ELT, trim tabs
+    func, liveries, deliver, sheets,
 ]
 
 

@@ -34,6 +34,19 @@ function hand(ctx: Ctx, c: number, r: number, a: number, w = 5): void { needle(c
 const hhmm = (sec: number): string => `${String(Math.floor(sec / 3600) % 24).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}`;
 
 const A = (s: Sim, n: string, u = 'number'): number => s.get(n, u);
+/**
+ * Yoke clock, [figures, seconds counted, timer mode]. MODE changes between clock and timer; ST/SP starts, stops and goes on, RST zeroes (the clicks are in the cockpit's XML, tools/finish/func53.py).
+ * Timer: minutes and seconds up to 59:59, the colon blinking every second, then hours and minutes up to 23:59 with a slower blink. Clock: UTC; ST/SP shows month and day for 1.5 s.
+ */
+export function chrono(s: Sim, side: 'L' | 'R'): [string, number, boolean] {
+  const v = (k: string): number => s.get(`L:EMB120_CHR_${k}_${side}`, 'number'), now = s.get('E:SIMULATION TIME', 'second'), two = (n: number): string => String(Math.floor(n)).padStart(2, '0');
+  if (v('M') > 0) {
+    const run = v('RUN') > 0, e = Math.max(0, Math.min(86399, v('ACC') + (run ? now - v('T0') : 0))), long = e >= 3600, dot = !run || (long ? Math.floor(e / 10) % 2 === 0 : Math.floor(e * 2) % 2 === 0);
+    return [(long ? [two(e / 3600), two((e / 60) % 60)] : [two(e / 60), two(e % 60)]).join(dot ? ':' : ' '), e, true];
+  }
+  const d = now - v('DT'); if (v('DT') > 0 && d >= 0 && d < 1.5) return [`${two(s.get('E:ZULU MONTH OF YEAR', 'number'))} ${two(s.get('E:ZULU DAY OF MONTH', 'number'))}`, 0, false];
+  return [hhmm(s.get('E:ZULU TIME', 'seconds')), 0, false];
+}
 const is = (s: Sim, n: string): boolean => s.get(n, 'bool') > 0;
 const flying = (s: Sim): boolean => !is(s, 'SIM ON GROUND');
 const LEGS = ['LEFT', 'CENTER', 'RIGHT'];
@@ -287,16 +300,16 @@ export class Aux implements Unit {
       band(c, m, m, R * 0.58, 60, 330, WHITE, 1); text(c, 'CABIN', m, m - R * 0.20, C.grey, 7, 'center'); text(c, '1000 FT', m, m + R * 0.24, C.grey, 7, 'center');
       needle(c, m, m, (goal % 10) * 36, R * 0.84, WHITE, 2.4, R * 0.1); circle(c, m, m, R * 0.08, '#2a2c30', true);
     }));
-    at('CHR', (c, cw, ch) => {
-      const ng = night(s), q = panelLevel(s, 1);
-      if (ng > 0.3 && pw) {
-        const d = 0.22 + 0.78 * q;
-        c.fillStyle = `rgb(${Math.round(212 * d)},${Math.round(146 * d)},${Math.round(74 * d)})`; c.fillRect(0, 0, cw, ch);
-        text(c, hhmm(t), cw / 2, ch * 0.55, '#1a0d04', 46, 'center');
-      } else {
-        c.fillStyle = ng > 0.3 ? '#141612' : '#8f9679'; c.fillRect(0, 0, cw, ch);
-        if (pw || ng <= 0.3) text(c, hhmm(t), cw / 2, ch * 0.55, '#15170f', 46, 'center');
+    for (const [win, side] of [['CHR', 'L'], ['CHR2', 'R']] as const) at(win, (c, w, h) => {   // yoke clocks, one window each
+      const ng = night(s), q = panelLevel(s, 1), [word, , timer] = chrono(s, side), cw = 160, ch = 64; let ink = '';
+      if (ng > 0.3 && pw) { const d = 0.22 + 0.78 * q; c.fillStyle = `rgb(${Math.round(212 * d)},${Math.round(146 * d)},${Math.round(74 * d)})`; ink = '#1a0d04'; }
+      else { c.fillStyle = ng > 0.3 ? '#141612' : '#8f9679'; if (pw || ng <= 0.3) ink = '#15170f'; }
+      c.save(); c.scale(w / cw, h / ch); c.fillRect(0, 0, cw, ch);
+      if (ink) {   // a colon that is out leaves its place empty: the figures do not move
+        const [a, b] = word.split(/[: ]/), y = ch * 0.44; text(c, a, 43, y, ink, 46, 'center'); text(c, b, 117, y, ink, 46, 'center'); if (word.indexOf(':') >= 0) text(c, ':', 80, y - 3, ink, 46, 'center');
+        text(c, timer ? 'TIMER' : 'CLOCK', timer ? 122 : 38, 57, ink, 12, 'center');
       }
+      c.restore();
     });
     at('CMP', (c, cw, ch) => withLamp(s, LAMPS.warm, (face, _l, g) => {
       const hd = s.get('WISKEY COMPASS INDICATION DEGREES', 'degrees');
