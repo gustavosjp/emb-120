@@ -8,6 +8,7 @@ def run(a,b):
         q=n.setdefault('extensions',{}).setdefault('ASOBO_unique_id',{})
         if q.get('id') is None:q['id']=n['name'];c['ids']+=1
         assert q['id'] not in ids,q;ids.add(q['id'])
+    from crew51 import crew;c['pilot seats']+=crew(d)
     names=collections.Counter(n['name'] for n in d['nodes']);assert max(names.values())==1,names.most_common(3)
     # 26/12: in the simulator the skin came out see-through with varnish + dirt + detail + rain. Back to the plain material that 0.8.29 flew with; rain only on windshield panes
     for m in d['materials']:
