@@ -9,6 +9,9 @@ import { DIALS, SERVICE, TURNAROUND } from './data';
 import { ALL, BUSES, TABLES } from './screens/tables';
 import { SYSTEMS, TABS } from './screens/sys';
 import { NAV, PH } from './shell';
+import { CHAPTERS, MEASURES, NOTES, SIDES, TROUBLES } from './trouble';
+import { KINDS } from './screens/emerg';
+import { withFailures } from '../failures';
 import { WORDS } from './words';
 import { shell } from './shell';
 import { View } from './vdom';
@@ -61,11 +64,12 @@ const sv: Services = {
   sendRoute: (r) => { sent.push(JSON.stringify(r)); window.setTimeout(() => result?.({ id: r.id, ok: false, missing: ['STAR BGE2A'] }), 50); }, askRoute: () => { /* no FMC */ }, onRoute: (f) => { route = f; }, onRouteResult: (f) => { result = f; }, sendSpeeds: (v) => { sent.push(JSON.stringify(v)); },
   map: { attach: (el) => { el.textContent = 'Mapa do simulador'; }, size: () => { /**/ }, range: () => { /**/ }, route: () => { /**/ }, awake: () => { /**/ }, update: () => { /**/ } },
 };
-const app = new App(sim, sv), view = new View(document.getElementById('root') as HTMLElement, () => show()), show = (): void => view.show(shell(app));
+const app = new App(withFailures(sim), sv), view = new View(document.getElementById('root') as HTMLElement, () => show()), show = (): void => view.show(shell(app));
 /** Words kept in lists, Portuguese and English, for the test that none lacks a translation. The others are read from the source. */
 const LISTED: [string, string][] = [];
 const list = (pt = '', en = ''): void => { if (en) LISTED.push([pt, en]); };
 NAV.forEach((q) => list(q[1], q[2])); Object.values(PH).forEach((q) => list(...q)); ALL.forEach((q) => list(q[1], q[2])); BUSES.forEach((q) => { list(q[0], q[1]); list(q[3], q[4]); });
 TABS.forEach((q) => { list(q.pt, q.en); q.watch.forEach((w) => list(w[1], w[2])); }); TURNAROUND.forEach((q) => list(q.pt, q.en)); [...DIALS, ...SERVICE].forEach((q) => { list(q.pt, q.en); list(q.notePt, q.noteEn); });
-Object.assign(window, { LISTED, WORDS, LANGS, DEFAULTS, efb: app, calc, V, sent, show, NORMAL, EMERGENCY, TABLE_IDS: TABLES, SYSTEMS, services: sv, parseMetar, route: (r: never) => route?.(r), /** Lets s seconds of sim pass. */ pass: (s: number) => { for (let i = 0; i < s * 4; i++) { V['E:SIMULATION TIME'] += 0.25; skew += 250; app.poll(); } show(); } });
+CHAPTERS.forEach((q) => list(q[1], q[2])); Object.values(SIDES).forEach((x) => x.forEach((q) => list(q[1], q[2]))); Object.values(NOTES).forEach((q) => list(q[0], q[1])); TROUBLES.forEach((q) => list(...q.name)); Object.values(KINDS).forEach((q) => list(q[0], q[1]));
+Object.assign(window, { TROUBLES, MEASURES, SIDES, LISTED, WORDS, LANGS, DEFAULTS, efb: app, calc, V, sent, show, NORMAL, EMERGENCY, TABLE_IDS: TABLES, SYSTEMS, services: sv, parseMetar, route: (r: never) => route?.(r), /** Lets s seconds of sim pass. */ pass: (s: number) => { for (let i = 0; i < s * 4; i++) { V['E:SIMULATION TIME'] += 0.25; skew += 250; app.poll(); } show(); } });
 app.poll(); show();

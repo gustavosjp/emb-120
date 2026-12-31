@@ -7,11 +7,13 @@ import { BALANCE, LIMIT } from './data';
 import { measured } from './measured';
 import { metarTime, parseMetar } from './metar';
 import { Ofp, OfpError } from './ofp';
+import { FAILURES, TRIPS, clearFailures, discharge, failVar, failing } from '../failures';
 import type { SysTab } from './screens/sys';
 import { AirportInfo, Chart, ChartGroup, ChartPage, ChartProvider, Metar, Runway, Services, within } from './services';
+import { MEASURES, SIDES, TROUBLES, Trouble } from './trouble';
 import { WORDS } from './words';
 
-export type Screen = 'now' | 'flight' | 'charts' | 'perf' | 'load' | 'lists' | 'tables' | 'ground' | 'sys' | 'set';
+export type Screen = 'now' | 'flight' | 'charts' | 'perf' | 'load' | 'lists' | 'emerg' | 'tables' | 'ground' | 'sys' | 'set';
 export const PHASES = ['prep', 'board', 'out', 'fly', 'down', 'in'] as const;
 export type Phase = (typeof PHASES)[number];
 export type Lang = 'en' | 'pt' | 'fr' | 'de' | 'it' | 'es';
@@ -80,6 +82,8 @@ export class App {
 
   // checklists: "n0:3" = normal list 0, item 3
   public list = { emerg: false, i: 0, page: 0 }; public ticks: Record<string, boolean> = {};
+  // emergencies: the page open, and the failures waiting for their time (seconds of sim)
+  public em = { ch: 'air', id: 'depress', side: 1, page: 0, wait: 0 }; public armed: { x: Trouble; bit: number; at: number }[] = [];
   public sysTab: SysTab = 'eng'; public table = 'eng'; public tv: Record<string, number> = { nose: 45, stick: 3, read: 3, nm: 300, pay: 2500, fl: 250, zoom: 0 };
   public push: '' | 'back' | 'left' | 'right' = '';
   private nextWx = 0; private nextNear = 0; private nearest = '';
@@ -99,7 +103,7 @@ export class App {
   }
   /** Forgets the flight that ended: plan, places, ticks and typed figures. What is on board and the settings stay. */
   public newFlight(): void {
-    this.ofp = null; this.orig = this.dest = this.altn = null; this.rwyDep = this.rwyArr = ''; this.sent = 'no'; this.missing = []; this.over = {}; this.ticks = {}; this.ofpPage = -1; this.metar = {}; this.stopLoad();
+    this.ofp = null; this.orig = this.dest = this.altn = null; this.rwyDep = this.rwyArr = ''; this.sent = 'no'; this.missing = []; this.over = {}; this.ticks = {}; this.armed = []; this.ofpPage = -1; this.metar = {}; this.stopLoad();
     this.begin(); this.syncLoad(); this.nextNear = 0; this.screen = 'now';
   }
 
@@ -147,6 +151,8 @@ export class App {
   public poll(): void {
     const was = this.live; this.sample();
     const l = this.live, now = this.sim.now();
+    for (const q of this.armed.filter((k) => l.sim >= k.at)) this.startFailure(q.x, q.bit);
+    this.watchSteps();
     if (this.note && now > this.note.until) this.note = null;
     if (this.set.autoNight && was.tod !== l.tod) this.set.theme = l.tod === 1 ? 'day' : 'night';
     this.load(this.lastSim < 0 ? 0 : Math.max(0, Math.min(5, l.sim - this.lastSim))); this.lastSim = l.sim;
@@ -180,6 +186,47 @@ export class App {
     if (n !== p) { this.phase = n; }
   }
   public pick(p: Phase): void { this.phase = p; this.screen = 'now'; }
+
+  // ---- emergencies ----
+  public failed(x: Trouble, bit: number): boolean { return !!x.fail && failing(this.sim, x.fail, bit); }
+  /** Those the aircraft has now, by the first page that tells of each. */
+  public failures(): Trouble[] { return TROUBLES.filter((x, i) => x.fail && failing(this.sim, x.fail, 7) && TROUBLES.findIndex((q) => q.fail === x.fail) === i); }
+  /** Seconds until a failure that waits; -1 = none waits. */
+  public due(x: Trouble, bit: number): number { const q = this.armed.find((k) => k.x === x && k.bit === bit); return q ? Math.max(0, Math.ceil(q.at - this.live.sim)) : -1; }
+  /** The side already failed, else the first. */
+  public sideOf(x: Trouble): number { return (x.sides ? SIDES[x.sides].find(([b]) => this.failed(x, b)) : null)?.[0] ?? 1; }
+  private failBits(x: Trouble): number { return Math.round(this.sim.get('L:' + failVar(x.fail as string), 'number')) & FAILURES[x.fail as string]; }
+  private unarm(x: Trouble, bit: number): void { this.armed = this.armed.filter((q) => q.x !== x || q.bit !== bit); }
+  public startFailure(x: Trouble, bit: number, secs = 0): void {
+    if (!x.fail) return;
+    this.unarm(x, bit); if (secs > 0) { this.armed.push({ x, bit, at: this.live.sim + secs }); return; }
+    this.clearSteps(x); this.sim.setL(failVar(x.fail), this.failBits(x) | bit);
+  }
+  public endFailure(x: Trouble, bit: number): void { this.unarm(x, bit); if (x.fail) this.sim.setL(failVar(x.fail), this.failBits(x) & ~bit); }
+  public endAll(): void { this.armed = []; clearFailures(this.sim); }
+  /** What the crew does not mend: it stays until ended here. */
+  public get stay(): boolean { return this.sim.get('L:EMB120_FAIL_STAY', 'bool') > 0; }
+  public setStay(on: boolean): void { this.sim.setL('EMB120_FAIL_STAY', on ? 1 : 0); }
+  /** The breaker that popped, once it has been pushed back or the list says to find it. */
+  public tripped(x: Trouble): string { const n = Math.round(this.sim.get('L:EMB120_FAIL_CB', 'number')); return x.fail === 'CB_TRIP' && this.failed(x, 1) && n > 0 ? `(${TRIPS[n - 1]})` : ''; }
+  public stepKey(x: Trouble, i: number): string { return `f${x.id}:${i}`; }
+  /** Read from the sim itself: a dead box makes its switch look OFF to the units, not to the crew. */
+  public stepDone(x: Trouble, i: number): boolean { return !!this.ticks[this.stepKey(x, i)]; }
+  /** Ticks what the aircraft has done of the open list. A lever that has to go there and back is ticked in that order. */
+  private watchSteps(): void {
+    const x = TROUBLES.find((q) => q.id === this.em.id); if (!x || !this.set.autoTick || this.screen !== 'emerg') return;
+    const s = this.sim.raw ?? this.sim, side = this.em.side === 2 ? 2 : 1, last: Record<string, boolean> = {};
+    x.steps.forEach((q, i) => {
+      if (/^[#-]/.test(q)) return;
+      const step = q.replace(/^!/, ''), item = step.split('|')[0], k = this.stepKey(x, i), f = MEASURES[step] as ((typeof MEASURES)[string]) | undefined;
+      if (f && last[item] !== false && !this.ticks[k] && f(s, side)) this.ticks[k] = true;
+      if (f) last[item] = !!this.ticks[k];
+    });
+  }
+  public clearSteps(x: Trouble): void { x.steps.forEach((_, i) => delete this.ticks[this.stepKey(x, i)]); }
+  public discharge(bottle: string): void {
+    if (!discharge(this.sim, bottle, this.em.side)) this.tell(bottle !== 'BAG' && this.sim.get(`L:EMB120_FIRE_HANDLE_${this.em.side}`, 'bool') <= 0 ? this.t('Puxe antes o punho de fogo na cabine', 'Pull the fire handle in the cockpit first') : this.t('Garrafa já vazia', 'The bottle is empty'), true);
+  }
 
   // ---- places ----
   private locate(): void {

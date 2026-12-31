@@ -1,4 +1,5 @@
 import { FsBaseInstrument, FsInstrument } from '@microsoft/msfs-sdk';
+import { withFailures } from '../failures';
 import { realSim } from '../sim';
 import { App } from './app';
 import { realServices } from './real';
@@ -14,7 +15,7 @@ class Tablet implements FsInstrument {
   private errors = 0;
 
   constructor(public readonly instrument: BaseInstrument) {
-    this.app = new App(realSim, this.services);
+    this.app = new App(withFailures(realSim), this.services);
     this.view = new View(instrument.querySelector('#EMB120EfbRoot') as HTMLElement, () => this.show());
     this.show();
   }

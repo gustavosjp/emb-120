@@ -2,12 +2,15 @@ import { FsBaseInstrument, FsInstrument } from '@microsoft/msfs-sdk';
 import { Unit, setCrt } from './draw';
 import { SimNavDb } from './navdb';
 import { RadarImage } from './radar-image';
+import { withFailures } from './failures';
 import { realSim } from './sim';
 import { createUnit } from './units/index';
 import { PAGEMAP } from './units/pagemap';
 
 /** Milliseconds between redraws of each kind of screen. The attitude needs to be smooth; the rest saves time for it. */
 const PERIOD: Record<string, number> = { EADI: 33, EHSI: 50, MFD: 66, ASI: 50, ALT: 50, VSI: 50, AUX: 66, ENG: 100, FUEL: 200, RAD: 150, AP: 150, WXP: 5000, DCP: 5000, FMC: 100, OVH: 200 };
+
+const aircraft = withFailures(realSim);
 
 /** One screen of the cockpit: a canvas at its place on the page, its unit, and its own errors. */
 class Screen {
@@ -31,7 +34,7 @@ class Screen {
     canvas.style.position = 'absolute'; canvas.style.left = `${x}px`; canvas.style.top = `${y}px`; canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
     root.appendChild(canvas);
     this.ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    this.unit = createUnit(name, Number(/\d$/.exec(id)?.[0] ?? 0), realSim, new SimNavDb());
+    this.unit = createUnit(name, Number(/\d$/.exec(id)?.[0] ?? 0), aircraft, new SimNavDb());
     this.crt = name === 'EADI' || name === 'EHSI'; this.period = PERIOD[name] ?? this.unit.period ?? 66;
     this.keyPrefix = `EMB120_${name}_`;
     const toPage = (e: MouseEvent): [number, number] => {
@@ -51,7 +54,7 @@ class Screen {
     const c = this.ctx;
     c.save();
     setCrt(this.crt); try { this.unit.draw(c, this.w, this.h); } catch (e) { this.fail(e); } finally { setCrt(false); c.restore(); }
-    try { this.radar?.update(realSim, this.unit.wx ?? null); } catch (e) { this.fail(e); }
+    try { this.radar?.update(aircraft, this.unit.wx ?? null); } catch (e) { this.fail(e); }
     if (this.err) { c.fillStyle = '#ff3030'; c.font = '12px monospace'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(this.err, 4, 4); }
     // The sim does not repaint the cockpit texture for what is drawn on a canvas, only for a change of the page: without this the picture stays as it was
     // at loading while the script runs on (seen live on 21/12/2026). The two values look the same.
