@@ -162,17 +162,6 @@ function drawFuselageAndTailProfile(isPort) {
     ]);
     ctx.fillStyle = gFin;
     ctx.fill();
-
-    // Subtle geometric two-tone facet inside upper charcoal fin (visible in Photos 2 & 3!)
-    traceZY([
-      ['M', -7.55, 1.72],
-      ['L', -9.45, 3.35],
-      ['L', -8.85, 3.65],
-      ['L', -6.85, 1.72],
-      ['Z'],
-    ]);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.fill();
   }
 
   // ---------------------------------------------------------------------------
@@ -376,12 +365,6 @@ function drawFuselageAndTailProfile(isPort) {
     const [, yb0] = pt(0, -0.55), [, yb1] = pt(0, -1.36), gB = ctx.createLinearGradient(0, yb0, 0, yb1); gB.addColorStop(0, 'rgba(80, 74, 66, 0)'); gB.addColorStop(1, 'rgba(80, 74, 66, 0.07)');
     const [xa] = pt(7.8, 0), [xb] = pt(-9.2, 0); ctx.fillStyle = gB; ctx.fillRect(Math.min(xa, xb), yb0, Math.abs(xb - xa), yb1 - yb0);
   }
-  // Rudder hinge seam line on vertical fin
-  ctx.strokeStyle = RV(GROOVE, 'rgba(20, 22, 26, 0.48)');
-  ctx.lineWidth = 2.6;
-  traceZY([['M', -9.45, 1.05], ['L', -10.95, 4.10]]);
-  ctx.stroke();
-
   // Static ports, round windows and placards of the nose are geometry: lib/nose-sensors.mjs, lib/elec-bay.mjs, lib/hyd-bay.mjs
 
   // ---------------------------------------------------------------------------
@@ -455,25 +438,27 @@ function drawFuselageAndTailProfile(isPort) {
     const [cx, cy] = pt(zw, 0.36);
     const x0 = cx - winW / 2, y0 = cy - winH / 2;
 
-    // Painted skin right up to a thin dark rubber seal [Gustavo 22/12: the grey ring and the painted glint looked fake]; the glass is
-    // plain dark smoked acrylic, almost black, and its shine comes from the sim's own reflections (roughness 0.03 in the COMP map)
-    ctx.beginPath();
-    ctx.roundRect(x0 - 3, y0 - 3, winW + 6, winH + 6, winR + 2);
-    ctx.strokeStyle = RV(SEAM, 'rgba(90, 96, 104, 0.55)');
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(x0 - 2, y0 - 2, winW + 4, winH + 4, winR + 1.5);
-    ctx.fillStyle = RV(SINK, '#1d2126');
-    ctx.fill();
-    const gGlass = ctx.createLinearGradient(x0, y0, x0, y0 + winH);
-    gGlass.addColorStop(0.00, '#0b0f13');
-    gGlass.addColorStop(0.60, '#10161c');
-    gGlass.addColorStop(1.00, '#0d1216');
-    ctx.beginPath();
-    ctx.roundRect(x0, y0, winW, winH, winR);
-    ctx.fillStyle = gGlass;
-    ctx.fill();
+    // The seal and the pane are geometry (finish/windows.py): on the colour sheet the paint runs through, so that nothing has to be filled in round the
+    // opening (over a stripe the filling showed as a smudge). The relief keeps the recess, which windows.py levels
+    if (RELIEF) {
+      ctx.beginPath();
+      ctx.roundRect(x0 - 3, y0 - 3, winW + 6, winH + 6, winR + 2);
+      ctx.strokeStyle = RV(SEAM, 'rgba(90, 96, 104, 0.55)');
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.roundRect(x0 - 2, y0 - 2, winW + 4, winH + 4, winR + 1.5);
+      ctx.fillStyle = RV(SINK, '#1d2126');
+      ctx.fill();
+      const gGlass = ctx.createLinearGradient(x0, y0, x0, y0 + winH);
+      gGlass.addColorStop(0.00, '#0b0f13');
+      gGlass.addColorStop(0.60, '#10161c');
+      gGlass.addColorStop(1.00, '#0d1216');
+      ctx.beginPath();
+      ctx.roundRect(x0, y0, winW, winH, winR);
+      ctx.fillStyle = gGlass;
+      ctx.fill();
+    }
     if (!RELIEF) (window.WINRECTS ||= []).push([x0, y0, winW, winH, winR]);   // see-through in the alpha (cabin, lib/cabin.mjs)
   }
 
@@ -752,15 +737,6 @@ function drawHorizTail(isUpper) {
     ctx.closePath();
     ctx.fillStyle = RV(RAISE, '#1c1e22');
     ctx.fill();
-
-    // Elevator hinge line
-    const [hx0, hy0] = htPt(sgn * 0.16, -10.76);
-    const [hx1, hy1] = htPt(sgn * 3.42, -11.16);
-    ctx.beginPath();
-    ctx.moveTo(hx0, hy0); ctx.lineTo(hx1, hy1);
-    ctx.strokeStyle = RV(GROOVE, 'rgba(50, 56, 64, 0.42)');
-    ctx.lineWidth = 2.0;
-    ctx.stroke();
   }
   ctx.restore();
 }

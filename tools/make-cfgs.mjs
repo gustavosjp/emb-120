@@ -684,7 +684,7 @@ for (const [id, a] of [['FLOOD', [1.35, 90, 36, 106]], ['CHART', [1.05, 85, 24, 
 const lights = [
   // places as in apply-tripo-model.mjs (glTF x, y, z = left, up, forward), read on photos; tail light [EST]. The only red beacon is the one under the belly: the one on the crown was a guess, and the owner says it is not there
   L(3, [-0.23, -9.70, 0.205], '0,0,0', 'LIGHT_ASOBO_NavigationRed', 1), L(3, [-0.23, 9.70, 0.205], '0,0,0', 'LIGHT_ASOBO_NavigationGreen', 1),
-  L(3, [-11.70, 0, 4.13], '0,0,180', 'LIGHT_ASOBO_NavigationWhite', 1),
+  L(3, [-11.70, 0, 4.03], '0,0,180', 'LIGHT_ASOBO_NavigationWhite', 1),
   L(2, [-0.38, -9.84, 0.21], '0,0,0', 'LIGHT_ASOBO_StrobeSimple', 1) + '#EmMesh:LENS_STROBE_L', L(2, [-0.38, 9.84, 0.21], '0,0,0', 'LIGHT_ASOBO_StrobeSimple', 1) + '#EmMesh:LENS_STROBE_R',
   L(1, [-0.60, 0, -1.20], '0,0,0', 'LIGHT_ASOBO_BeaconBelly', 1) + '#EmMesh:LENS_BEACON_B',
   L(5, [0.36, -4.13, -0.405], '3,0,0', 'EMB120_LIGHT_LANDING', 2, '', 1), L(5, [0.36, 4.13, -0.405], '3,0,0', 'EMB120_LIGHT_LANDING', 2, '', 2),   // 3 deg down: along the glide path

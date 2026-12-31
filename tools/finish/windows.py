@@ -85,6 +85,6 @@ for nme in('','_COMP','_NORM'):
         mk=mk.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(5));bx=mk.getbbox();x0,y0,x1,y1=[v*S//1024 for v in bx];w=np.asarray(mk.crop(bx).resize((x1-x0,y1-y0),Image.BILINEAR),np.float32)[...,None]/255;a=im[y0:y1,x0:x1,:3].astype(np.float32);o=og[y0:y1,x0:x1].astype(np.float32);cl=np.maximum(a,o*.955);im[y0:y1,x0:x1,:3]=np.clip(a*(1-w)+cl*w,0,255);print('cockpit area cleaned',bx)
     for (s,z0),(c,inv,lo,hi,e) in fit.items():
         x0,y0=np.floor(lo*S).astype(int);x1,y1=np.ceil(hi*S).astype(int);gx,gy=np.meshgrid((np.arange(x0,x1)+.5)/S-c[0],(np.arange(y0,y1)+.5)/S-c[1]);W=np.stack([np.ones_like(gx),gx,gy,gx*gx,gx*gy,gy*gy],-1)@inv;dy,dz=np.abs(W[...,0]-WY),np.abs(W[...,1]-z0)
-        F=((dz/A)**NX+(dy/B)**NX)**(1/NX);m=((dz<.1325+.021)&(dy<.1825+.021))|(F<1.06);pt=im[y0:y1,x0:x1];pt[...,:3]=np.clip(fillin(pt[...,:3],m),0,255)
+        F=((dz/A)**NX+(dy/B)**NX)**(1/NX);m=((dz<.1325+.021)&(dy<.1825+.021))|(F<1.06);pt=im[y0:y1,x0:x1];pt[...,:3]=np.clip(fillin(pt[...,:3],m),0,255) if nme else pt[...,:3]   # the paint already runs through the openings
         if nme=='':al=np.clip((F-1)*.16*370*1.0+.5,0,1);keep=pt[...,3].astype(np.float32);keep[m]=255;pt[...,3]=np.minimum(keep,al*255)
     Image.fromarray(im).save(f,compress_level=3);print(f)
