@@ -2187,6 +2187,11 @@
             this.duct = [40, 40];
             this.ductHot = [false, false];
             this.flap = [0, 1, 2].map(() => ({ deg: 0, own: false, back: false })); // outboard, nacelle, inboard pair; own = let go by the computer
+            this.startWas = 0;
+            this.bootAt = 0;
+            this.cold = false;
+            this.supply = false;
+            this.jet = [5, 6].map(() => ({ at: 0, tries: 0 }));
             this.o2Last = 0;
             this.ign = ENG.map(() => ({ out: false, at: 0 }));
             this.steerAt = 0;
@@ -2226,10 +2231,46 @@
             s.setL('EMB120_FLP_OVR_ON', this.flap.some((f) => f.own) ? 1 : 0);
             s.setL('EMB120_FLP_OVR_SHOW', this.flap.some((f) => f.own || f.back) ? 1 : 0);
         }
+        /** Sets the switches at load, and again when the .flt or the engines report only after the first pass. */
+        starting(s, now) {
+            const start = s.get('L:EMB120_START', 'number');
+            if (!this.ready) {
+                this.ready = true;
+                this.bootAt = this.last = now;
+                this.init(s, start);
+                this.gearKeys(s);
+            }
+            else if (start > 0 && start !== this.startWas)
+                this.init(s, start);
+            // no start cycle gets an engine to 50 % NH in 15 s: it was running already
+            else if (this.cold && now - this.bootAt < 15000 && ENG.some((i) => is$1(s, `GENERAL ENG COMBUSTION:${i}`) && nh(s, i) >= 50 && !is$1(s, `GENERAL ENG STARTER:${i}`)))
+                this.init(s, 0);
+            this.startWas = start;
+        }
+        /** Ready for flight: battery and generators ON, once. The engine-driven jet pumps have no switch: ON, always. */
+        supplies(s, now) {
+            if (this.supply) {
+                this.supply = false;
+                if (!is$1(s, 'ELECTRICAL MASTER BATTERY:1'))
+                    s.key('TOGGLE_MASTER_BATTERY', 1);
+                for (const i of ENG)
+                    if (!is$1(s, `GENERAL ENG MASTER ALTERNATOR:${i}`))
+                        s.key('ALTERNATOR_ON', i);
+            }
+            this.jet.forEach((q, j) => { if (is$1(s, `FUELSYSTEM PUMP SWITCH:${5 + j}`))
+                q.tries = 0;
+            else if (q.tries < 5 && now - q.at > 2000) {
+                q.at = now;
+                q.tries++;
+                s.key('FUELSYSTEM_PUMP_ON', 5 + j);
+            } });
+        }
         /** Cold and dark: ALL switches OFF. Engines running (runway/flight): everything ready for flight. */
-        init(s) {
+        init(s, start) {
             this.tot.init(s);
-            const run = ENG.some((i) => is$1(s, `GENERAL ENG COMBUSTION:${i}`)) ? 1 : 0, set = (o) => { for (const k in o)
+            // L:EMB120_START comes from the .flt of the start: 1 cold and dark (gate), 2 ready for flight (runway, air). 0 = none of ours, a saved flight: the engines tell.
+            // The engines alone were not enough: when this ran before the sim had them alight, a runway start got every switch OFF, the fuel pumps too.
+            const ready = start === 2, run = ready || (start !== 1 && ENG.some((i) => is$1(s, `GENERAL ENG COMBUSTION:${i}`))) ? 1 : 0, set = (o) => { for (const k in o)
                 s.setL(`EMB120_SW_${k}`, o[k]); };
             // Every time the aircraft loads: L: variables outlive a flight, and a cold start left behind used to leave the next flight (engines running)
             // with heaters, pumps and hydraulics off, INOP lights and a master caution.
@@ -2246,13 +2287,23 @@
                 PRTMR: run && is$1(s, 'PROP DEICE SWITCH:1') ? 2 : 1,
                 INL1: run && is$1(s, 'ENG ANTI ICE:1') ? 1 : 0,
                 INL2: run && is$1(s, 'ENG ANTI ICE:2') ? 1 : 0,
-                PIT1: run && is$1(s, 'PITOT HEAT') ? 1 : 0,
-                AFTHR: run && is$1(s, 'PROP AUTO FEATHER ARMED:1') ? 1 : 0,
+                PIT1: ready || (run && is$1(s, 'PITOT HEAT')) ? 1 : 0,
+                AFTHR: ready || (run && is$1(s, 'PROP AUTO FEATHER ARMED:1')) ? 1 : 0,
                 PSYNC: run && is$1(s, 'PROP SYNC ACTIVE:1') ? 1 : 0,
             });
             for (const id of breakerIds())
                 if (cb(s, id))
                     s.setL(`EMB120_CB_${id}`, 0); // every breaker in
+            // left behind by the flight before, each of these stops an engine, or a generator, of the next one
+            for (const i of ENG)
+                for (const k of [`FIRE_HANDLE_${i}`, `COND_CUT_${i}`, `CUT_ARM_${i}`, `EEC_FAULT_${i}`, `GEN${i}_TRIP`, `AUXG${i}_TRIP`])
+                    s.setL(`EMB120_${k}`, 0);
+            s.setL('EMB120_GUST_LOCK', 0);
+            s.setL('EMB120_START', 0);
+            this.supply = ready;
+            this.cold = !run && start === 0;
+            this.from = s.now() + 1000;
+            this.st.forEach((q) => { q.want = null; });
             s.setL('EMB120_PANEL_BRT', 1);
             s.setL('EMB120_RUDTRIM_KEPT', 0);
             for (const k of ['AIL_DISC', 'ELEV_DISC', 'AF_FTHR_1', 'AF_FTHR_2', 'FF_LEVER', 'FF_SEL', 'FF_NOSE', 'FF_L', 'FF_R', 'FF_LID', 'FF_GUARD', 'GEAR_OVRD', 'GEAR_FDOOR_0', 'GEAR_FDOOR_1', 'GEAR_FDOOR_2'])
@@ -2659,13 +2710,7 @@
         }
         step(s) {
             const now = s.now();
-            if (!this.ready) {
-                this.ready = true;
-                this.init(s);
-                this.last = now;
-                this.from = now + 1000;
-                this.gearKeys(s);
-            }
+            this.starting(s, now);
             this.syncElec(s);
             // NiCd main battery thermal model [EST]: warms above OAT with current load, cools slowly toward ambient
             const dt = Math.min(5, Math.max(0, (now - this.last) / 1000)), oatRaw = s.get('AMBIENT TEMPERATURE', 'celsius'), oat = Math.max(10, Math.min(30, oatRaw));
@@ -2866,6 +2911,7 @@
                 this.last = now;
                 return;
             } // the variables just set take a moment to read back; after that every link is sent once
+            this.supplies(s, now);
             this.tot.step(s);
             this.ignition(s, now);
             this.steering(s, now);
