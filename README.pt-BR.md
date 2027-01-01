@@ -2,13 +2,13 @@
 
 [English](README.md) | **Português (BR)**
 
-## ⬇️ [Baixar o avião (0.9.10, 350 MB)](https://github.com/gustavosjp/emb-120/releases/download/v0.9.10/emb120-brasilia-0.9.10.zip)
+## ⬇️ [Baixar o avião (0.9.11, 546 MB)](https://github.com/gustavosjp/emb-120/releases/download/v0.9.11/emb120-brasilia-0.9.11.zip)
 
-Já compilado, é só instalar: feche o simulador, apague a pasta `emb120-brasilia` antiga, se houver, e extraia o zip na sua pasta `Community`. [Passo a passo](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.10) · [Histórico](CHANGELOG.pt-BR.md) · [Todas as versões](https://github.com/gustavosjp/emb-120/releases)
+Já compilado, é só instalar: feche o simulador, apague a pasta `emb120-brasilia` antiga, se houver, e extraia o zip na sua pasta `Community`. [Passo a passo](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.11) · [Histórico](CHANGELOG.pt-BR.md) · [Todas as versões](https://github.com/gustavosjp/emb-120/releases)
 
 Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e 20 pinturas: Passaredo (`PT-SLE`) e mais 19.
 
-Versão atual do código: **0.9.11** (protótipo). O download acima ainda é o da 0.9.10. Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
+Versão atual do código: **0.9.11** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
 
 ### Novidades desde a 0.9.0
 
@@ -48,7 +48,7 @@ Algumas funções são estimativas, como as das teclas MODE, A/B e RNG do painel
 
 ## Pinturas
 
-Cada uma é uma opção separada na escolha de aeronaves, com a matrícula dela no painel. Para fazer a sua, veja o [paintkit](docs/paintkit/README.pt-BR.md). As imagens são renders do modelo, feitos fora do simulador. As oito últimas (da Pantanal em diante) não estão no download da 0.9.10; elas vêm na próxima versão.
+Cada uma é uma opção separada na escolha de aeronaves, com a matrícula dela no painel. Para fazer a sua, veja o [paintkit](docs/paintkit/README.pt-BR.md). As imagens são renders do modelo, feitos fora do simulador.
 
 | ![Passaredo, PT-SLE](docs/liveries/PT-SLE.jpg)<br>**Passaredo**<br>`PT-SLE` | ![InterBrasil Star, PP-ISE](docs/liveries/PP-ISE.jpg)<br>**InterBrasil Star**<br>`PP-ISE` | ![Rio-Sul, cores da Varig, PT-SLD](docs/liveries/PT-SLD.jpg)<br>**Rio-Sul, cores da Varig**<br>`PT-SLD` |
 |:---:|:---:|:---:|

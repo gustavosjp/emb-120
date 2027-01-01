@@ -2,13 +2,13 @@
 
 **English** | [Português (BR)](README.pt-BR.md)
 
-## ⬇️ [Download the aircraft (0.9.10, 350 MB)](https://github.com/gustavosjp/emb-120/releases/download/v0.9.10/emb120-brasilia-0.9.10.zip)
+## ⬇️ [Download the aircraft (0.9.11, 546 MB)](https://github.com/gustavosjp/emb-120/releases/download/v0.9.11/emb120-brasilia-0.9.11.zip)
 
-Already compiled, just install it: close the simulator, delete the old `emb120-brasilia` folder if you have one, and extract the zip into your `Community` folder. [Step by step](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.10) · [Changelog](CHANGELOG.md) · [All versions](https://github.com/gustavosjp/emb-120/releases)
+Already compiled, just install it: close the simulator, delete the old `emb120-brasilia` folder if you have one, and extract the zip into your `Community` folder. [Step by step](https://github.com/gustavosjp/emb-120/releases/tag/v0.9.11) · [Changelog](CHANGELOG.md) · [All versions](https://github.com/gustavosjp/emb-120/releases)
 
 Source code of the **EMB-120ER Brasilia** mod for Microsoft Flight Simulator 2024: an aircraft of our own, built from scratch, with Collins EFIS-85 avionics, PW118 engines and 20 liveries: Passaredo (`PT-SLE`) and 19 others.
 
-Current version of the source: **0.9.11** (prototype). The download above is still 0.9.10. It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
+Current version of the source: **0.9.11** (prototype). It has passed the checks we run outside the simulator, but it has **not been checked in flight yet**.
 
 ### New since 0.9.0
 
@@ -48,7 +48,7 @@ Some functions are estimates, such as the MODE, A/B and RNG keys of the TCAS pan
 
 ## Liveries
 
-Each one is its own option in the aircraft selection, with its registration on the instrument panel. To make your own, see the [paintkit](docs/paintkit/README.md). The pictures are renders of the model, made outside the simulator. The last eight (from Pantanal on) are not in the 0.9.10 download; they come with the next version.
+Each one is its own option in the aircraft selection, with its registration on the instrument panel. To make your own, see the [paintkit](docs/paintkit/README.md). The pictures are renders of the model, made outside the simulator.
 
 | ![Passaredo, PT-SLE](docs/liveries/PT-SLE.jpg)<br>**Passaredo**<br>`PT-SLE` | ![InterBrasil Star, PP-ISE](docs/liveries/PP-ISE.jpg)<br>**InterBrasil Star**<br>`PP-ISE` | ![Rio-Sul, Varig colors, PT-SLD](docs/liveries/PT-SLD.jpg)<br>**Rio-Sul, Varig colors**<br>`PT-SLD` |
 |:---:|:---:|:---:|
