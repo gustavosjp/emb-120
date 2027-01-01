@@ -2,6 +2,17 @@
 
 [English](CHANGELOG.md) | **Português (BR)**
 
+## 0.9.11 (alfa), 1º de janeiro de 2027
+
+> **Ainda não foi conferida em voo.** Passou nas verificações feitas fora do simulador. Sem download próprio por enquanto: para usar, compile o código.
+
+- **Tablet, página Emergências:** 114 listas do que fazer, e 95 delas provocam a pane no avião, na hora ou depois de 1 ou 5 minutos. Não há chamas nem fumaça, algumas panes só mexem em avisos e ponteiros, e os passos estão em inglês.
+- **Passaram a funcionar:** rodas do compensador do profundor, luzes de emergência, relógios dos manches, ELT e as abas dos compensadores por fora.
+- **Cockpit:** folhas em 8K em cinza claro, botões do teto com a forma dos reais, e testes dos freios, LOW PRESS e INOP corrigidos.
+- **Por fora:** da asa para trás refeita, pilotos visíveis nos bancos e 20 pinturas, oito delas novas.
+- **Início do voo:** na pista, o avião começa pronto, com os motores ligados; no portão, tudo desligado.
+- **Tablet, página Agora:** um checklist concluído fica verde, e os itens que o avião marca sozinho entram na contagem.
+
 ## 0.9.10 (alfa), 30 de dezembro de 2026
 
 > **Ainda não foi conferida em voo.** Tudo o que está abaixo passou nas verificações feitas fora do simulador. Preste atenção extra à decolagem, à subida com um motor parado, ao estol, ao arredondamento no pouso e ao trem de emergência, e conte os problemas em [Issues](https://github.com/gustavosjp/emb-120/issues).

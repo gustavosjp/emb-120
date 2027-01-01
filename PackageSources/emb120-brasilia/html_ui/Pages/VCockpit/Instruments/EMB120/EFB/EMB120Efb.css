@@ -112,6 +112,7 @@
 .efb .task { flex: 1 1 0; display: flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 22px; }
 .efb .task .num { font-family: "B612Mono", monospace; font-size: 24px; color: var(--muted); width: 46px; }
 .efb .task .dim { font-size: 17px; margin-top: 4px; }
+.efb .task.ok { background: var(--okbg); border-color: var(--ok); } .efb .task.ok .num, .efb .task.ok .big, .efb .task.ok .dim { color: var(--ok); }
 .efb .wx { font-family: "B612Mono", monospace; white-space: normal; font-size: 17px; line-height: 1.45; margin-bottom: 12px; }
 
 /* drawings */
@@ -174,3 +175,9 @@
 .efb .wxbar { display: flex; align-items: center; margin-top: 12px; } .efb .wxbar > * + * { margin-left: 10px; } .efb .wxbar .wx { margin: 0; font-size: 16px; line-height: 1.3; } .efb .wxbar .btn { flex: 0 0 auto; }
 .efb .report .lines { margin-top: 12px; } .efb .rep .small { margin: 2px 0 6px; } .efb .rep .row { min-height: 42px; }
 .efb .opt.langs { padding: 10px 0; } .efb .opt.langs .stack { width: 390px; } .efb .opt.langs .seg + .seg { margin-top: 8px; } .efb .opt.langs .btn { flex: 1 1 0; padding: 0 4px; }
+
+/* emergencies */
+.efb .emch { flex: 0 0 210px; width: 210px; } .efb .emls { flex: 0 0 290px; width: 290px; } .efb .emls .btn { height: 42px; min-height: 0; font-size: 16px; } .efb .emls > .line + .line { margin-top: 6px; } .efb .emch .btn { font-size: 16px; } .efb .emch .btn.fill { min-height: 36px; } .efb .emch .seg { margin-top: 8px; } .efb .emch .btn.full { margin-top: 4px; }
+.efb .btn .mark { width: 11px; height: 11px; border-radius: 6px; background: var(--bbad); margin-left: 8px; flex: 0 0 auto; } .efb .btn.stop { border-color: var(--bad); color: var(--bad); font-weight: 700; }
+.efb .emnote { margin-top: 0; min-height: 45px; } .efb .emgo { margin: 10px 0; } .efb .emc h1 { font-size: 24px; } .efb .emgo .btn { padding: 0 8px; font-size: 16px; } .efb .emgo .seg > * + * { margin-left: 5px; } .efb .emgo .seg { margin-right: 8px; } .efb .emgo > .btn { padding: 0 14px; } .efb .emgo.many .btn { padding: 0 4px; font-size: 15px; } .efb .emgo.many .seg > * + * { margin-left: 3px; }
+.efb .item.slim { height: 42px; margin-bottom: 6px; } .efb .item.slim.dim { background: none; border: 0; color: var(--muted); height: 30px; } .efb .item.slim.head { height: 36px; color: var(--ink); } .efb .item.memory { border-left: 6px solid var(--bbad); }

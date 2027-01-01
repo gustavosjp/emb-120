@@ -1,6 +1,121 @@
 (function (msfsSdk) {
     'use strict';
 
+    /**
+     * Failures set from the tablet. One variable each, L:EMB120_FAIL_<id>, with a bit per side (1 left / green / first, 2 right / blue / second, 4 third); OverheadSys runs FailSys and
+     * clears them all at load. Most act on what the units read: `withFailures` stands between them and the sim, so gauge, light, voice and logic agree. The rest are the few places that ask
+     * `failing` (overhead-sys.ts, autoflight.ts, nav.ts, aux-page.ts) and the keys sent here. Rates, times and what ends a failure are ours [EST].
+     */
+    const L$1 = (id) => `L:EMB120_${id}`;
+    const failVar = (id) => `EMB120_FAIL_${id}`;
+    const failing = (s, id, bit = 1) => (Math.round(s.get('L:' + failVar(id), 'number')) & bit) !== 0;
+    const OVER = new Map();
+    const over = (name, id, bit, value) => { var _a; OVER.set(name, [...((_a = OVER.get(name)) !== null && _a !== void 0 ? _a : []), [id, bit, typeof value === 'number' ? () => value : value]]); };
+    const lever = (s, i) => s.get(`GENERAL ENG THROTTLE LEVER POSITION:${i}`, 'percent'), cond = (s, i) => s.get(`GENERAL ENG PROPELLER LEVER POSITION:${i}`, 'percent');
+    const wave = (s, secs) => Math.sin((s.now() / 1000 / secs) * 2 * Math.PI);
+    for (const i of [1, 2]) {
+        // a light, with its voice where it has one
+        for (const [id, v] of [['BLEED_OVHT', 'BLEED_OVHT'], ['PACK', 'PACK_FAIL'], ['DUCT_LEAK', 'DUCT_LEAK'], ['DUCT_OVHT', 'DUCT_OVHT'], ['FILTER', 'FUEL_FILT'], ['WS_OVHT', 'WSH_OVHT'], ['WS_HEAT', 'WSH_FAIL'], ['EEC', 'EEC_FAULT'], ['AHRS', 'AHRS_FAIL']])
+            over(L$1(`${v}_${i}`), id, i, 1);
+        over(L$1(`HYD${i}_FILT`), 'HYD_FILT', i, 1);
+        over(L$1(`HYD${i}_OVHT`), 'HYD_OVHT', i, 1);
+        over(L$1(`PROP${i}_DEICE_FAIL`), 'PROP_ICE', i, 1);
+        over(L$1(`RUD${i}_INOP`), 'RUDDER', i, 1);
+        // a switch as its system sees it with the box behind it dead
+        over(L$1(`SW_BLD${i}`), 'BLEED', i, 0);
+        over(L$1(`SW_INV${i}`), 'INVERTER', i, 0);
+        over(L$1(`SW_AOA${i}`), 'AOA', i, 0);
+        over(L$1(`SW_PIT${i}`), 'PITOT', i, 0);
+        over(L$1(`SW_INL${i}`), 'INLET', i, 0);
+        over(L$1(`SW_STLS${i}`), 'STALL_SYS', i, 1);
+        over(L$1(i === 1 ? 'SW_ASK_O' : 'SW_ASK_I'), 'ANTISKID', i, 0);
+        over(L$1(`GEN${i}_TRIP`), 'GEN', i, 1);
+        over(L$1(`GEN${i}_TRIP`), 'ALL_GENS', 1, 1);
+        over(L$1(`GEN${i}_TRIP`), i === 1 ? 'SHORT_DC1' : 'SHORT_DC2', 1, 1);
+        over(L$1(`AUXG${i}_TRIP`), 'AUX_GEN', i, 1);
+        over(L$1(`AUXG${i}_TRIP`), 'ALL_GENS', 1, 1);
+        // the engine as its gauges show it
+        over(`ENG ON FIRE:${i}`, 'FIRE', i, 1);
+        over(`ENG ON FIRE:${i}`, 'FIRE_GND', i, 1);
+        over(`GENERAL ENG OIL PRESSURE:${i}`, 'OIL_LOW', i, (_s, v) => Math.min(v, 28));
+        over(`GENERAL ENG OIL TEMPERATURE:${i}`, 'OIL_HOT', i, (s) => (lever(s, i) < 5 ? 112 : 134));
+        over(`PROP RPM:${i}`, 'OVERSPEED', i, (s, v) => (cond(s, i) < 3 ? v : v * (1.02 + 0.13 * Math.max(0, Math.min(1, lever(s, i) / 60)))));
+        over(L$1(`BETA_${i}`), 'BETA', i, (s, v) => (cond(s, i) > 3 ? 1 : v));
+        over(`PROP RPM:${i}`, 'BETA', i, (s, v) => (cond(s, i) > 3 ? v * (1.04 + 0.03 * wave(s, 3)) : v));
+        over(`TURB ENG N1:${i}`, 'FUEL_CTL', i, (s, v) => (v > 55 ? v + 1.8 * wave(s, 4) : v));
+        over(`TURB ENG ITT:${i}`, 'FUEL_CTL', i, (s, v) => (v > 300 ? v + 30 * wave(s, 4) : v));
+        over(`TURB ENG MAX TORQUE PERCENT:${i}`, 'FUEL_CTL', i, (s, v) => (v > 5 ? Math.max(1, v + 7 * wave(s, 4)) : v));
+        over(`FUELSYSTEM LINE FUEL PRESSURE:${i === 1 ? 14 : 16}`, 'FUEL_LOW', i, 0);
+        over(L$1(`FUEL_PSI_${i}`), 'FUEL_LOW', i, (_s, v) => (v > 15 ? v : 4));
+        // hydraulic fluid: at 10 % nothing pumps, LOW LEVEL comes on at 18.6 %
+        const res = `HYDRAULIC RESERVOIR PERCENT:${i}`;
+        over(res, i === 1 ? 'GREEN' : 'BLUE', 1, 5);
+        over(res, 'HYD_BOTH', 1, 5);
+        over(res, 'HYD_LEVEL', i, 14);
+    }
+    over(L$1('SW_PITX'), 'PITOT', 4, 0);
+    over(L$1('SW_SLIP'), 'SLIP', 1, 0);
+    over(L$1('SW_TAT'), 'TAT', 1, 0);
+    over('APU ON FIRE DETECTED', 'APU_FIRE', 1, 1);
+    over(L$1('APU_DUCT_LEAK'), 'APU_LEAK', 1, 1);
+    over(L$1('APU_OVHT'), 'APU_OIL_HOT', 1, 1);
+    over(L$1('APU_EGT'), 'APU_EGT', 1, 745);
+    over(L$1('APU_OIL_FAIL'), 'APU_OIL', 1, 1);
+    over(L$1('APU_FUEL_FAIL'), 'APU_FUEL', 1, 1);
+    over('APU GENERATOR SWITCH:1', 'APU_GEN', 1, 0);
+    over(L$1('EBAY_OVHT'), 'EBAY', 1, 1);
+    over(L$1('EFIS_OVHT'), 'EFIS_HOT', 1, 1);
+    over(L$1('ATT_FAIL'), 'ATTITUDE', 1, 1);
+    over(L$1('XDATA_FAIL'), 'XDATA', 1, 1);
+    over(L$1('ADC_FAIL'), 'ADC', 1, 1);
+    for (const id of ['CABIN', 'AIR', 'ELEC', 'BAG', 'TOILET'])
+        for (const b of [1, 2])
+            over(L$1('SMOKE_DET'), 'SMOKE_' + id, b, 1);
+    for (const b of [1, 2])
+        over(L$1('TRIM_FAIL'), 'TRIM_RUN', b, 1);
+    over(L$1('FLP_CTL_FAULT'), 'FLAP_CTL', 1, 1);
+    over(L$1('FLP_DISAGREE'), 'FLAP_DIS', 1, 1);
+    over('TRAILING EDGE FLAPS RIGHT ANGLE', 'FLAP_ASYM', 1, (_s, v) => (v > 9 ? v - 9 : v + 9));
+    over(L$1('RUD_OVB'), 'OVERBOOST', 1, 1);
+    over(L$1('RUD_SPD_SW'), 'RUD_SPEED', 1, 1);
+    over(L$1('STEER_FAIL'), 'STEER', 1, 1);
+    over(L$1('HYD_RES_PSI'), 'HYD_AIR', 1, 8);
+    over('GEAR LEFT POSITION', 'GEAR_IND', 1, 60);
+    over('INTERACTIVE POINT OPEN:0', 'DOOR', 1, 5);
+    over('INTERACTIVE POINT OPEN:1', 'DOOR', 2, 5);
+    over(L$1('FUEL_HATCH'), 'DOOR', 4, 1);
+    /** The sim as the aircraft's units see it, with the failures of the moment. `raw` is the one behind it. */
+    const withFailures = (raw) => (Object.assign(Object.assign({}, raw), { raw, get: (name, unit) => { const v = raw.get(name, unit), o = OVER.get(name); if (o)
+            for (const [id, bit, f] of o)
+                if (failing(raw, id, bit))
+                    return f(raw, v); return v; } }));
+    const on$2 = (s, n) => s.get(n, 'bool') > 0;
+    /** What the bottle does: only with its handle pulled. False = not pulled, or already empty. */
+    function discharge(s, k, i) {
+        if (s.get(L$1('AGENT_' + k), 'number') > 0 || (k !== 'BAG' && !on$2(s, L$1('FIRE_HANDLE_' + i))))
+            return false;
+        s.setL('EMB120_AGENT_' + k, i);
+        return true;
+    }
+    /** Breakers that may trip by themselves in CB_TRIP: each is missed at once, and none is needed to keep flying. */
+    const TRIPS = ['A33', 'H21', 'F16', 'B34', 'A9', 'B12', 'C21', 'B10'];
+    /** Every failure and its bits. */
+    const FAILURES = {
+        DEPRESS: 1, AUTO_PRESS: 1, CABIN_ALT: 1, BLEED_OVHT: 3, BLEED: 3, PACK: 3, DUCT_LEAK: 3, DUCT_OVHT: 3, EBAY: 1, OXYGEN: 1,
+        APU_FIRE: 1, APU_LEAK: 1, APU_OIL_HOT: 1, APU_EGT: 1, APU_START: 1, APU_GEN: 1, APU_OIL: 1, APU_FUEL: 1,
+        BATT_HOT: 1, ALL_GENS: 1, GEN: 3, AUX_GEN: 3, CB_TRIP: 1, EMERG_BUS: 1, INVERTER: 3, SHORT_C: 1, SHORT_DC1: 1, SHORT_DC2: 1,
+        ENGINE: 3, FLAMEOUT: 3, ALL_ENG: 1, FIRE: 3, FIRE_GND: 3, OVERSPEED: 3, BETA: 3, FEATHER: 3, EEC: 3, FUEL_CTL: 3, FILTER: 3, FUEL_LOW: 3, FUEL_COLD: 3, OIL_HOT: 3, OIL_LOW: 3, IGNITION: 3,
+        SMOKE_CABIN: 1, SMOKE_AIR: 3, SMOKE_ELEC: 1, SMOKE_BAG: 1, SMOKE_TOILET: 1,
+        TRIM_RUN: 3, TRIM_JAM: 1, FLAP_ASYM: 1, FLAP_CTL: 1, FLAP_DIS: 1, SWS: 1, RUDDER: 3, OVERBOOST: 1, RUD_SPEED: 1, STALL_SYS: 3, YAW: 3,
+        GREEN: 1, BLUE: 1, HYD_BOTH: 1, HYD_PUMP: 3, HYD_LEVEL: 3, HYD_AIR: 1, HYD_FILT: 3, HYD_OVHT: 3, GEAR_CTL: 1, GEAR_IND: 1, ANTISKID: 3, STEER: 1,
+        WS_OVHT: 3, WS_HEAT: 3, AOA: 3, INLET: 3, LOW_SPEED: 1, BOOTS: 3, MONITOR: 1, PITOT: 7, PROP_ICE: 3, SLIP: 1, TAT: 1,
+        AHRS: 3, ATTITUDE: 1, AP_COMP: 3, AP_SERVO: 7, AP_TRIM: 1, DISPLAY: 3, TUBE: 3, XDATA: 1, ADC: 1, EFIS_HOT: 1, DOOR: 7,
+    };
+    const FAIL_IDS = Object.keys(FAILURES);
+    const clearFailures = (s) => { for (const id of FAIL_IDS)
+        if (s.get('L:' + failVar(id), 'number'))
+            s.setL(failVar(id), 0); };
+
     const heard = [];
     let air$2 = null, airReady = false, heardReady = false;
     const realSim = {
@@ -607,7 +722,7 @@
         ],
     };
     /** Final segment climb speed and landing reference speeds by weight, KIAS. */
-    const VREF = { kg: [8000, 8500, 9000, 9500, 10000, 10500, 11000, 11500, 12000], vfs: [125, 128, 132, 135, 138, 140, 143, 146, 150], f25: [105, 107, 110, 113, 115, 118, 121, 124, 127], f45: [97, 99, 102, 105, 107, 110, 112, 115, 117] };
+    const VREF$1 = { kg: [8000, 8500, 9000, 9500, 10000, 10500, 11000, 11500, 12000], vfs: [125, 128, 132, 135, 138, 140, 143, 146, 150], f25: [105, 107, 110, 113, 115, 118, 121, 124, 127], f45: [97, 99, 102, 105, 107, 110, 112, 115, 117] };
     /** Takeoff field length, flap 15, dry paved level runway, no wind, bleed off, EEC on. Rows: pressure altitude; columns: 8,250 to 12,000 kg every 250. */
     const TKOF = {
         kg0: 8250, step: 250, alt: [0, 2000, 4000, 6000, 8000],
@@ -743,7 +858,7 @@
         return isFinite(v.v1 + v.vr + v.v2) ? v : { off: 'weight' };
     }
     /** Flap 0 climb speed and the reference speeds of flap 25 and 45, whole knots. */
-    const vByWeight = (kg) => { const g = (y) => Math.round(lerp(VREF.kg, y, kg)); return { vfs: g(VREF.vfs), vref25: g(VREF.f25), vref: g(VREF.f45) }; };
+    const vByWeight = (kg) => { const g = (y) => Math.round(lerp(VREF$1.kg, y, kg)); return { vfs: g(VREF$1.vfs), vref25: g(VREF$1.f25), vref: g(VREF$1.f45) }; };
     /** Heaviest takeoff the climb allows, kg. */
     function climbLimit(pa, oat) {
         if (pa > 8000)
@@ -819,37 +934,37 @@
      * Items of the normal checklists that the aircraft can answer by itself: true = as asked, false = not yet. The rest gives null and is ticked by hand.
      * Items about a check done by eye or a test are left to the pilot even where a switch could be read.
      */
-    const on = (s, n) => s.get(n, 'bool') > 0, sw$1 = (s, id) => s.get(`L:EMB120_SW_${id}`, 'number');
-    const all = (s, ids, ok) => ids.every((i) => ok(sw$1(s, i)));
-    const PUMPS$1 = ['PMP_LF', 'PMP_LR', 'PMP_RF', 'PMP_RR'], flap = (s) => s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees');
-    const lights = (s, any) => { const l = ['LIGHT LANDING:1', 'LIGHT LANDING:2'].map((n) => on(s, n)); return any ? l.every(Boolean) : !l.some(Boolean); };
+    const on$1 = (s, n) => s.get(n, 'bool') > 0, sw$2 = (s, id) => s.get(`L:EMB120_SW_${id}`, 'number');
+    const all = (s, ids, ok) => ids.every((i) => ok(sw$2(s, i)));
+    const PUMPS$1 = ['PMP_LF', 'PMP_LR', 'PMP_RF', 'PMP_RR'], flap$1 = (s) => s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees');
+    const lights = (s, any) => { const l = ['LIGHT LANDING:1', 'LIGHT LANDING:2'].map((n) => on$1(s, n)); return any ? l.every(Boolean) : !l.some(Boolean); };
     const BY = {
-        'PARK BRAKE|SET': (s) => on(s, 'BRAKE PARKING POSITION'),
-        'EMERG LIGHTS|ARMED': (s) => sw$1(s, 'EMLT') === 1, 'EMERG LIGHTS|OFF': (s) => sw$1(s, 'EMLT') === 0,
-        'BACKUP BATT|ON': (s) => sw$1(s, 'BKB') > 0, 'BACKUP BATT|OFF': (s) => sw$1(s, 'BKB') === 0,
-        'ROTATE BCN|ON': (s) => on(s, 'LIGHT BEACON'), 'ROTATE BCN|OFF': (s) => !on(s, 'LIGHT BEACON'),
+        'PARK BRAKE|SET': (s) => on$1(s, 'BRAKE PARKING POSITION'),
+        'EMERG LIGHTS|ARMED': (s) => sw$2(s, 'EMLT') === 1, 'EMERG LIGHTS|OFF': (s) => sw$2(s, 'EMLT') === 0,
+        'BACKUP BATT|ON': (s) => sw$2(s, 'BKB') > 0, 'BACKUP BATT|OFF': (s) => sw$2(s, 'BKB') === 0,
+        'ROTATE BCN|ON': (s) => on$1(s, 'LIGHT BEACON'), 'ROTATE BCN|OFF': (s) => !on$1(s, 'LIGHT BEACON'),
         'FUEL PUMPS|ON': (s) => all(s, PUMPS$1, (v) => v > 0),
-        'RADIO MASTER|ON': (s) => sw$1(s, 'RMN') > 0, 'RADIO MASTER|OFF': (s) => sw$1(s, 'RMN') === 0,
+        'RADIO MASTER|ON': (s) => sw$2(s, 'RMN') > 0, 'RADIO MASTER|OFF': (s) => sw$2(s, 'RMN') === 0,
         'DOORS/WINDOW|CLOSED': (s) => [0, 1].every((i) => s.get(`INTERACTIVE POINT OPEN:${i}`, 'percent') < 1),
-        'SEAT BELTS|ON': (s) => sw$1(s, 'BELTS') > 0, 'SEAT BELTS|OFF': (s) => sw$1(s, 'BELTS') === 0,
+        'SEAT BELTS|ON': (s) => sw$2(s, 'BELTS') > 0, 'SEAT BELTS|OFF': (s) => sw$2(s, 'BELTS') === 0,
         'AIR COND|OFF': (s) => all(s, ['PACK1', 'PACK2'], (v) => v === 0),
-        'FLAPS|15': (s) => Math.abs(flap(s) - 15) < 1, 'FLAPS|15 SET': (s) => Math.abs(flap(s) - 15) < 1, 'FLAPS|0': (s) => flap(s) < 1, 'FLAPS|UP': (s) => flap(s) < 1,
-        'PROP SYNC|ON': (s) => sw$1(s, 'PSYNC') > 0, 'PROP SYNC|OFF': (s) => sw$1(s, 'PSYNC') === 0,
+        'FLAPS|15': (s) => Math.abs(flap$1(s) - 15) < 1, 'FLAPS|15 SET': (s) => Math.abs(flap$1(s) - 15) < 1, 'FLAPS|0': (s) => flap$1(s) < 1, 'FLAPS|UP': (s) => flap$1(s) < 1,
+        'PROP SYNC|ON': (s) => sw$2(s, 'PSYNC') > 0, 'PROP SYNC|OFF': (s) => sw$2(s, 'PSYNC') === 0,
         'EL HYD PUMPS|AUTO': (s) => all(s, ['HYD1', 'HYD2'], (v) => v === 1), 'EL HYD PUMPS|OFF': (s) => all(s, ['HYD1', 'HYD2'], (v) => v === 0),
-        'AUTOFEATHER|ON': (s) => sw$1(s, 'AFTHR') > 0, 'AUTOFEATHER|OFF': (s) => sw$1(s, 'AFTHR') === 0,
+        'AUTOFEATHER|ON': (s) => sw$2(s, 'AFTHR') > 0, 'AUTOFEATHER|OFF': (s) => sw$2(s, 'AFTHR') === 0,
         'PITOT STATIC|ON': (s) => all(s, ['PIT1', 'PIT2', 'PITX'], (v) => v > 0),
         'TRANSPONDER|ON ALT': (s) => s.get('TRANSPONDER STATE:1', 'enum') === 4,
         'ANTI-SKID|ON': (s) => all(s, ['ASK_O', 'ASK_I'], (v) => v > 0), 'ANTI-SKID|OFF': (s) => all(s, ['ASK_O', 'ASK_I'], (v) => v === 0),
         'LANDING GEAR|UP': (s) => !gearLever(s) && s.get('GEAR LEFT POSITION', 'percent') < 1,
         'LANDING GEAR|DOWN': (s) => ['LEFT', 'CENTER', 'RIGHT'].every((g) => s.get(`GEAR ${g} POSITION`, 'percent') > 99),
         'EXT LIGHTS|ON': (s) => lights(s, true), 'EXT LIGHTS|OFF': (s) => lights(s, false),
-        'AP/YAW DAMP|OFF': (s) => !on(s, 'AUTOPILOT MASTER') && !on(s, 'AUTOPILOT YAW DAMPER'),
-        'MAIN GENS|OFF': (s) => [1, 2].every((i) => !on(s, `GENERAL ENG MASTER ALTERNATOR:${i}`)),
+        'AP/YAW DAMP|OFF': (s) => !on$1(s, 'AUTOPILOT MASTER') && !on$1(s, 'AUTOPILOT YAW DAMPER'),
+        'MAIN GENS|OFF': (s) => [1, 2].every((i) => !on$1(s, `GENERAL ENG MASTER ALTERNATOR:${i}`)),
         'ICE/PITOT|OFF': (s) => all(s, ['PIT1', 'PIT2', 'PITX', 'INL1', 'INL2', 'WSH1', 'WSH2'], (v) => v === 0),
         'INVRTR 2 - 1|OFF': (s) => all(s, ['INV1', 'INV2'], (v) => v === 0),
-        'APU/GPU|OFF': (s) => sw$1(s, 'EXT') === 0 && s.get('APU PCT RPM', 'percent') < 5,
-        'GUST LOCK|LOCKED': (s) => on(s, 'L:EMB120_GUST_LOCK'),
-        'PWR SELECT|OFF': (s) => !on(s, 'ELECTRICAL MASTER BATTERY:1') && sw$1(s, 'EXT') === 0,
+        'APU/GPU|OFF': (s) => sw$2(s, 'EXT') === 0 && s.get('APU PCT RPM', 'percent') < 5,
+        'GUST LOCK|LOCKED': (s) => on$1(s, 'L:EMB120_GUST_LOCK'),
+        'PWR SELECT|OFF': (s) => !on$1(s, 'ELECTRICAL MASTER BATTERY:1') && sw$2(s, 'EXT') === 0,
     };
     const measured = (s, _list, item, want) => { const f = BY[`${item}|${want}`]; return f ? f(s) : null; };
 
@@ -937,6 +1052,720 @@
         const t = window.setTimeout(() => no(new Error('timeout')), ms);
         p.then((v) => { window.clearTimeout(t); ok(v); }, (e) => { window.clearTimeout(t); no(e); });
     });
+
+    const CHAPTERS = [
+        ['air', 'Ar e cabine', 'Air and cabin'], ['apu', 'APU', 'APU'], ['elec', 'El\u00e9trica', 'Electrical'], ['eng', 'Motores', 'Engines'], ['fuel', 'H\u00e9lice e combust\u00edvel', 'Propeller and fuel'], ['smoke', 'Fuma\u00e7a', 'Smoke'],
+        ['ctl', 'Comandos de voo', 'Flight controls'], ['hyd', 'Hidr\u00e1ulico e trem', 'Hydraulics and gear'], ['ice', 'Gelo', 'Ice'], ['nav', 'Pain\u00e9is e piloto autom.', 'Displays and autopilot'], ['land', 'Pouso e diversos', 'Landing and other'],
+    ];
+    /** The side a failure is on: its bit in the variable, and its name. */
+    const SIDES = {
+        LR: [[1, 'Esquerdo', 'Left'], [2, 'Direito', 'Right']], LRA: [[1, 'Esquerdo', 'Left'], [2, 'Direito', 'Right'], [4, 'Auxiliar', 'Auxiliary']], GB: [[1, 'Verde', 'Green'], [2, 'Azul', 'Blue']], N12: [[1, '1', '1'], [2, '2', '2']],
+        UD: [[1, 'Nariz sobe', 'Nose up'], [2, 'Nariz desce', 'Nose down']], IO: [[1, 'Externo', 'Outboard'], [2, 'Interno', 'Inboard']], DOOR: [[1, 'Dianteira', 'Forward'], [2, 'Carga', 'Cargo'], [4, 'Servi\u00e7o', 'Service']], AER: [[1, 'Aileron', 'Aileron'], [2, 'Profundor', 'Elevator'], [4, 'Leme', 'Rudder']],
+    };
+    const NOTES = {
+        lamp: ['Acende o aviso no painel, com a voz quando existe. O sistema segue funcionando.', 'The warning comes on, with its voice where it has one. The system itself goes on working.'],
+        mend: ['O aviso acende e o sistema para. A a\u00e7\u00e3o da lista resolve, como no avi\u00e3o.', 'The warning comes on and the system stops. The step in the list mends it, as on the aircraft.'],
+        lost: ['O sistema para de verdade no avi\u00e3o e s\u00f3 volta quando voc\u00ea encerrar a pane.', 'The system really stops and comes back only when you end the failure.'],
+        cabin: ['A altitude da cabine sobe nos ponteiros, com luz e voz. O simulador n\u00e3o mostra passageiros nem efeitos no piloto.', 'The cabin altitude climbs on the gauges, with light and voice. The sim shows no passengers and no effect on the pilot.'],
+        engine: ['O motor para de verdade e n\u00e3o volta a acender at\u00e9 voc\u00ea encerrar a pane.', 'The engine really stops and will not light again until you end the failure.'],
+        relight: ['O motor apaga, mas pode ser reaceso em voo com a lista.', 'The engine flames out but can be lit again in flight with the list.'],
+        fire: ['Luzes, sino e voz de fogo. N\u00e3o h\u00e1 chamas por fora. Puxe o punho na cabine e dispare a garrafa tocando no item dela aqui.', 'Fire lights, bell and voice. No flames show outside. Pull the handle in the cockpit and tap the bottle here to discharge it.'],
+        apufire: ['Luzes, sino e voz de fogo, sem chamas por fora. A chave SHUTOFF/EXTG do teto apaga.', 'Fire lights, bell and voice, no flames outside. The SHUTOFF/EXTG switch overhead puts it out.'],
+        gauge: ['Muda s\u00f3 o que os ponteiros e as luzes mostram. O motor do simulador segue normal.', "Only the gauges and lights change. The sim's engine stays healthy."],
+        smoke: ['Luz SMOKE e voz. O simulador n\u00e3o mostra fuma\u00e7a na cabine.', 'SMOKE light and voice. The sim shows no smoke in the cockpit.'],
+        bag: ['Luz SMOKE e voz. O simulador n\u00e3o mostra fuma\u00e7a. Para disparar o extintor, toque no item dele aqui.', 'SMOKE light and voice, no smoke to be seen. Tap the extinguisher here to discharge it.'],
+        list: ['O simulador n\u00e3o consegue provocar isto. Aqui fica s\u00f3 a lista do que fazer.', 'The sim cannot make this happen. Only the list of what to do is here.'],
+        normal: ['N\u00e3o \u00e9 uma pane, \u00e9 um procedimento. Use quando outra lista mandar.', 'Not a failure but a procedure. Use it when another list calls for it.'],
+        trim: ['O compensador corre sozinho at\u00e9 voc\u00ea passar para o outro computador do piloto autom\u00e1tico ou puxar os disjuntores. Bot\u00f5es do manche n\u00e3o param.', 'The trim runs by itself until you transfer to the other autopilot computer or pull the breakers. The buttons on the wheel do not stop it.'],
+        yaw: ['O compensador do leme puxa o nariz para o lado at\u00e9 voc\u00ea desligar as duas chaves RUDDER.', 'The rudder trim pulls the nose aside until you switch both RUDDER switches off.'],
+        flap: ['O mostrador e as luzes acusam a pane. As asas do simulador seguem sim\u00e9tricas.', 'The display and lights show it. The wings of the sim stay symmetrical.'],
+        gear: ['O trem deixa de obedecer \u00e0 alavanca, como com o disjuntor B25 fora. O override e a queda livre funcionam.', 'The gear stops obeying its lever, as with breaker B25 out. The override and the free fall work.'],
+        hyd: ['O fluido acaba e a press\u00e3o vai a zero, com tudo o que depende dela.', 'The fluid is gone and the pressure falls to zero, with all that lives on it.'],
+        breaker: ['Um disjuntor do teto salta. Ache qual foi e empurre de volta.', 'One breaker overhead pops out. Find it and push it back in.'],
+        elec: ['O barramento morre de verdade, com tudo o que ele alimenta.', 'The bus really dies, with everything on it.'],
+        display: ['A tela falha de verdade. As chaves de transfer\u00eancia trazem a imagem de volta.', 'The display really fails. The transfer switches bring the picture back.'],
+        ap: ['O computador do piloto autom\u00e1tico morre. Com a transfer\u00eancia para o outro, ele engata de novo.', 'The autopilot computer dies. Transfer to the other one and it engages again.'],
+    };
+    const S = (t) => t.split('\n').map((q) => q.trim()).filter(Boolean);
+    const T = (ch, id, pt, en, kind, note, fail, steps) => ({ id, ch, name: [pt, en], kind, note, fail: Array.isArray(fail) ? fail[0] : fail !== null && fail !== void 0 ? fail : undefined, sides: Array.isArray(fail) ? fail[1] : undefined, steps: S(steps) });
+    const MANUAL = `MAN CONTROLLER|1 O'CLOCK
+  -WAIT 15 S
+  PRESS MODE|MAN`;
+    const SHUT = `MAIN GEN (AFFECTED)|OFF
+  AUTOFEATHER|OFF
+  PROP SYNC|OFF
+  FUEL PUMPS (AFFECTED)|OFF
+  ENG BLEED (AFFECTED)|CLOSE
+  ELEC LOAD|MONITOR
+  APU + APU GEN|START / ON`;
+    const FEATHERED = `POWER LEVER|FLT IDLE
+  CONDITION LEVER|FEATHER
+  ELEC FEATHER|FEATHER IF NEEDED`;
+    const FREEFALL = `GEAR LEVER|CHECK UP
+  FREE FALL SELECTOR|EMERGENCY
+  NOSE GEAR|PULL, WAIT GREEN
+  LEFT GEAR|PULL, WAIT GREEN
+  RIGHT GEAR|PULL, WAIT GREEN
+  GEAR LEVER|DOWN AFTER 3 GREEN`;
+    const VREF = `-FLAPS 0-14: VREF45 + 35 KT
+  -FLAPS 15-44: VREF45 + 10 KT`;
+    const LOWALT = 'ALTITUDE|10000 FT OR MEA';
+    const TROUBLES = [
+        T('air', 'depress', 'Despressuriza\u00e7\u00e3o r\u00e1pida', 'Rapid depressurization', 'show', 'cabin', 'DEPRESS', `!OXYGEN MASKS|DON
+    !CREW COMM|ESTABLISH
+    PAX OXYGEN|MAN ABOVE 14000 FT
+    EMERG DESCENT|IF REQUIRED
+    NO SMOKING|ON`),
+        T('air', 'descent', 'Descida de emerg\u00eancia', 'Emergency descent', 'list', 'normal', null, `!POWER LEVERS|FLT IDLE
+    !AIRSPEED|VMO OR 200 KT, LOWER
+    !LANDING GEAR|DOWN
+    !CONDITION LEVERS|MAX RPM
+    MINIMUM ALTITUDE|CHECK
+    ATC|NOTIFY
+    SEAT BELTS|ON
+    CABIN CREW|NOTIFY
+    LEVEL OFF|10000 FT OR MEA`),
+        T('air', 'autopress', 'Pressuriza\u00e7\u00e3o autom\u00e1tica', 'Automatic pressurization', 'show', 'cabin', 'AUTO_PRESS', `${MANUAL}
+    MAN CONTROLLER|AS REQUIRED
+    CABIN ALT + DIFF|MONITOR`),
+        T('air', 'cabalt', 'Altitude de cabine alta', 'Cabin altitude high', 'show', 'cabin', 'CABIN_ALT', `!OXYGEN MASKS|DON
+    !CREW COMM|ESTABLISH
+    CABIN ALTITUDE|CHECK
+    #IF ABOVE 10000 FT
+    ${MANUAL}
+    CABIN ALTITUDE|KEEP BELOW 8000 FT
+    #IF IT CANNOT BE HELD
+    RAPID DEPRESS LIST|PERFORM`),
+        T('air', 'bleedhot', 'Sangria superaquecida', 'Bleed overheat', 'real', 'mend', ['BLEED_OVHT', 'LR'], `PACK (AFFECTED)|LOW OR NORM
+    ENG BLEED (AFFECTED)|CLOSE
+    -WAIT 1 MIN
+    ENG BLEED (AFFECTED)|AUTO
+    #IF IT COMES ON AGAIN
+    ENG BLEED (AFFECTED)|CLOSE
+    CROSSBLEED|OPEN
+    PRESSURIZATION|MONITOR`),
+        T('air', 'bleed', 'Sangria do motor falhou', 'Engine bleed failure', 'real', 'lost', ['BLEED', 'LR'], `PRESSURIZATION|MONITOR
+    CROSSBLEED|OPEN
+    ALTITUDE|25000 FT OR BELOW
+    POWER LEVERS|MOVE WITH CARE`),
+        T('air', 'pack', 'Pack falhou', 'Pack failure', 'real', 'mend', ['PACK', 'LR'], `PACK (AFFECTED)|OFF
+    CROSSBLEED|OPEN
+    ALTITUDE|25000 FT OR BELOW
+    PRESSURIZATION|MONITOR
+    #ON GROUND
+    ENG BLEED (AFFECTED)|LOW
+    -WAIT 1 MIN
+    PACK (AFFECTED)|LOW
+    #IF THE LIGHT STAYS OUT
+    ENG BLEED (AFFECTED)|AUTO
+    PACK (AFFECTED)|NORM`),
+        T('air', 'ductleak', 'Vazamento de ar quente', 'Duct leak', 'show', 'lamp', ['DUCT_LEAK', 'LR'], `CROSSBLEED|CLOSE
+    ENG BLEED (AFFECTED)|CLOSE
+    APU BLEED (IF LEFT)|CLOSE
+    ALTITUDE|25000 FT OR BELOW
+    -WAIT 3 MIN
+    #IF THE LIGHT STAYS ON
+    -WAIT 3 MIN MORE
+    ENG BLEED (AFFECTED)|AUTO: FALSE ALARM`),
+        T('air', 'ducthot', 'Duto superaquecido', 'Duct overheat', 'show', 'lamp', ['DUCT_OVHT', 'LR'], `TEMP KNOB (AFFECTED)|FULL COLD
+    #IF THE LIGHT STAYS ON
+    TEMP MODE|MAN
+    TEMP KNOB (AFFECTED)|FULL COLD
+    #IF THE LIGHT STAYS ON
+    PACK (AFFECTED)|OFF
+    CROSSBLEED|OPEN
+    ALTITUDE|25000 FT OR BELOW`),
+        T('air', 'ebay', 'Baia eletr\u00f4nica quente', 'Electronic bay hot', 'show', 'lamp', 'EBAY', `SPARE EQUIPMENT|TURN OFF
+    ELEC BAY LIGHT|MONITOR
+    #IF THE LIGHT STAYS ON
+    LAND|AS SOON AS PRACTICAL`),
+        T('air', 'oxygen', 'Vazamento de oxig\u00eanio', 'Crew oxygen leak', 'real', 'lost', 'OXYGEN', `CREW OXY PRESSURE|CHECK
+    ${LOWALT}`),
+        T('apu', 'apufire', 'Fogo na APU', 'APU fire', 'show', 'apufire', 'APU_FIRE', `!APU SHUTOFF/EXTG|CLOSE
+    APU BLEED|CLOSE
+    APU FUEL VALVE LIGHT|CHECK CLOSED
+    #IF THE FIRE LIGHT STAYS ON
+    APU SHUTOFF/EXTG|EXTG
+    LAND|AS SOON AS POSSIBLE
+    #IF THE VALVE DID NOT CLOSE
+    APU MASTER|OFF
+    CROSSFEED|CLOSE
+    RIGHT FUEL PUMPS|OFF
+    RIGHT ENG SHUTDOWN|PERFORM`),
+        T('apu', 'apuleak', 'Vazamento de ar da APU', 'APU duct leak', 'show', 'lamp', 'APU_LEAK', 'APU BLEED|CLOSE'),
+        T('apu', 'apuoilhot', '\u00d3leo quente', 'Oil hot', 'show', 'lamp', 'APU_OIL_HOT', 'APU|SHUT DOWN\n-ON GROUND IT STOPS BY ITSELF'),
+        T('apu', 'apuegt', 'EGT alta', 'EGT high', 'show', 'lamp', 'APU_EGT', 'APU EGT|CHECK 732 C MAX\nAPU|SHUT DOWN'),
+        T('apu', 'apustart', 'Contator de partida preso', 'Start contactor stuck', 'show', 'lamp', 'APU_START', `!APU STOP|PRESS
+    !APU MASTER|OFF
+    #ON GROUND
+    PWR SELECT|OFF
+    BUS TIES|OFF
+    #IN FLIGHT
+    BREAKER C15|PULL`),
+        T('apu', 'apugen', 'Gerador fora da barra', 'Generator off bus', 'real', 'mend', 'APU_GEN', `APU GEN|OFF, THEN ON
+    #IF THE LIGHT STAYS ON
+    APU GEN|OFF
+    APU|SHUT DOWN IF NO BLEED`),
+        T('apu', 'apuoil', 'Press\u00e3o de \u00f3leo baixa', 'Oil pressure low', 'show', 'lamp', 'APU_OIL', 'APU|MONITOR\n#IF ABNORMAL OR NOT NEEDED\nAPU|SHUT DOWN'),
+        T('apu', 'apufuel', 'Combust\u00edvel com press\u00e3o baixa', 'Fuel pressure low', 'show', 'lamp', 'APU_FUEL', 'APU|MONITOR\n#IF ABNORMAL OR NOT NEEDED\nAPU|SHUT DOWN'),
+        T('elec', 'batt', 'Bateria superaquecida', 'Battery overheat', 'real', 'mend', 'BATT_HOT', `!PWR SELECT|OFF
+    BATT TEMP|MONITOR
+    #IF IT GOES ON RISING
+    LAND|AS SOON AS POSSIBLE`),
+        T('elec', 'allgen', 'Perda de todos os geradores', 'Loss of all generators', 'real', 'elec', 'ALL_GENS', `ELEC LOAD|REDUCE
+    #IF THE APU CAN BE USED
+    MAIN GENS|OFF
+    ELEC EMERGENCY|NORMAL
+    APU + APU GEN|START / ON
+    ELEC LOAD|RESTORE
+    #IF NOT
+    ELEC EMERGENCY|EMERG
+    ${LOWALT}
+    -BATTERY LASTS ABOUT 30 MIN
+    EMERG LIGHTS|OFF, ON FOR APPROACH
+    ANTI-SKID|INOPERATIVE
+    LANDING DISTANCE|X 1.80, FLAPS 45`),
+        T('elec', 'gen', 'Gerador principal', 'Main generator', 'real', 'mend', ['GEN', 'LR'], `MAIN GEN (AFFECTED)|RESET
+    #IF THE LIGHT STAYS ON
+    MAIN GEN (AFFECTED)|OFF
+    R WINDSHIELD HEAT|OFF
+    ELEC LOAD|MONITOR
+    APU + APU GEN|START / ON
+    #IF BOTH ARE LOST AND NO APU
+    ELEC EMERGENCY|EMERG
+    EMERG LIGHTS|OFF, ON FOR APPROACH
+    ${LOWALT}`),
+        T('elec', 'auxgen', 'Gerador auxiliar', 'Auxiliary generator', 'real', 'mend', ['AUX_GEN', 'LR'], `AUX GEN (AFFECTED)|RESET
+    #IF THE LIGHT STAYS ON
+    AUX GEN (AFFECTED)|OFF`),
+        T('elec', 'breaker', 'Disjuntor saltou', 'Breaker tripped', 'real', 'breaker', 'CB_TRIP', `TRIPPED BREAKER|FIND
+    TRIPPED BREAKER|PUSH IN ONCE, IF NEEDED
+    #IF IT TRIPS AGAIN
+    TRIPPED BREAKER|LEAVE OUT`),
+        T('elec', 'emergbus', 'Barra de emerg\u00eancia', 'Emergency bus off', 'real', 'elec', 'EMERG_BUS', `ELEC EMERGENCY|EMERG
+    LAND|AS SOON AS POSSIBLE
+    #IF THE LIGHT STAYS ON
+    ANTI-SKID|OFF
+    LANDING GEAR|FREE FALL
+    AFTER TOUCHDOWN|REVERSE, DIFF BRAKING`),
+        T('elec', 'inverter', 'Inversor', 'Inverter', 'real', 'mend', ['INVERTER', 'N12'], `INVERTER (AFFECTED)|OFF, THEN ON
+    #IF THE LIGHT STAYS ON
+    INVERTER (AFFECTED)|OFF`),
+        T('elec', 'shortc', 'Curto na barra central', 'Central bus short', 'real', 'elec', 'SHORT_C', `GENERATORS|DO NOT RESET
+    AIRSTART + CROSSFEED|NOT AVAILABLE
+    LAND|AS SOON AS PRACTICAL`),
+        T('elec', 'short1', 'Curto na barra DC 1', 'DC bus 1 short', 'real', 'elec', 'SHORT_DC1', `GENERATOR 1|DO NOT RESET
+    ALTITUDE|25000 FT OR BELOW
+    LAND|AS SOON AS PRACTICAL`),
+        T('elec', 'short2', 'Curto na barra DC 2', 'DC bus 2 short', 'real', 'elec', 'SHORT_DC2', `GENERATOR 2|DO NOT RESET
+    ALTITUDE|25000 FT OR BELOW
+    -LOST: AHRS 2, INVERTER 1, DUMP
+    LAND|AS SOON AS PRACTICAL`),
+        T('eng', 'engine', 'Falha de motor', 'Engine failure', 'real', 'engine', ['ENGINE', 'LR'], `${FEATHERED}
+    CONDITION LEVER|FUEL CUTOFF
+    ${SHUT}
+    LAND|NEAREST SUITABLE AIRPORT`),
+        T('eng', 'engap', 'Falha com piloto autom\u00e1tico', 'Failure with autopilot on', 'real', 'engine', ['ENGINE', 'LR'], `AUTOPILOT|OFF
+    ENG FAILURE LIST|PERFORM
+    AIRPLANE|TRIM
+    AUTOPILOT|AS REQUIRED`),
+        T('eng', 'fire', 'Fogo no motor em voo', 'Engine fire in flight', 'show', 'fire', ['FIRE', 'LR'], `!POWER LEVER|FLT IDLE
+    !CONDITION LEVER|FEATHER
+    !ELEC FEATHER|FEATHER IF NEEDED
+    !CONDITION LEVER|FUEL CUTOFF
+    !FIRE HANDLE|PULL
+    BOTTLE A|DISCHARGE
+    -WAIT 30 S
+    #IF THE FIRE LIGHT STAYS ON
+    BOTTLE B|DISCHARGE
+    #THEN
+    ${SHUT}
+    ENGINE|DO NOT RESTART
+    LAND|AS SOON AS POSSIBLE`),
+        T('eng', 'firegnd', 'Fogo no motor no solo', 'Engine fire on ground', 'show', 'fire', ['FIRE_GND', 'LR'], `!CONDITION LEVER|FUEL CUTOFF
+    !FIRE HANDLE|PULL
+    !BOTTLE A|DISCHARGE
+    !BOTTLE B|IF REQUIRED
+    !ATC|NOTIFY
+    #DURING START
+    START|ABORT
+    IGNITION|OFF
+    FUEL PUMPS (AFFECTED)|OFF`),
+        T('eng', 'alleng', 'Perda dos dois motores', 'All engines out', 'real', 'relight', 'ALL_ENG', `!AIRSPEED|VFS 126 TO 150 KT
+    ELEC EMERGENCY|EMERG
+    ELEC LOAD|REDUCE
+    ELEC HYD PUMPS|OFF
+    EMERG LIGHTS|OFF, ON FOR APPROACH
+    #IF THE APU CAN BE USED
+    MAIN GENS|OFF
+    ELEC EMERGENCY|NORMAL
+    PWR SELECT|BATT
+    APU + APU GEN|START / ON
+    #THEN
+    AIRSTART LIST|PERFORM
+    #IF NO ENGINE STARTS
+    FORCED LANDING|PERFORM`),
+        T('eng', 'relight', 'Reacendimento em voo', 'Airstart', 'real', 'relight', ['FLAMEOUT', 'LR'], `ELEC LOAD|BELOW 150 A
+    ENG BLEED (AFFECTED)|CLOSE
+    POWER LEVER|FLT IDLE
+    CONDITION LEVER|FUEL CUTOFF
+    PWR SELECT|BATT
+    MAIN GEN (AFFECTED)|OFF
+    ELEC EMERGENCY|NORMAL
+    IGNITION|AUTO
+    FUEL PUMP|ONE ON
+    STARTER|START
+    CONDITION LEVER|FEATHER AT 10 % NH
+    IGNITION LIGHT|OUT AT 50 % NH
+    CONDITION LEVER|MIN, THEN SET, AT 60 %
+    MAIN GEN (AFFECTED)|ON
+    ENG BLEED (AFFECTED)|AUTO`),
+        T('eng', 'shutdown', 'Corte preventivo', 'Precautionary shutdown', 'list', 'normal', null, `${FEATHERED}
+    CONDITION LEVER|FUEL CUTOFF
+    MAIN GENS|AFFECTED ONE OFF
+    AUTOFEATHER|OFF
+    PROP SYNC|OFF
+    FUEL PUMPS|AFFECTED SIDE OFF
+    ENG BLEED|AFFECTED ONE CLOSE
+    CROSSBLEED|AS REQUIRED
+    ELEC LOAD|MONITOR
+    APU + APU GEN|START / ON`),
+        T('eng', 'driftdown', 'Descida com um motor', 'Driftdown', 'list', 'normal', null, `POWER|MAX CONTINUOUS
+    AIRSPEED|VFS 132 TO 150 KT
+    DESCEND|TO ONE-ENGINE CEILING`),
+        T('eng', 'oneland', 'Pouso com um motor', 'One-engine landing', 'list', 'normal', null, `ALTIMETERS|SET
+    PRESSURIZATION|SET
+    AUTOFEATHER|OFF
+    LANDING GEAR|DOWN
+    CONDITION LEVER|MAX RPM
+    FLAPS|25
+    AIRSPEED|VREF25`),
+        T('eng', 'oilhot', '\u00d3leo quente', 'Oil hot', 'show', 'gauge', ['OIL_HOT', 'LR'], `POWER LEVER|FLT IDLE
+    CONDITION LEVER|MIN RPM
+    OIL TEMP|CHECK 115 C MAX
+    #IF IT STAYS HIGH
+    ENG SHUTDOWN LIST|PERFORM`),
+        T('eng', 'oillow', 'Press\u00e3o de \u00f3leo baixa', 'Oil pressure low', 'show', 'gauge', ['OIL_LOW', 'LR'], `OIL PRESSURE|CHECK 40 PSI MIN
+    ${FEATHERED}
+    #IF IT FEATHERED
+    CONDITION LEVER|FUEL CUTOFF
+    ${SHUT}
+    #IF IT DID NOT FEATHER
+    ENGINE|DO NOT SHUT DOWN
+    FLAPS|15
+    AIRSPEED|110 KT OR MORE
+    GO-AROUND|NOT POSSIBLE`),
+        T('eng', 'eec', 'EEC falhou', 'EEC failure', 'real', 'mend', ['EEC', 'LR'], `POWER LEVER|FLT IDLE
+    EEC (AFFECTED)|MAN, THEN RESET
+    #IF THE LIGHT STAYS ON
+    EEC (AFFECTED)|MAN
+    TORQUE|ABOVE 20 %
+    POWER LEVER|MOVE WITH CARE`),
+        T('eng', 'fuelctl', 'Controle eletr\u00f4nico inst\u00e1vel', 'Electronic control hunting', 'show', 'gauge', ['FUEL_CTL', 'LR'], `POWER LEVER|FLT IDLE
+    EEC (AFFECTED)|MAN
+    #IF IT DOES NOT RECOVER
+    ENG SHUTDOWN LIST|PERFORM`),
+        T('eng', 'ignition', 'Partida presa acima de 50 %', 'Start stuck above 50 % NH', 'show', 'lamp', ['IGNITION', 'LR'], `!CONDITION LEVER|FUEL CUTOFF
+    !START|ABORT
+    !ELEC EMERGENCY|EMERG
+    !BUS TIES|OFF
+    !APU GEN|OFF
+    #ON GROUND
+    MAIN GENS|OFF
+    PWR SELECT|OFF
+    #IN FLIGHT
+    MAIN GENS|ON
+    VOLTS + AMPS|CHECK`),
+        T('fuel', 'overspeed', 'Disparo de h\u00e9lice', 'Propeller overspeed', 'show', 'gauge', ['OVERSPEED', 'LR'], `!POWER LEVER|FLT IDLE
+    !CONDITION LEVER|FEATHER
+    !FLAPS|15
+    !AIRSPEED|125 KT MIN
+    #NP 120 % OR LESS
+    ELEC FEATHER|FEATHER
+    #NP ABOVE 120 %
+    AIRSPEED|REDUCE FIRST
+    -FLAPS 15: 125 KT, 25: 115, 45: 110
+    ELEC FEATHER|FEATHER
+    #IF IT FEATHERED
+    CONDITION LEVER|FUEL CUTOFF
+    #IF NOT
+    ENGINE|DO NOT SHUT DOWN
+    AIRSPEED|VREF25`),
+        T('fuel', 'beta', 'Luz BETA em voo', 'BETA light in flight', 'show', 'gauge', ['BETA', 'LR'], `POWER LEVER|FLT IDLE
+    #NP UP, TORQUE DOWN
+    CONDITION LEVER|FEATHER
+    ELEC FEATHER|FEATHER
+    #NP DOWN, TORQUE UP
+    BETA BREAKER C2 / C3|PULL AFFECTED`),
+        T('fuel', 'feather', 'H\u00e9lice embandeirou sozinha', 'Uncommanded feathering', 'real', 'mend', ['FEATHER', 'LR'], `!POWER LEVER|FLT IDLE
+    !CONDITION LEVER|FEATHER
+    !AUTOFEATHER|OFF
+    !ENG PARAMETERS|CHECK
+    #IF NORMAL
+    CONDITION LEVER|RESTORE
+    POWER LEVER|RESTORE
+    #IF NOT
+    ENG SHUTDOWN LIST|PERFORM`),
+        T('fuel', 'idleunlk', 'Luz IDLE UNLK', 'IDLE UNLK light', 'list', 'list', null, `#IN FLIGHT
+    FLIGHT|CONTINUE
+    #ON GROUND
+    TAKEOFF|DO NOT`),
+        T('fuel', 'filter', 'Filtro de combust\u00edvel', 'Fuel filter', 'show', 'lamp', ['FILTER', 'LR'], `ENG PARAMETERS|MONITOR
+    #IF THE OTHER COMES ON TOO
+    LAND|AS SOON AS PRACTICAL`),
+        T('fuel', 'fuellow', 'Combust\u00edvel com press\u00e3o baixa', 'Fuel pressure low', 'show', 'lamp', ['FUEL_LOW', 'LR'], `FUEL PUMP|ONE ON
+    #BOTH ON AND THE LIGHT STAYS
+    ALTITUDE|15000 FT OR BELOW
+    -OR
+    OPPOSITE FUEL PUMP|ON
+    CROSSFEED|OPEN
+    FUEL BALANCE|MONITOR`),
+        T('fuel', 'fuelcold', 'Combust\u00edvel frio', 'Fuel temperature low', 'show', 'lamp', ['FUEL_COLD', 'LR'], 'ALTITUDE|DESCEND TO WARMER AIR\nFUEL FILTER LIGHT|MONITOR'),
+        T('smoke', 'smokecabin', 'Fogo ou fuma\u00e7a na cabine', 'Cabin fire or smoke', 'show', 'smoke', 'SMOKE_CABIN', `!OXYGEN MASKS|DON, 100 %
+    !RECIRC + GASPER|OFF
+    !SMOKE GOGGLES|DON
+    !CREW COMM|ESTABLISH
+    FIRE EXTINGUISHER|AS REQUIRED
+    SMOKE CLEARING LIST|IF REQUIRED
+    LAND|NEAREST SUITABLE AIRPORT`),
+        T('smoke', 'evacuate', 'Retirar a fuma\u00e7a', 'Smoke clearing', 'list', 'normal', null, `#IF PRESSURIZED
+    ${MANUAL}
+    MAN CONTROLLER|AS REQUIRED
+    #TO CLEAR IT FASTER
+    PRESS MODE|DUMP
+    EMERG DESCENT|PERFORM
+    #IF NOT PRESSURIZED
+    RAM AIR|OPEN
+    PACKS|OFF
+    COCKPIT WINDOWS|OPEN BELOW 140 KT
+    PRESS MODE|DUMP
+    MAN CONTROLLER|UP`),
+        T('smoke', 'smokeair', 'Fuma\u00e7a do ar-condicionado', 'Air conditioning smoke', 'show', 'smoke', ['SMOKE_AIR', 'LR'], `T6 + NH + NL|CHECK BOTH ENGINES
+    #IF ABNORMAL
+    ENG SHUTDOWN LIST|PERFORM
+    #IF NORMAL
+    ENG BLEED (AFFECTED)|CLOSE
+    #IF THE SMOKE STOPS
+    CROSSBLEED|OPEN
+    #IF NOT
+    CROSSBLEED|CLOSE
+    PACK (AFFECTED)|OFF
+    -STILL THERE: TRY THE OTHER BLEED`),
+        T('smoke', 'smokeelec', 'Fuma\u00e7a el\u00e9trica', 'Electrical smoke', 'show', 'smoke', 'SMOKE_ELEC', `APU GEN|OFF
+    AUX GENS|OFF
+    ELEC EMERGENCY|EMERG
+    MAIN GENS|OFF
+    -WAIT 1 MIN
+    #IF THE SMOKE STOPS
+    AUX GEN 1|ON
+    AUX GEN 2|ON IF NO SMOKE
+    EMERG LIGHTS|OFF, ON FOR APPROACH
+    ${LOWALT}
+    LAND|AS SOON AS POSSIBLE
+    #IF IT RETURNS WITH AUX GEN 1
+    AUX GEN 1|OFF
+    RADIO MASTER NORMAL|OFF
+    MAIN GENS|ON
+    ELEC EMERGENCY|NORMAL
+    #IF IT NEVER STOPPED
+    BUS TIE 1|OFF
+    MAIN GEN 2|ON
+    ELEC EMERGENCY|NORMAL
+    #AND NOW IT STOPS
+    AUX GENS|ON
+    ALTITUDE|25000 FT OR BELOW
+    ANTI-SKID|OFF
+    LANDING GEAR|FREE FALL
+    #AND STILL DOES NOT STOP
+    INVERTERS|OFF
+    MAIN GEN 1|ON
+    BUS TIE 1|ON
+    AUX GENS|ON`),
+        T('smoke', 'smokebag', 'Fuma\u00e7a no bagageiro', 'Baggage smoke', 'show', 'bag', 'SMOKE_BAG', `!BAGGAGE BOTTLE|DISCHARGE
+    RECIRC + GASPER|OFF
+    ALTITUDE|MAINTAIN
+    LAND|WITHIN 60 MIN`),
+        T('smoke', 'smokewc', 'Fuma\u00e7a no banheiro', 'Toilet smoke', 'show', 'smoke', 'SMOKE_TOILET', `RECIRC FANS|OFF
+    CABIN CREW|NOTIFY
+    FIRE EXTINGUISHER|AS REQUIRED
+    LAND|NEAREST SUITABLE AIRPORT`),
+        T('ctl', 'trimrun', 'Compensador disparado', 'Trim runaway', 'real', 'trim', ['TRIM_RUN', 'UD'], `!CONTROL WHEEL|HOLD FIRMLY
+    !AP/TRIM DISC BUTTON|PRESS AND HOLD
+    !AP TRANSFER|OTHER COMPUTER
+    AP/TRIM DISC BUTTON|RELEASE
+    #IF IT STILL RUNS
+    BREAKERS D19 D20 D21|PULL FOR COMPUTER 1
+    BREAKERS D22 D23 D24|PULL FOR COMPUTER 2`),
+        T('ctl', 'trimjam', 'Compensador travado', 'Trim jammed', 'real', 'lost', 'TRIM_JAM', `AIRSPEED|KEEP THE TRIMMED ONE
+    LEVEL OFF|START 1000 FT EARLY
+    LANDING GEAR|DOWN
+    FLAPS|25
+    AIRSPEED|VREF25`),
+        T('ctl', 'jamail', 'Aileron travado', 'Ailerons jammed', 'list', 'list', null, `!CONTROL WHEELS|HOLD
+    !AUTOPILOT|OFF
+    !AILERON DISCONNECT|PULL
+    LANDING GEAR|DOWN
+    FLAPS|25
+    AIRSPEED|VREF25 + 5 KT`),
+        T('ctl', 'jamelev', 'Profundor travado', 'Elevator jammed', 'list', 'list', null, `!CONTROL WHEELS|HOLD
+    !AUTOPILOT|OFF
+    !ELEVATOR DISCONNECT|PULL
+    LANDING GEAR|DOWN
+    FLAPS|25
+    AIRSPEED|VREF25 + 15 KT
+    LANDING DISTANCE|+ 20 %`),
+        T('ctl', 'flapasym', 'Flap assim\u00e9trico', 'Flap asymmetry', 'show', 'flap', 'FLAP_ASYM', `FLAP RST + LEVER|DO NOT USE
+    FLAP DISPLAY|CHECK
+    #TWO BARS OR LESS
+    FLAPS|LAND AS THEY ARE
+    #MORE THAN TWO BARS
+    FLAP OVERRIDE|HOLD UNTIL EQUAL
+    FLAP LEVER|MATCH THE FLAPS
+    ${VREF}
+    LANDING DISTANCE|+ 73 % / + 16 %`),
+        T('ctl', 'flapctl', 'Falha no controle do flap', 'Flap control fault', 'show', 'flap', 'FLAP_CTL', `RADIO MASTER NORMAL|CHECK ON
+    FLAP DISPLAY|CHECK
+    FLAP RST|PRESS
+    #IF THE LIGHT STAYS ON
+    FLAP LEVER|MATCH THE FLAPS
+    ${VREF}`),
+        T('ctl', 'flapdis', 'Flap em desacordo', 'Flap disagreement', 'show', 'flap', 'FLAP_DIS', `FLAP RST + OVERRIDE|DO NOT USE
+    FLAP LEVER|BACK, THEN TRY AGAIN
+    #IF THE LIGHT STAYS ON
+    ${VREF}`),
+        T('ctl', 'sws', 'Aviso ADVANCED S.W.S.', 'ADVANCED S.W.S. light', 'show', 'lamp', 'SWS', 'AIRSPEED|APPROACH SPEED + 5 KT\nLANDING DISTANCE|+ 5 %'),
+        T('ctl', 'stall', 'Sistema de estol', 'Stall warning system', 'real', 'lost', ['STALL_SYS', 'N12'], 'STALL SWITCH (AFFECTED)|OFF\n#IF BOTH ARE LOST\nAIRSPEED|APPROACH SPEED + 5 KT'),
+        T('ctl', 'rudder', 'Leme inoperante', 'Rudder system inoperative', 'real', 'lost', ['RUDDER', 'GB'], 'RUDDER SW (AFFECTED)|OFF'),
+        T('ctl', 'overboost', 'Leme OVERBOOST', 'Rudder overboost', 'show', 'lamp', 'OVERBOOST', `GREEN RUDDER SW|OFF
+    #IF THE LIGHT GOES OUT
+    GREEN RUDDER SW|ON
+    -COMES BACK: LEAVE IT OFF
+    #IF IT STAYS ON
+    GREEN RUDDER SW|ON
+    BLUE RUDDER SW|OFF
+    #BELOW 120 KT
+    BOTH RUDDER SW|ON`),
+        T('ctl', 'pedals', 'Pedais travados', 'Pedals jammed', 'list', 'list', null, `POWER|ASYMMETRIC, AS NEEDED
+    #ABOVE 120 KT
+    BLUE RUDDER SW|OFF
+    #IF STILL JAMMED
+    BOTH RUDDER SW|OFF`),
+        T('ctl', 'rudspeed', 'RUDDER SPEED SW', 'RUDDER SPEED SW light', 'show', 'lamp', 'RUD_SPEED', '#ABOVE 120 KT\nGREEN RUDDER SW|OFF\n#BELOW 120 KT\nGREEN RUDDER SW|ON'),
+        T('ctl', 'yaw', 'Guinada sozinha', 'Unwanted yaw', 'real', 'yaw', ['YAW', 'LR'], `BOTH RUDDER SW|OFF
+    AUTOPILOT|OFF
+    YAW DAMPER|OFF`),
+        T('hyd', 'green', 'Perda do sistema verde', 'Green system lost', 'real', 'hyd', 'GREEN', `GREEN ELEC PUMP|OFF
+    ${FREEFALL}
+    FLAP RST + OVERRIDE|DO NOT USE
+    ${VREF}
+    LANDING DISTANCE|+ 88 %
+    -STEER WITH RUDDER AND BRAKES`),
+        T('hyd', 'blue', 'Perda do sistema azul', 'Blue system lost', 'real', 'hyd', 'BLUE', `BLUE ELEC PUMP|OFF
+    FLAP RST + OVERRIDE|DO NOT USE
+    ${VREF}
+    LANDING DISTANCE|+ 88 %
+    GPWS BREAKER H27|PULL IF REQUIRED`),
+        T('hyd', 'bothhyd', 'Perda dos dois sistemas', 'Both systems lost', 'real', 'hyd', 'HYD_BOTH', `AIRSPEED|BELOW 200 KT
+    ELEC HYD PUMPS|OFF
+    ${FREEFALL}
+    ${VREF}
+    AFTER TOUCHDOWN|REVERSE
+    EMERG BRAKE|8 TO 10 PULLS
+    TAXI|DO NOT`),
+        T('hyd', 'mainpump', 'Bomba do motor', 'Main pump lost', 'real', 'lost', ['HYD_PUMP', 'GB'], 'ELEC PUMP (AFFECTED)|ON'),
+        T('hyd', 'level', 'N\u00edvel baixo', 'Reservoir low level', 'show', 'lamp', ['HYD_LEVEL', 'GB'], 'HYD QUANTITY|MONITOR\n#IF EMPTY\nELEC PUMP (AFFECTED)|OFF\nSYSTEM LOST LIST|PERFORM'),
+        T('hyd', 'resair', 'Reservat\u00f3rio sem ar', 'Reservoir low pressure', 'show', 'lamp', 'HYD_AIR', '#IN FLIGHT\nHYD PRESSURE|MONITOR\n#ON GROUND\nENG OR APU BLEED|OPEN\n-STAYS ON: DO NOT TAKE OFF'),
+        T('hyd', 'hydfilter', 'Filtro hidr\u00e1ulico', 'Hydraulic filter', 'show', 'lamp', ['HYD_FILT', 'GB'], 'FLIGHT|CONTINUE\nAFTER LANDING|REPORT'),
+        T('hyd', 'hydhot', 'Fluido superaquecido', 'Fluid overheat', 'show', 'lamp', ['HYD_OVHT', 'GB'], 'LAND|AS SOON AS PRACTICAL'),
+        T('hyd', 'gearno', 'Trem n\u00e3o desce', 'Gear does not extend', 'real', 'gear', 'GEAR_CTL', `GEAR LEVER|DOWN
+    OVERRIDE SWITCH|DOORS
+    -WAIT 3 S
+    OVERRIDE SWITCH|GEAR/DOORS
+    GEAR LIGHTS|CHECK 3 GREEN
+    OVERRIDE SWITCH|NORMAL
+    #IF IT STILL DOES NOT EXTEND
+    ${FREEFALL}`),
+        T('hyd', 'gearind', 'Luzes do trem em desacordo', 'Gear lights disagree', 'show', 'lamp', 'GEAR_IND', 'GEAR LIGHTS|TEST\nGEAR LEVER|CYCLE\nGEAR LIGHTS|TRUST THE RIGHT SEQUENCE'),
+        T('hyd', 'gearup', 'Alavanca n\u00e3o sobe', 'Gear lever will not go up', 'list', 'list', null, '!DOWNLOCK REL|PRESS\n!GEAR LEVER|UP'),
+        T('hyd', 'antiskid', 'Antiderrapante', 'Anti-skid', 'real', 'lost', ['ANTISKID', 'IO'], `-INOP SHOWS WITH THE GEAR LEVER DOWN
+    ANTI-SKID (AFFECTED)|OFF
+    AFTER TOUCHDOWN|REVERSE FIRST
+    BRAKES|LIGHT, ON AND OFF
+    LANDING DISTANCE|X 1.80, FLAPS 45`),
+        T('hyd', 'steer', 'Dire\u00e7\u00e3o do nariz', 'Nose wheel steering', 'real', 'lost', 'STEER', `ANTI-SKID|CHECK ON
+    TAXI|DIFFERENTIAL BRAKING
+    POWER|ASYMMETRIC, AS NEEDED
+    TILLER|NOT ABOVE 60 KT`),
+        T('ice', 'wshot', 'Para-brisa superaquecido', 'Windshield overheat', 'show', 'lamp', ['WS_OVHT', 'LR'], `!W/S HEAT (AFFECTED)|OFF
+    ICING|EXIT / AVOID
+    #STILL ON, AFTER LANDING
+    BUS TIE 2|OFF
+    MAIN GEN 2|OFF
+    AUX GENS|OFF`),
+        T('ice', 'wsheat', 'Aquecimento do para-brisa', 'Windshield heat', 'real', 'lost', ['WS_HEAT', 'LR'], 'W/S HEAT (AFFECTED)|OFF\nWIPER (AFFECTED)|DO NOT USE'),
+        T('ice', 'lowspeed', 'LOW SPEED no gelo', 'LOW SPEED in icing', 'show', 'lamp', 'LOW_SPEED', '!AIRSPEED|ABOVE 165 KT\n!DE-ICE BOOTS|TIMER 1 OR 2\nAUTOPILOT|AS REQUIRED\nICING|EXIT IF SEVERE'),
+        T('ice', 'boots', 'Degelador da asa', 'Leading edge boots', 'show', 'lamp', ['BOOTS', 'LR'], `ENG BLEEDS|LOW OR AUTO
+    DE-ICE BOOTS|OFF
+    -WAIT 5 S
+    DE-ICE BOOTS|OTHER TIMER
+    #IF ONE BOOT STAYS FAILED
+    FLAPS|25
+    AIRSPEED|VREF25 + 5 KT
+    #IF MORE THAN ONE
+    ICING|EXIT / AVOID`),
+        T('ice', 'monitor', 'Monitor de degelo', 'De-ice monitor', 'show', 'lamp', 'MONITOR', 'DE-ICE MONITOR|TEST\nICING|EXIT / AVOID'),
+        T('ice', 'propice', 'Degelo da h\u00e9lice', 'Propeller heat', 'show', 'lamp', ['PROP_ICE', 'LR'], 'PROP DE-ICE|OTHER TIMER\n#IF THE LIGHT STAYS ON\nICING|EXIT / AVOID'),
+        T('ice', 'inlet', 'Entrada de ar do motor', 'Engine air inlet', 'real', 'mend', ['INLET', 'LR'], 'ENG BLEEDS|LOW OR AUTO\nINLET DE-ICE (AFFECTED)|OFF\nICING|EXIT / AVOID'),
+        T('ice', 'pitot', 'Aquecimento do pitot', 'Pitot heat', 'real', 'lost', ['PITOT', 'LRA'], 'AIRSPEED + ALTITUDE|CROSSCHECK\nICING|EXIT / AVOID'),
+        T('ice', 'aoa', 'Sensor de \u00e2ngulo de ataque', 'Angle of attack sensor', 'show', 'lamp', ['AOA', 'LR'], 'AOA HEAT (AFFECTED)|OFF\n#IF BOTH ARE LOST\nAIRSPEED|APPROACH SPEED + 5 KT\nLANDING DISTANCE|+ 5 %'),
+        T('ice', 'slip', 'Sensor de derrapagem', 'Sideslip sensor', 'show', 'lamp', 'SLIP', 'SLIP HEAT|OFF\nAIRSPEED|APPROACH SPEED + 5 KT'),
+        T('ice', 'tat', 'Sensor TAT', 'TAT sensor', 'show', 'lamp', 'TAT', 'FLIGHT|CONTINUE'),
+        T('nav', 'ahrs', 'AHRS', 'AHRS', 'real', 'mend', ['AHRS', 'N12'], `ATT + HDG XFR (AFFECTED)|PRESS
+    -FOR AHRS 1: G18 G19, FOR 2: G20 G21
+    AHRS BREAKERS|PULL BOTH
+    BACKUP BATT|OFF 10 S, THEN ARM
+    AHRS BREAKERS|PUSH IN
+    -70 S ON GROUND, 18 S IN FLIGHT`),
+        T('nav', 'attitude', 'Atitudes diferentes', 'Attitudes disagree', 'show', 'lamp', 'ATTITUDE', 'ATT/HDG MONITOR|PRESS\nSTANDBY HORIZON|COMPARE\nATT XFR|FROM THE GOOD SIDE'),
+        T('nav', 'dpu', 'Bandeira DPU FAIL', 'DPU FAIL flag', 'real', 'display', ['DISPLAY', 'LR'], 'DSPL XFR (AFFECTED)|PRESS'),
+        T('nav', 'tube', 'EADI apagado', 'EADI blank', 'real', 'display', ['TUBE', 'LR'], 'COMPOSITE (AFFECTED)|EHSI'),
+        T('nav', 'xdata', 'Bandeira XDTA', 'XDTA flag', 'show', 'lamp', 'XDATA', 'DSPL XFR|ONE SIDE\nBOTH SIDES|COMPARE'),
+        T('nav', 'adc', 'Bandeira SPD', 'SPD flag', 'show', 'lamp', 'ADC', 'AIRSPEED|USE THE DIAL\nBOTH SIDES|COMPARE'),
+        T('nav', 'efishot', 'EFIS superaquecido', 'EFIS overheat', 'show', 'lamp', 'EFIS_HOT', '-NO CREW ACTION\nDISPLAYS|MONITOR'),
+        T('nav', 'apcomp', 'Computador do piloto autom\u00e1tico', 'Autopilot computer', 'real', 'ap', ['AP_COMP', 'N12'], 'AP TRANSFER|OTHER COMPUTER\nAUTOPILOT|ENGAGE\n#IF IT DROPS AGAIN\nAUTOPILOT|OFF'),
+        T('nav', 'apservo', 'Servo do piloto autom\u00e1tico', 'Autopilot servo', 'show', 'lamp', ['AP_SERVO', 'AER'], 'AUTOPILOT|OFF\nAP TRANSFER|OTHER COMPUTER\nAUTOPILOT|ENGAGE\n#IF THE LIGHT RETURNS\nAUTOPILOT|OFF'),
+        T('nav', 'aptrim', 'Compensa\u00e7\u00e3o do piloto autom.', 'Autopilot trim', 'show', 'lamp', 'AP_TRIM', 'CONTROL WHEEL|HOLD FIRMLY\nAUTOPILOT|OFF\nAP TRANSFER|OTHER COMPUTER\nAUTOPILOT|ENGAGE'),
+        T('nav', 'hardover', 'Piloto autom\u00e1tico puxa forte', 'Autopilot hardover', 'list', 'list', null, 'AUTOPILOT|OFF\nAIRPLANE|RECOVER BY HAND'),
+        T('nav', 'gpws', 'GPWS falhou ou alarme falso', 'GPWS failed or false alert', 'list', 'list', null, 'FLIGHT|CONTINUE\n#IF THE ALERT IS FALSE\nGPWS BREAKER J25|PULL'),
+        T('land', 'ditching', 'Pouso na \u00e1gua', 'Ditching', 'list', 'normal', null, `ATC + CABIN CREW|NOTIFY
+    TRANSPONDER|7700
+    ELT|ON
+    EMERG LIGHTS|ON
+    PASSENGERS|VESTS ON, BELTS ON
+    CABIN BELOW 10000 FT|DEPRESSURIZE
+    BREAKERS H8 + J25|PULL
+    BACKUP BATT|OFF, IF GENS ON
+    #AT 1000 FT
+    PACKS|OFF
+    ENG BLEEDS|CLOSE
+    LANDING GEAR|UP
+    FLAPS|45
+    AIRSPEED|VREF45
+    #BEFORE TOUCHDOWN
+    DESCENT RATE|BELOW 180 FPM
+    PITCH|4 DEG NOSE UP
+    -LAND ALONG THE WAVES
+    #ON THE WATER
+    CONDITION LEVERS|FUEL CUTOFF
+    FIRE HANDLES|PULL BOTH
+    EVACUATION LIST|OVERWING EXITS`),
+        T('land', 'forced', 'Pouso for\u00e7ado', 'Forced landing', 'list', 'normal', null, `AIRSPEED|1.3 VS MIN
+    ATC + CABIN CREW|NOTIFY
+    TRANSPONDER|7700
+    ELT|ON
+    EMERG LIGHTS|ON
+    PASSENGERS|PREPARE
+    CABIN BELOW 10000 FT|DEPRESSURIZE
+    LANDING GEAR|AS THE GROUND ALLOWS
+    FLAPS|45, IF AVAILABLE
+    AIRSPEED|VREF45
+    #IF A CRASH IS CERTAIN
+    FIRE HANDLES|PULL BOTH
+    APU SHUTOFF/EXTG|CLOSE
+    PWR SELECT|OFF
+    #STOPPED
+    EVACUATION LIST|PERFORM`),
+        T('land', 'evac', 'Evacua\u00e7\u00e3o', 'Evacuation', 'list', 'normal', null, `!PARK BRAKE|SET
+    !ATC|NOTIFY
+    !CONDITION LEVERS|FUEL CUTOFF
+    !APU|SHUT DOWN
+    !CABIN|DEPRESSURIZE
+    !FIRE HANDLES|PULL BOTH
+    !BOTTLES|IF REQUIRED
+    !EMERG LIGHTS|ON
+    !EVACUATION|START, SAFE SIDE
+    !BACKUP BATT|OFF
+    !PWR SELECT|OFF`),
+        T('land', 'bird', 'Colis\u00e3o com p\u00e1ssaro', 'Bird strike', 'list', 'list', null, `#COCKPIT
+    WINDSHIELD LIST|PERFORM
+    #WING OR TAIL
+    AIRPLANE|TRIM
+    CONTROL CHECK|AT SAFE ALTITUDE
+    LANDING SPEED|CHOOSE A SAFE ONE
+    #PROPELLER
+    PRESSURIZATION|MONITOR
+    PROP RPM|REDUCE
+    ENG SHUTDOWN LIST|IF IT SHAKES`),
+        T('land', 'windshield', 'Para-brisa trincado', 'Cracked windshield', 'list', 'list', null, `W/S HEAT|AFFECTED SIDE OFF
+    CABIN DIFF PRESSURE|REDUCE
+    AIRSPEED|REDUCE
+    MASK OR GOGGLES|DON
+    #IF IT BREAKS
+    CABIN|DEPRESSURIZE
+    COCKPIT DOOR|CLOSE
+    ${LOWALT}
+    #NO VIEW ON EITHER SIDE
+    AIRSPEED|BELOW 140 KT
+    SIDE WINDOW|REMOVE`),
+        T('land', 'door', 'Porta destravada', 'Door light', 'show', 'lamp', ['DOOR', 'DOOR'], `#FORWARD
+    SEAT BELTS|ON
+    CABIN CREW|CHECK LOCK MARKS
+    ${LOWALT}
+    CABIN|DEPRESSURIZE
+    DOOR HANDLE|PUSH
+    LAND|NEAREST SUITABLE AIRPORT
+    #CARGO
+    MANEUVERS|SMOOTH
+    BEFORE TAKEOFF|CHECK BY EYE
+    #SERVICE
+    AIRSPEED|KEEP IT LOW`),
+        T('land', 'cold', 'Pouso abaixo de -40 \u00b0C', 'Landing below -40 \u00b0C', 'list', 'normal', null, 'DESCENT RATE|BELOW 300 FPM\nAFTER LANDING|REPORT'),
+        T('land', 'damage', 'Dano estrutural', 'Structural damage', 'list', 'list', null, `AIRSPEED|BELOW 170 KT IF ROUGH
+    LOAD|BELOW 1.7 G
+    AILERON + RUDDER|BELOW 30 %
+    #FUSELAGE DAMAGED
+    ${MANUAL}
+    MAN CONTROLLER|UP
+    ${LOWALT}
+    #CABIN DIFF AT ZERO
+    PRESS MODE|DUMP
+    #LANDING
+    DESCENT RATE|BELOW 300 FPM`),
+    ];
+    // ---- what the aircraft can answer by itself; i = the affected side, 1 or 2 ----
+    const get = (s, n) => s.get(n, 'number'), on = (s, n) => s.get(n, 'bool') > 0, sw$1 = (s, id) => get(s, 'L:EMB120_SW_' + id), out = (s, id) => on(s, 'L:EMB120_CB_' + id);
+    const pct = (s, n) => s.get(n, 'percent'), two = (f) => f(1) && f(2), kt = (s) => s.get('AIRSPEED INDICATED', 'knots'), ft = (s) => s.get('INDICATED ALTITUDE', 'feet');
+    const flap = (s) => s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees'), legs = (s, f) => ['LEFT', 'CENTER', 'RIGHT'].every((g) => f(pct(s, `GEAR ${g} POSITION`)));
+    const alt = (s, i) => on(s, `GENERAL ENG MASTER ALTERNATOR:${i}`), pumps = (i) => (i === 1 ? ['PMP_LF', 'PMP_LR'] : ['PMP_RF', 'PMP_RR']);
+    const MEASURES = {
+        'POWER LEVER|FLT IDLE': (s, i) => pct(s, `GENERAL ENG THROTTLE LEVER POSITION:${i}`) < 3, 'POWER LEVERS|FLT IDLE': (s) => two((k) => pct(s, `GENERAL ENG THROTTLE LEVER POSITION:${k}`) < 3),
+        'CONDITION LEVER|FEATHER': (s, i) => pct(s, `GENERAL ENG PROPELLER LEVER POSITION:${i}`) < 3, 'CONDITION LEVER|FUEL CUTOFF': (s, i) => pct(s, `GENERAL ENG MIXTURE LEVER POSITION:${i}`) < 1, 'CONDITION LEVERS|FUEL CUTOFF': (s) => two((k) => pct(s, `GENERAL ENG MIXTURE LEVER POSITION:${k}`) < 1),
+        'CONDITION LEVERS|MAX RPM': (s) => two((k) => pct(s, `GENERAL ENG PROPELLER LEVER POSITION:${k}`) > 97), 'ELEC FEATHER|FEATHER': (s, i) => sw$1(s, `FTHR${i}`) > 0, 'ELEC FEATHER|FEATHER IF NEEDED': (s, i) => sw$1(s, `FTHR${i}`) > 0 || on(s, `PROP FEATHERED:${i}`),
+        'FIRE HANDLE|PULL': (s, i) => on(s, `L:EMB120_FIRE_HANDLE_${i}`), 'FIRE HANDLES|PULL BOTH': (s) => two((k) => on(s, `L:EMB120_FIRE_HANDLE_${k}`)), 'BOTTLE A|DISCHARGE': (s, i) => get(s, 'L:EMB120_AGENT_A') === i, 'BOTTLE B|DISCHARGE': (s, i) => get(s, 'L:EMB120_AGENT_B') === i, 'BOTTLE B|IF REQUIRED': (s, i) => get(s, 'L:EMB120_AGENT_B') === i, 'BAGGAGE BOTTLE|DISCHARGE': (s) => get(s, 'L:EMB120_AGENT_BAG') > 0,
+        'MAIN GEN (AFFECTED)|OFF': (s, i) => !alt(s, i), 'MAIN GEN (AFFECTED)|ON': (s, i) => alt(s, i), 'MAIN GENS|OFF': (s) => two((k) => !alt(s, k)), 'MAIN GENS|ON': (s) => two((k) => alt(s, k)), 'MAIN GEN 1|ON': (s) => alt(s, 1), 'MAIN GEN 2|ON': (s) => alt(s, 2), 'MAIN GEN 2|OFF': (s) => !alt(s, 2),
+        'AUX GEN (AFFECTED)|OFF': (s, i) => sw$1(s, `AUXG${i}`) === 0, 'AUX GENS|OFF': (s) => two((k) => sw$1(s, `AUXG${k}`) === 0), 'AUX GENS|ON': (s) => two((k) => sw$1(s, `AUXG${k}`) > 0), 'AUX GEN 1|ON': (s) => sw$1(s, 'AUXG1') > 0, 'AUX GEN 1|OFF': (s) => sw$1(s, 'AUXG1') === 0,
+        'ELEC EMERGENCY|EMERG': (s) => sw$1(s, 'EMERG') > 0, 'ELEC EMERGENCY|NORMAL': (s) => sw$1(s, 'EMERG') === 0, 'PWR SELECT|OFF': (s) => !on(s, 'ELECTRICAL MASTER BATTERY:1') && sw$1(s, 'EXT') === 0, 'PWR SELECT|BATT': (s) => on(s, 'ELECTRICAL MASTER BATTERY:1'), 'BUS TIES|OFF': (s) => two((k) => sw$1(s, `TIE${k}`) === 0), 'BUS TIE 1|OFF': (s) => sw$1(s, 'TIE1') === 0, 'BUS TIE 1|ON': (s) => sw$1(s, 'TIE1') > 0, 'BUS TIE 2|OFF': (s) => sw$1(s, 'TIE2') === 0,
+        'INVERTER (AFFECTED)|OFF': (s, i) => sw$1(s, `INV${i}`) === 0, 'INVERTERS|OFF': (s) => two((k) => sw$1(s, `INV${k}`) === 0), 'RADIO MASTER NORMAL|OFF': (s) => sw$1(s, 'RMN') === 0, 'RADIO MASTER NORMAL|CHECK ON': (s) => sw$1(s, 'RMN') > 0, 'BACKUP BATT|OFF': (s) => sw$1(s, 'BKB') === 0,
+        'APU + APU GEN|START / ON': (s) => pct(s, 'APU PCT RPM') > 95 && on(s, 'APU GENERATOR SWITCH:1'), 'APU GEN|OFF': (s) => !on(s, 'APU GENERATOR SWITCH:1'), 'APU|SHUT DOWN': (s) => pct(s, 'APU PCT RPM') < 50, 'APU MASTER|OFF': (s) => get(s, 'L:EMB120_APU_MASTER') === 0, 'APU BLEED|CLOSE': (s) => !on(s, 'BLEED AIR APU'), 'APU BLEED (IF LEFT)|CLOSE': (s) => !on(s, 'BLEED AIR APU'),
+        'APU SHUTOFF/EXTG|CLOSE': (s) => sw$1(s, 'APUSOV') > 0, 'APU SHUTOFF/EXTG|EXTG': (s) => sw$1(s, 'APUSOV') === 2, 'BREAKER C15|PULL': (s) => out(s, 'C15'),
+        'AUTOFEATHER|OFF': (s) => sw$1(s, 'AFTHR') === 0, 'PROP SYNC|OFF': (s) => sw$1(s, 'PSYNC') === 0, 'FUEL PUMPS (AFFECTED)|OFF': (s, i) => pumps(i).every((k) => sw$1(s, k) === 0), 'RIGHT FUEL PUMPS|OFF': (s) => pumps(2).every((k) => sw$1(s, k) === 0), 'FUEL PUMP|ONE ON': (s, i) => pumps(i).some((k) => sw$1(s, k) === 2), 'OPPOSITE FUEL PUMP|ON': (s, i) => pumps(3 - i).some((k) => sw$1(s, k) === 2), 'CROSSFEED|OPEN': (s) => sw$1(s, 'XFEED') > 0, 'CROSSFEED|CLOSE': (s) => sw$1(s, 'XFEED') === 0,
+        'EEC (AFFECTED)|MAN': (s, i) => sw$1(s, `EEC${i}`) === 0, 'BETA BREAKER C2 / C3|PULL AFFECTED': (s, i) => out(s, `C${1 + i}`), 'IGNITION|AUTO': (s, i) => get(s, `TURB ENG IGNITION SWITCH EX1:${i}`) === 1, 'IGNITION|OFF': (s, i) => get(s, `TURB ENG IGNITION SWITCH EX1:${i}`) === 0,
+        'ENG BLEED (AFFECTED)|CLOSE': (s, i) => sw$1(s, `BLD${i}`) === 0, 'ENG BLEED (AFFECTED)|LOW': (s, i) => sw$1(s, `BLD${i}`) === 1, 'ENG BLEED (AFFECTED)|AUTO': (s, i) => sw$1(s, `BLD${i}`) === 2, 'ENG BLEEDS|LOW OR AUTO': (s) => two((k) => sw$1(s, `BLD${k}`) > 0), 'ENG BLEEDS|CLOSE': (s) => two((k) => sw$1(s, `BLD${k}`) === 0), 'CROSSBLEED|OPEN': (s) => sw$1(s, 'XBLD') > 0, 'CROSSBLEED|CLOSE': (s) => sw$1(s, 'XBLD') === 0,
+        'PACK (AFFECTED)|OFF': (s, i) => sw$1(s, `PACK${i}`) === 0, 'PACK (AFFECTED)|LOW': (s, i) => sw$1(s, `PACK${i}`) === 1, 'PACK (AFFECTED)|NORM': (s, i) => sw$1(s, `PACK${i}`) === 2, 'PACK (AFFECTED)|LOW OR NORM': (s, i) => [1, 2].includes(sw$1(s, `PACK${i}`)), 'PACKS|OFF': (s) => two((k) => sw$1(s, `PACK${k}`) === 0), 'TEMP KNOB (AFFECTED)|FULL COLD': (s, i) => sw$1(s, `TEMP${i}`) <= 5, 'RAM AIR|OPEN': (s) => sw$1(s, 'RAM') > 0,
+        'PRESS MODE|MAN': (s) => sw$1(s, 'PRSYS') === 1, 'PRESS MODE|DUMP': (s) => sw$1(s, 'PRSYS') === 2, 'RECIRC + GASPER|OFF': (s) => two((k) => sw$1(s, `RECIRC${k}`) === 0) && sw$1(s, 'GASP') === 0, 'RECIRC FANS|OFF': (s) => two((k) => sw$1(s, `RECIRC${k}`) === 0), 'ALTITUDE|25000 FT OR BELOW': (s) => ft(s) <= 25200, 'ALTITUDE|15000 FT OR BELOW': (s) => ft(s) <= 15200,
+        'LANDING GEAR|DOWN': (s) => legs(s, (v) => v > 99), 'LANDING GEAR|UP': (s) => legs(s, (v) => v < 1), 'FLAPS|15': (s) => Math.abs(flap(s) - 15) < 1, 'FLAPS|25': (s) => Math.abs(flap(s) - 25) < 1, 'FLAPS|45': (s) => Math.abs(flap(s) - 45) < 1,
+        'FREE FALL SELECTOR|EMERGENCY': (s) => on(s, 'L:EMB120_FF_SEL'), 'NOSE GEAR|PULL, WAIT GREEN': (s) => pct(s, 'GEAR CENTER POSITION') > 99, 'LEFT GEAR|PULL, WAIT GREEN': (s) => pct(s, 'GEAR LEFT POSITION') > 99, 'RIGHT GEAR|PULL, WAIT GREEN': (s) => pct(s, 'GEAR RIGHT POSITION') > 99, 'GEAR LIGHTS|CHECK 3 GREEN': (s) => legs(s, (v) => v > 99),
+        'OVERRIDE SWITCH|DOORS': (s) => get(s, 'L:EMB120_GEAR_OVRD') >= 1, 'OVERRIDE SWITCH|GEAR/DOORS': (s) => get(s, 'L:EMB120_GEAR_OVRD') === 2, 'AILERON DISCONNECT|PULL': (s) => on(s, 'L:EMB120_AIL_DISC'), 'ELEVATOR DISCONNECT|PULL': (s) => on(s, 'L:EMB120_ELEV_DISC'),
+        'AUTOPILOT|OFF': (s) => !on(s, 'AUTOPILOT MASTER'), 'AUTOPILOT|ENGAGE': (s) => on(s, 'AUTOPILOT MASTER'), 'YAW DAMPER|OFF': (s) => !on(s, 'AUTOPILOT YAW DAMPER'), 'RUDDER SW (AFFECTED)|OFF': (s, i) => sw$1(s, `RUD${i}`) === 0, 'GREEN RUDDER SW|OFF': (s) => sw$1(s, 'RUD1') === 0, 'GREEN RUDDER SW|ON': (s) => sw$1(s, 'RUD1') > 0, 'BLUE RUDDER SW|OFF': (s) => sw$1(s, 'RUD2') === 0, 'BOTH RUDDER SW|OFF': (s) => two((k) => sw$1(s, `RUD${k}`) === 0), 'BOTH RUDDER SW|ON': (s) => two((k) => sw$1(s, `RUD${k}`) > 0),
+        'BREAKERS D19 D20 D21|PULL FOR COMPUTER 1': (s) => ['D19', 'D20', 'D21'].every((b) => out(s, b)), 'BREAKERS D22 D23 D24|PULL FOR COMPUTER 2': (s) => ['D22', 'D23', 'D24'].every((b) => out(s, b)), 'AHRS BREAKERS|PULL BOTH': (s, i) => (i === 1 ? ['G18', 'G19'] : ['G20', 'G21']).every((b) => out(s, b)), 'BREAKERS H8 + J25|PULL': (s) => out(s, 'H8') && out(s, 'J25'), 'GPWS BREAKER H27|PULL IF REQUIRED': (s) => out(s, 'H27'), 'GPWS BREAKER J25|PULL': (s) => out(s, 'J25'),
+        'GREEN ELEC PUMP|OFF': (s) => sw$1(s, 'HYD1') === 0, 'BLUE ELEC PUMP|OFF': (s) => sw$1(s, 'HYD2') === 0, 'ELEC HYD PUMPS|OFF': (s) => two((k) => sw$1(s, `HYD${k}`) === 0), 'ELEC PUMP (AFFECTED)|ON': (s, i) => sw$1(s, `HYD${i}`) === 2, 'ELEC PUMP (AFFECTED)|OFF': (s, i) => sw$1(s, `HYD${i}`) === 0,
+        'EMERG LIGHTS|OFF, ON FOR APPROACH': (s) => sw$1(s, 'EMLT') === 0, 'ELT|ON': (s) => sw$1(s, 'ELT') > 0,
+        'ANTI-SKID|OFF': (s) => sw$1(s, 'ASK_O') + sw$1(s, 'ASK_I') === 0, 'ANTI-SKID|CHECK ON': (s) => sw$1(s, 'ASK_O') > 0 && sw$1(s, 'ASK_I') > 0, 'ANTI-SKID (AFFECTED)|OFF': (s, i) => sw$1(s, i === 1 ? 'ASK_O' : 'ASK_I') === 0, 'W/S HEAT (AFFECTED)|OFF': (s, i) => sw$1(s, `WSH${i}`) === 0, 'R WINDSHIELD HEAT|OFF': (s) => sw$1(s, 'WSH2') === 0, 'INLET DE-ICE (AFFECTED)|OFF': (s, i) => sw$1(s, `INL${i}`) === 0, 'AOA HEAT (AFFECTED)|OFF': (s, i) => sw$1(s, `AOA${i}`) === 0, 'SLIP HEAT|OFF': (s) => sw$1(s, 'SLIP') === 0, 'STALL SWITCH (AFFECTED)|OFF': (s, i) => sw$1(s, `STLS${i}`) > 0,
+        'DE-ICE BOOTS|OFF': (s) => sw$1(s, 'LETMR') === 1, 'DE-ICE BOOTS|TIMER 1 OR 2': (s) => sw$1(s, 'LETMR') !== 1, 'AIRSPEED|ABOVE 165 KT': (s) => kt(s) > 165, 'AIRSPEED|BELOW 200 KT': (s) => kt(s) < 200, 'AIRSPEED|BELOW 140 KT': (s) => kt(s) < 140, 'AIRSPEED|125 KT MIN': (s) => kt(s) >= 125, 'AIRSPEED|110 KT OR MORE': (s) => kt(s) >= 110,
+        'DSPL XFR (AFFECTED)|PRESS': (s, i) => sw$1(s, `DSPX_${i}`) > 0, 'ATT + HDG XFR (AFFECTED)|PRESS': (s, i) => sw$1(s, `ATTX_${i}`) > 0 && sw$1(s, `HDGX_${i}`) > 0, 'COMPOSITE (AFFECTED)|EHSI': (s, i) => sw$1(s, `COMP_${i}`) === 2, 'PARK BRAKE|SET': (s) => on(s, 'BRAKE PARKING POSITION'), 'SEAT BELTS|ON': (s) => sw$1(s, 'BELTS') > 0, 'NO SMOKING|ON': (s) => sw$1(s, 'NOSMK') === 2, 'EMERG LIGHTS|ON': (s) => sw$1(s, 'EMLT') === 2, 'TRANSPONDER|7700': (s) => s.get('TRANSPONDER CODE:1', 'number') === 7700,
+    };
+    /** Steps done by a tap here, since the cockpit has no way to do them: the bottles. */
+    const BOTTLES = { 'BOTTLE A|DISCHARGE': 'A', 'BOTTLE B|DISCHARGE': 'B', 'BOTTLE B|IF REQUIRED': 'B', 'BAGGAGE BOTTLE|DISCHARGE': 'BAG' };
 
     /** The tablet's words in French, German, Italian and Spanish, by the English ones. Where one English word stands for two things, the Portuguese one follows after a '#'. {0} is the first value. tools/test-efb.mjs checks that none is missing. */
     const WORDS = {
@@ -1769,6 +2598,167 @@
         'Airspeed 2, EEC 2, right front pump, ignition 2, gear control, engine 2 torque and T6, blue rudder, APU fire, pitot 1, left landing light': ['An\u00e9mom\u00e8tre 2, EEC 2, pompe avant droite, allumage 2, commande du train, couple et T6 du moteur 2, direction bleue, feu APU, pitot 1, phare gauche', 'Fahrtmesser 2, EEC 2, vordere Pumpe rechts, Z\u00fcndung 2, Fahrwerksteuerung, Torque und T6 Triebwerk 2, Seitenruder blau, APU-Feuer, Pitot 1, Landelicht links', 'Anemometro 2, EEC 2, pompa anteriore destra, accensione 2, comando carrello, coppia e T6 motore 2, timone blu, fuoco APU, pitot 1, faro sinistro', 'Anem\u00f3metro 2, EEC 2, bomba delantera derecha, encendido 2, mando del tren, torque y T6 del motor 2, tim\u00f3n azul, fuego de la APU, pitot 1, faro izquierdo'],
         'EADI and EHSI of both sides, MFD, radar, VOR, DME, ADF 2, VHF 2, radio altimeter. ADF 1 and transponder 1 are on the emergency one': ['EADI et EHSI des deux c\u00f4t\u00e9s, MFD, radar, VOR, DME, ADF 2, VHF 2, radioaltim\u00e8tre. ADF 1 et transpondeur 1 sont sur la barre de secours', 'EADI und EHSI beider Seiten, MFD, Radar, VOR, DME, ADF 2, VHF 2, Funkh\u00f6henmesser. ADF 1 und Transponder 1 h\u00e4ngen an der Notschiene', 'EADI ed EHSI dei due lati, MFD, radar, VOR, DME, ADF 2, VHF 2, radioaltimetro. ADF 1 e transponder 1 sono su quella di emergenza', 'EADI y EHSI de ambos lados, MFD, radar, VOR, DME, ADF 2, VHF 2, radioalt\u00edmetro. ADF 1 y transpondedor 1 est\u00e1n en la de emergencia'],
         'Clock, courtesy light, extinguishers, shut-off valves, entry door': ["Montre, \u00e9clairage de courtoisie, extincteurs, robinets coupe-feu, porte d'entr\u00e9e", 'Uhr, Einstiegslicht, L\u00f6scher, Absperrventile, Eingangst\u00fcr', "Orologio, luce di cortesia, estintori, valvole di intercettazione, porta d'ingresso", 'Reloj, luz de cortes\u00eda, extintores, v\u00e1lvulas de corte, puerta de entrada'],
+        // emergencies
+        'Air and cabin': ['Air et cabine', 'Luft und Kabine', 'Aria e cabina', 'Aire y cabina'],
+        'Electrical': ['\u00c9lectrique', 'Elektrik', 'Elettrico', 'El\u00e9ctrico'],
+        'Propeller and fuel': ['H\u00e9lice et carburant', 'Propeller, Kraftstoff', 'Elica e carburante', 'H\u00e9lice y combustible'],
+        'Smoke': ['Fum\u00e9e', 'Rauch', 'Fumo', 'Humo'],
+        'Flight controls': ['Commandes de vol', 'Flugsteuerung', 'Comandi di volo', 'Mandos de vuelo'],
+        'Hydraulics and gear': ['Hydraulique et train', 'Hydraulik, Fahrwerk', 'Idraulico e carrello', 'Hidr\u00e1ulico y tren'],
+        'Displays and autopilot': ['\u00c9crans et pilote auto', 'Anzeigen, Autopilot', 'Schermi e autopilota', 'Pantallas y autopiloto'],
+        'Landing and other': ['Atterrissage, divers', 'Landung, Sonstiges', 'Atterraggio e altro', 'Aterrizaje y otros'],
+        'Green': ['Vert', 'Gr\u00fcn', 'Verde', 'Verde'],
+        'Blue': ['Bleu', 'Blau', 'Blu', 'Azul'],
+        '1': ['1', '1', '1', '1'],
+        '2': ['2', '2', '2', '2'],
+        'Nose up': ['Nez haut', 'Nase hoch', 'Muso su', 'Morro arriba'],
+        'Nose down': ['Nez bas', 'Nase tief', 'Muso gi\u00f9', 'Morro abajo'],
+        'Forward': ['Avant', 'Vorn', 'Anteriore', 'Delantera'],
+        'Cargo': ['Soute', 'Fracht', 'Merci', 'Carga'],
+        'Service': ['Service', 'Service', 'Servizio', 'Servicio'],
+        'The warning comes on, with its voice where it has one. The system itself goes on working.': ["L'alarme s'allume, avec sa voix si elle en a une. Le syst\u00e8me continue de fonctionner.", 'Die Warnung leuchtet, mit Stimme, wo es eine gibt. Das System selbst arbeitet weiter.', "L'avviso si accende, con la voce se esiste. Il sistema continua a funzionare.", 'El aviso se enciende, con su voz si la tiene. El sistema sigue funcionando.'],
+        'The warning comes on and the system stops. The step in the list mends it, as on the aircraft.': ["L'alarme s'allume et le syst\u00e8me s'arr\u00eate. L'action de la liste le r\u00e9tablit, comme dans l'avion.", 'Die Warnung leuchtet und das System f\u00e4llt aus. Der Schritt der Liste behebt es, wie im Flugzeug.', "L'avviso si accende e il sistema si ferma. L'azione della lista lo ripristina, come sull'aereo.", 'El aviso se enciende y el sistema se para. La acci\u00f3n de la lista lo resuelve, como en el avi\u00f3n.'],
+        'The system really stops and comes back only when you end the failure.': ["Le syst\u00e8me s'arr\u00eate vraiment et ne revient que lorsque vous terminez la panne.", 'Das System f\u00e4llt wirklich aus und kommt erst zur\u00fcck, wenn Sie die St\u00f6rung beenden.', 'Il sistema si ferma davvero e torna solo quando termini il guasto.', 'El sistema se para de verdad y solo vuelve cuando usted termina la falla.'],
+        'The cabin altitude climbs on the gauges, with light and voice. The sim shows no passengers and no effect on the pilot.': ["L'altitude cabine monte aux instruments, avec voyant et voix. Le simulateur ne montre ni passagers ni effet sur le pilote.", 'Die Kabinenh\u00f6he steigt an den Anzeigen, mit Licht und Stimme. Der Simulator zeigt weder Passagiere noch Wirkung auf den Piloten.', 'La quota cabina sale sugli strumenti, con luce e voce. Il simulatore non mostra passeggeri n\u00e9 effetti sul pilota.', 'La altitud de cabina sube en los indicadores, con luz y voz. El simulador no muestra pasajeros ni efectos en el piloto.'],
+        'The engine really stops and will not light again until you end the failure.': ["Le moteur s'arr\u00eate vraiment et ne se rallume pas avant la fin de la panne.", 'Das Triebwerk f\u00e4llt wirklich aus und z\u00fcndet erst wieder, wenn Sie die St\u00f6rung beenden.', 'Il motore si ferma davvero e non si riaccende finch\u00e9 non termini il guasto.', 'El motor se para de verdad y no vuelve a encender hasta que usted termine la falla.'],
+        'The engine flames out but can be lit again in flight with the list.': ["Le moteur s'\u00e9teint mais peut \u00eatre rallum\u00e9 en vol avec la liste.", 'Das Triebwerk erlischt, l\u00e4sst sich aber mit der Liste im Flug wieder z\u00fcnden.', 'Il motore si spegne ma si pu\u00f2 riaccendere in volo con la lista.', 'El motor se apaga, pero puede reencenderse en vuelo con la lista.'],
+        'Fire lights, bell and voice. No flames show outside. Pull the handle in the cockpit and tap the bottle here to discharge it.': ['Voyants, cloche et voix de feu. Pas de flammes dehors. Tirez la poign\u00e9e dans le poste et touchez la bouteille ici pour la percuter.', 'Feuerlichter, Glocke und Stimme. Au\u00dfen keine Flammen. Griff im Cockpit ziehen und hier die Flasche antippen, um sie auszul\u00f6sen.', 'Luci, campana e voce di fuoco. Nessuna fiamma fuori. Tira la maniglia in cabina e tocca qui la bombola per scaricarla.', 'Luces, campana y voz de fuego. No hay llamas por fuera. Tire de la manija en la cabina y toque aqu\u00ed la botella para descargarla.'],
+        'Fire lights, bell and voice, no flames outside. The SHUTOFF/EXTG switch overhead puts it out.': ["Voyants, cloche et voix de feu, sans flammes dehors. L'interrupteur SHUTOFF/EXTG du plafond l'\u00e9teint.", 'Feuerlichter, Glocke und Stimme, au\u00dfen keine Flammen. Der Schalter SHUTOFF/EXTG im Overhead l\u00f6scht es.', "Luci, campana e voce di fuoco, senza fiamme fuori. L'interruttore SHUTOFF/EXTG sul pannello superiore lo spegne.", 'Luces, campana y voz de fuego, sin llamas por fuera. El interruptor SHUTOFF/EXTG del techo lo apaga.'],
+        "Only the gauges and lights change. The sim's engine stays healthy.": ['Seuls les instruments et voyants changent. Le moteur du simulateur reste sain.', 'Nur Anzeigen und Lichter \u00e4ndern sich. Das Triebwerk im Simulator bleibt gesund.', 'Cambiano solo strumenti e luci. Il motore del simulatore resta sano.', 'Solo cambian los indicadores y las luces. El motor del simulador sigue normal.'],
+        'SMOKE light and voice. The sim shows no smoke in the cockpit.': ['Voyant SMOKE et voix. Le simulateur ne montre pas de fum\u00e9e dans le poste.', 'Licht SMOKE und Stimme. Der Simulator zeigt keinen Rauch im Cockpit.', 'Luce SMOKE e voce. Il simulatore non mostra fumo in cabina.', 'Luz SMOKE y voz. El simulador no muestra humo en la cabina.'],
+        'SMOKE light and voice, no smoke to be seen. Tap the extinguisher here to discharge it.': ["Voyant SMOKE et voix, sans fum\u00e9e visible. Touchez l'extincteur ici pour le percuter.", 'Licht SMOKE und Stimme, kein sichtbarer Rauch. Hier den L\u00f6scher antippen, um ihn auszul\u00f6sen.', "Luce SMOKE e voce, nessun fumo visibile. Tocca qui l'estintore per scaricarlo.", 'Luz SMOKE y voz, sin humo visible. Toque aqu\u00ed el extintor para descargarlo.'],
+        'The sim cannot make this happen. Only the list of what to do is here.': ['Le simulateur ne peut pas provoquer cela. Seule la liste des actions est ici.', 'Der Simulator kann das nicht ausl\u00f6sen. Hier steht nur die Liste der Schritte.', "Il simulatore non pu\u00f2 provocarlo. Qui c'\u00e8 solo la lista di cosa fare.", 'El simulador no puede provocarlo. Aqu\u00ed est\u00e1 solo la lista de qu\u00e9 hacer.'],
+        'Not a failure but a procedure. Use it when another list calls for it.': ["Ce n'est pas une panne mais une proc\u00e9dure. \u00c0 suivre quand une autre liste le demande.", 'Keine St\u00f6rung, sondern ein Verfahren. Benutzen, wenn eine andere Liste es verlangt.', "Non \u00e8 un guasto ma una procedura. Usala quando un'altra lista la richiede.", 'No es una falla sino un procedimiento. \u00daselo cuando otra lista lo pida.'],
+        'The trim runs by itself until you transfer to the other autopilot computer or pull the breakers. The buttons on the wheel do not stop it.': ["Le compensateur d\u00e9file seul jusqu'au passage \u00e0 l'autre calculateur du pilote auto ou au tirage des disjoncteurs. Les boutons du volant ne l'arr\u00eatent pas.", 'Die Trimmung l\u00e4uft von selbst, bis Sie auf den anderen Autopilotrechner umschalten oder die Sicherungen ziehen. Die Tasten am Steuerhorn stoppen sie nicht.', "Il trim corre da solo finch\u00e9 non passi all'altro computer dell'autopilota o tiri gli interruttori. I pulsanti sul volantino non lo fermano.", 'El compensador corre solo hasta que pase al otro computador del autopiloto o saque los disyuntores. Los botones del volante no lo paran.'],
+        'The rudder trim pulls the nose aside until you switch both RUDDER switches off.': ["Le compensateur de direction tire le nez de c\u00f4t\u00e9 jusqu'\u00e0 la coupure des deux interrupteurs RUDDER.", 'Die Seitentrimmung zieht die Nase zur Seite, bis beide RUDDER-Schalter aus sind.', 'Il trim del timone tira il muso di lato finch\u00e9 non spegni entrambi gli interruttori RUDDER.', 'El compensador del tim\u00f3n lleva el morro hacia un lado hasta apagar los dos interruptores RUDDER.'],
+        'The display and lights show it. The wings of the sim stay symmetrical.': ["L'afficheur et les voyants l'indiquent. Les ailes du simulateur restent sym\u00e9triques.", 'Anzeige und Lichter zeigen es. Die Fl\u00fcgel im Simulator bleiben symmetrisch.', 'Il display e le luci lo indicano. Le ali del simulatore restano simmetriche.', 'La pantalla y las luces lo indican. Las alas del simulador siguen sim\u00e9tricas.'],
+        'The gear stops obeying its lever, as with breaker B25 out. The override and the free fall work.': ["Le train n'ob\u00e9it plus au levier, comme avec le disjoncteur B25 tir\u00e9. La commande de secours et la chute libre fonctionnent.", 'Das Fahrwerk folgt dem Hebel nicht mehr, wie mit gezogener Sicherung B25. Override und Freifall funktionieren.', "Il carrello non obbedisce pi\u00f9 alla leva, come con l'interruttore B25 fuori. Override e caduta libera funzionano.", 'El tren deja de obedecer a la palanca, como con el disyuntor B25 fuera. El override y la ca\u00edda libre funcionan.'],
+        'The fluid is gone and the pressure falls to zero, with all that lives on it.': ['Le liquide est perdu et la pression tombe \u00e0 z\u00e9ro, avec tout ce qui en d\u00e9pend.', 'Die Fl\u00fcssigkeit ist weg und der Druck f\u00e4llt auf null, mit allem, was daran h\u00e4ngt.', 'Il fluido finisce e la pressione va a zero, con tutto ci\u00f2 che ne dipende.', 'El fluido se acaba y la presi\u00f3n cae a cero, con todo lo que depende de ella.'],
+        'One breaker overhead pops out. Find it and push it back in.': ['Un disjoncteur du plafond saute. Trouvez-le et renfoncez-le.', 'Eine Sicherung im Overhead springt heraus. Finden und wieder eindr\u00fccken.', 'Un interruttore sul pannello superiore scatta. Trovalo e rimettilo dentro.', 'Un disyuntor del techo salta. Encu\u00e9ntrelo y vuelva a empujarlo.'],
+        'The bus really dies, with everything on it.': ["La barre est vraiment perdue, avec tout ce qu'elle alimente.", 'Die Schiene f\u00e4llt wirklich aus, mit allem, was daran h\u00e4ngt.', 'La barra si spegne davvero, con tutto ci\u00f2 che alimenta.', 'La barra muere de verdad, con todo lo que alimenta.'],
+        'The display really fails. The transfer switches bring the picture back.': ["L'\u00e9cran tombe vraiment en panne. Les interrupteurs de transfert ram\u00e8nent l'image.", 'Die Anzeige f\u00e4llt wirklich aus. Die Umschalter bringen das Bild zur\u00fcck.', "Lo schermo si guasta davvero. Gli interruttori di trasferimento riportano l'immagine.", 'La pantalla falla de verdad. Los interruptores de transferencia devuelven la imagen.'],
+        'The autopilot computer dies. Transfer to the other one and it engages again.': ["Le calculateur du pilote auto tombe en panne. Passez \u00e0 l'autre et il s'engage de nouveau.", 'Der Autopilotrechner f\u00e4llt aus. Auf den anderen umschalten, dann rastet er wieder ein.', "Il computer dell'autopilota si guasta. Passa all'altro e si inserisce di nuovo.", 'El computador del autopiloto muere. Pase al otro y vuelve a conectarse.'],
+        'Rapid depressurization': ['D\u00e9pressurisation rapide', 'Schneller Druckverlust', 'Depressurizzazione rapida', 'Despresurizaci\u00f3n r\u00e1pida'],
+        'Emergency descent': ["Descente d'urgence", 'Notabstieg', "Discesa d'emergenza", 'Descenso de emergencia'],
+        'Automatic pressurization': ['Pressurisation automatique', 'Automatische Druckregelung', 'Pressurizzazione automatica', 'Presurizaci\u00f3n autom\u00e1tica'],
+        'Cabin altitude high': ['Altitude cabine \u00e9lev\u00e9e', 'Kabinenh\u00f6he zu gro\u00df', 'Quota cabina alta', 'Altitud de cabina alta'],
+        'Bleed overheat': ["Surchauffe pr\u00e9l\u00e8vement d'air", 'Zapfluft \u00fcberhitzt', 'Spillamento surriscaldato', 'Sangrado sobrecalentado'],
+        'Engine bleed failure': ['Panne pr\u00e9l\u00e8vement moteur', 'Zapfluft ausgefallen', 'Guasto spillamento motore', 'Falla del sangrado del motor'],
+        'Pack failure': ['Panne de pack', 'Klimaanlage ausgefallen', 'Guasto pack', 'Falla de pack'],
+        'Duct leak': ["Fuite d'air chaud", 'Hei\u00dfluftleck', "Perdita d'aria calda", 'Fuga de aire caliente'],
+        'Duct overheat': ['Surchauffe de conduit', 'Luftkanal \u00fcberhitzt', 'Condotto surriscaldato', 'Conducto sobrecalentado'],
+        'Electronic bay hot': ['Soute \u00e9lectronique chaude', 'Elektronikraum hei\u00df', 'Vano elettronico caldo', 'Bah\u00eda electr\u00f3nica caliente'],
+        'Crew oxygen leak': ["Fuite d'oxyg\u00e8ne \u00e9quipage", 'Sauerstoffleck Besatzung', 'Perdita ossigeno equipaggio', 'Fuga de ox\u00edgeno'],
+        'APU duct leak': ["Fuite d'air APU", 'APU-Luftleck', "Perdita d'aria APU", 'Fuga de aire de la APU'],
+        'Oil hot': ['Huile chaude', '\u00d6l hei\u00df', 'Olio caldo', 'Aceite caliente'],
+        'EGT high': ['EGT \u00e9lev\u00e9e', 'EGT zu hoch', 'EGT alta', 'EGT alta'],
+        'Start contactor stuck': ['Contacteur de d\u00e9marrage coll\u00e9', 'Startsch\u00fctz klemmt', 'Contattore avviamento bloccato', 'Contactor de arranque pegado'],
+        'Generator off bus': ['G\u00e9n\u00e9ratrice hors barre', 'Generator nicht am Netz', 'Generatore fuori barra', 'Generador fuera de barra'],
+        'Oil pressure low': ["Pression d'huile basse", '\u00d6ldruck niedrig', 'Pressione olio bassa', 'Presi\u00f3n de aceite baja'],
+        'Fuel pressure low': ['Pression carburant basse', 'Kraftstoffdruck niedrig', 'Pressione carburante bassa', 'Presi\u00f3n de combustible baja'],
+        'Battery overheat': ['Surchauffe batterie', 'Batterie \u00fcberhitzt', 'Batteria surriscaldata', 'Bater\u00eda sobrecalentada'],
+        'Loss of all generators': ['Perte de toutes g\u00e9n\u00e9ratrices', 'Alle Generatoren aus', 'Perdita di tutti i generatori', 'P\u00e9rdida de los generadores'],
+        'Breaker tripped': ['Disjoncteur saut\u00e9', 'Sicherung ausgel\u00f6st', 'Interruttore scattato', 'Disyuntor disparado'],
+        'Emergency bus off': ['Barre de secours perdue', 'Notschiene aus', 'Barra di emergenza persa', 'Barra de emergencia'],
+        'Inverter': ['Onduleur', 'Wechselrichter', 'Inverter', 'Inversor'],
+        'Central bus short': ['Court-circuit barre centrale', 'Kurzschluss Zentralschiene', 'Corto barra centrale', 'Corto en la barra central'],
+        'DC bus 1 short': ['Court-circuit barre DC 1', 'Kurzschluss DC-Schiene 1', 'Corto barra DC 1', 'Corto en la barra DC 1'],
+        'DC bus 2 short': ['Court-circuit barre DC 2', 'Kurzschluss DC-Schiene 2', 'Corto barra DC 2', 'Corto en la barra DC 2'],
+        'Engine failure': ['Panne moteur', 'Triebwerksausfall', 'Guasto motore', 'Falla de motor'],
+        'Failure with autopilot on': ['Panne avec pilote auto', 'Ausfall mit Autopilot', 'Guasto con autopilota', 'Falla con autopiloto'],
+        'Engine fire in flight': ['Feu moteur en vol', 'Triebwerksbrand im Flug', 'Fuoco motore in volo', 'Fuego en motor en vuelo'],
+        'Engine fire on ground': ['Feu moteur au sol', 'Triebwerksbrand am Boden', 'Fuoco motore a terra', 'Fuego en motor en tierra'],
+        'All engines out': ['Perte des deux moteurs', 'Beide Triebwerke aus', 'Perdita dei due motori', 'P\u00e9rdida de los dos motores'],
+        'Airstart': ['Rallumage en vol', 'Anlassen im Flug', 'Riavviamento in volo', 'Reencendido en vuelo'],
+        'Precautionary shutdown': ['Arr\u00eat pr\u00e9ventif', 'Vorsorgliches Abstellen', 'Spegnimento precauzionale', 'Corte preventivo'],
+        'Driftdown': ['Descente sur un moteur', 'Sinkflug mit einem Motor', 'Discesa con un motore', 'Descenso con un motor'],
+        'One-engine landing': ['Atterrissage sur un moteur', 'Landung mit einem Motor', 'Atterraggio con un motore', 'Aterrizaje con un motor'],
+        'EEC failure': ['Panne EEC', 'EEC-Ausfall', 'Guasto EEC', 'Falla de EEC'],
+        'Electronic control hunting': ['R\u00e9gulation instable', 'Elektronische Regelung pendelt', 'Controllo elettronico instabile', 'Control electr\u00f3nico inestable'],
+        'Start stuck above 50 % NH': ['D\u00e9marrage bloqu\u00e9, NH > 50 %', 'Start h\u00e4ngt \u00fcber 50 % NH', 'Avviamento bloccato oltre 50 %', 'Arranque pegado sobre 50 %'],
+        'Propeller overspeed': ['Survitesse h\u00e9lice', 'Propeller-\u00dcberdrehzahl', 'Fuorigiri elica', 'Sobrevelocidad de h\u00e9lice'],
+        'BETA light in flight': ['Voyant BETA en vol', 'BETA-Licht im Flug', 'Luce BETA in volo', 'Luz BETA en vuelo'],
+        'Uncommanded feathering': ['Mise en drapeau intempestive', 'Ungewollte Segelstellung', 'Bandiera non comandata', 'Embanderamiento no pedido'],
+        'IDLE UNLK light': ['Voyant IDLE UNLK', 'Licht IDLE UNLK', 'Luce IDLE UNLK', 'Luz IDLE UNLK'],
+        'Fuel filter': ['Filtre \u00e0 carburant', 'Kraftstofffilter', 'Filtro carburante', 'Filtro de combustible'],
+        'Fuel temperature low': ['Carburant froid', 'Kraftstoff zu kalt', 'Carburante freddo', 'Combustible fr\u00edo'],
+        'Cabin fire or smoke': ['Feu ou fum\u00e9e en cabine', 'Feuer oder Rauch, Kabine', 'Fuoco o fumo in cabina', 'Fuego o humo en cabina'],
+        'Smoke clearing': ['\u00c9vacuer la fum\u00e9e', 'Rauch entfernen', 'Eliminare il fumo', 'Eliminar el humo'],
+        'Air conditioning smoke': ['Fum\u00e9e climatisation', 'Rauch aus Klimaanlage', 'Fumo condizionamento', 'Humo del aire acondicionado'],
+        'Electrical smoke': ['Fum\u00e9e \u00e9lectrique', 'Elektrischer Rauch', 'Fumo elettrico', 'Humo el\u00e9ctrico'],
+        'Baggage smoke': ['Fum\u00e9e en soute', 'Rauch im Gep\u00e4ckraum', 'Fumo nel bagagliaio', 'Humo en el equipaje'],
+        'Toilet smoke': ['Fum\u00e9e aux toilettes', 'Rauch in der Toilette', 'Fumo nella toilette', 'Humo en el ba\u00f1o'],
+        'Trim runaway': ['Emballement du compensateur', 'Durchlaufende Trimmung', 'Trim in fuga', 'Compensador desbocado'],
+        'Trim jammed': ['Compensateur bloqu\u00e9', 'Trimmung klemmt', 'Trim bloccato', 'Compensador trabado'],
+        'Ailerons jammed': ['Ailerons bloqu\u00e9s', 'Querruder klemmt', 'Alettoni bloccati', 'Alerones trabados'],
+        'Elevator jammed': ['Profondeur bloqu\u00e9e', 'H\u00f6henruder klemmt', 'Equilibratore bloccato', 'Elevador trabado'],
+        'ADVANCED S.W.S. light': ['Voyant ADVANCED S.W.S.', 'Licht ADVANCED S.W.S.', 'Luce ADVANCED S.W.S.', 'Luz ADVANCED S.W.S.'],
+        'Stall warning system': ['Avertisseur de d\u00e9crochage', '\u00dcberziehwarnung', 'Avviso di stallo', 'Aviso de p\u00e9rdida'],
+        'Rudder system inoperative': ['Direction hors service', 'Seitenruder ausgefallen', 'Timone inoperativo', 'Tim\u00f3n inoperativo'],
+        'Pedals jammed': ['P\u00e9dales bloqu\u00e9es', 'Pedale klemmen', 'Pedali bloccati', 'Pedales trabados'],
+        'RUDDER SPEED SW light': ['Voyant RUDDER SPEED SW', 'Licht RUDDER SPEED SW', 'Luce RUDDER SPEED SW', 'Luz RUDDER SPEED SW'],
+        'Unwanted yaw': ['Lacet intempestif', 'Ungewolltes Gieren', 'Imbardata indesiderata', 'Gui\u00f1ada no deseada'],
+        'Green system lost': ['Perte du syst\u00e8me vert', 'Gr\u00fcnes System aus', 'Sistema verde perso', 'P\u00e9rdida del sistema verde'],
+        'Blue system lost': ['Perte du syst\u00e8me bleu', 'Blaues System aus', 'Sistema blu perso', 'P\u00e9rdida del sistema azul'],
+        'Both systems lost': ['Perte des deux syst\u00e8mes', 'Beide Systeme aus', 'Persi entrambi i sistemi', 'P\u00e9rdida de los dos sistemas'],
+        'Main pump lost': ['Pompe moteur perdue', 'Hauptpumpe ausgefallen', 'Pompa principale persa', 'Bomba principal'],
+        'Reservoir low level': ['Niveau r\u00e9servoir bas', 'Beh\u00e4lterstand niedrig', 'Livello serbatoio basso', 'Nivel bajo del dep\u00f3sito'],
+        'Reservoir low pressure': ['Pression r\u00e9servoir basse', 'Beh\u00e4lterdruck niedrig', 'Pressione serbatoio bassa', 'Presi\u00f3n baja del dep\u00f3sito'],
+        'Hydraulic filter': ['Filtre hydraulique', 'Hydraulikfilter', 'Filtro idraulico', 'Filtro hidr\u00e1ulico'],
+        'Fluid overheat': ['Surchauffe du liquide', 'Fl\u00fcssigkeit \u00fcberhitzt', 'Fluido surriscaldato', 'Fluido sobrecalentado'],
+        'Gear does not extend': ['Le train ne sort pas', 'Fahrwerk f\u00e4hrt nicht aus', 'Il carrello non esce', 'El tren no baja'],
+        'Gear lights disagree': ['Voyants train en d\u00e9saccord', 'Fahrwerkslichter uneins', 'Luci carrello discordi', 'Luces del tren en desacuerdo'],
+        'Gear lever will not go up': ['Levier bloqu\u00e9 en bas', 'Hebel geht nicht hoch', 'La leva non sale', 'La palanca no sube'],
+        'Nose wheel steering': ['Orientation train avant', 'Bugradsteuerung', 'Sterzo ruotino', 'Direcci\u00f3n de nariz'],
+        'Windshield overheat': ['Surchauffe pare-brise', 'Scheibe \u00fcberhitzt', 'Parabrezza surriscaldato', 'Parabrisas sobrecalentado'],
+        'Windshield heat': ['Chauffage pare-brise', 'Scheibenheizung', 'Riscaldamento parabrezza', 'Calefacci\u00f3n del parabrisas'],
+        'LOW SPEED in icing': ['LOW SPEED en givrage', 'LOW SPEED bei Vereisung', 'LOW SPEED nel ghiaccio', 'LOW SPEED con hielo'],
+        'Leading edge boots': ['D\u00e9givreurs de voilure', 'Fl\u00fcgelenteisung', 'Sghiacciatori alari', 'Botas de deshielo'],
+        'De-ice monitor': ['Moniteur de d\u00e9givrage', 'Enteisungsmonitor', 'Monitor antighiaccio', 'Monitor de deshielo'],
+        'Propeller heat': ['D\u00e9givrage h\u00e9lice', 'Propellerenteisung', 'Antighiaccio elica', 'Deshielo de h\u00e9lice'],
+        'Engine air inlet': ["Entr\u00e9e d'air moteur", 'Triebwerkseinlauf', "Presa d'aria motore", 'Toma de aire del motor'],
+        'Pitot heat': ['R\u00e9chauffage pitot', 'Pitotheizung', 'Riscaldamento pitot', 'Calefacci\u00f3n del pitot'],
+        'Angle of attack sensor': ["Sonde d'incidence", 'Anstellwinkelsensor', "Sensore d'incidenza", 'Sensor de \u00e1ngulo de ataque'],
+        'Sideslip sensor': ['Sonde de d\u00e9rapage', 'Schiebewinkelsensor', 'Sensore di derapata', 'Sensor de derrape'],
+        'TAT sensor': ['Sonde TAT', 'TAT-Sensor', 'Sensore TAT', 'Sensor TAT'],
+        'AHRS': ['AHRS', 'AHRS', 'AHRS', 'AHRS'],
+        'Attitudes disagree': ['Assiettes en d\u00e9saccord', 'Lageanzeigen uneins', 'Assetti discordi', 'Actitudes en desacuerdo'],
+        'DPU FAIL flag': ['Drapeau DPU FAIL', 'Flagge DPU FAIL', 'Bandierina DPU FAIL', 'Bandera DPU FAIL'],
+        'EADI blank': ['EADI noir', 'EADI dunkel', 'EADI spento', 'EADI apagado'],
+        'XDTA flag': ['Drapeau XDTA', 'Flagge XDTA', 'Bandierina XDTA', 'Bandera XDTA'],
+        'SPD flag': ['Drapeau SPD', 'Flagge SPD', 'Bandierina SPD', 'Bandera SPD'],
+        'EFIS overheat': ['Surchauffe EFIS', 'EFIS \u00fcberhitzt', 'EFIS surriscaldato', 'EFIS sobrecalentado'],
+        'Autopilot computer': ['Calculateur pilote auto', 'Autopilotrechner', 'Computer autopilota', 'Computador del autopiloto'],
+        'Autopilot servo': ['Servo du pilote auto', 'Autopilotservo', 'Servo autopilota', 'Servo del autopiloto'],
+        'Autopilot trim': ['Compensation pilote auto', 'Autopilottrimmung', 'Trim autopilota', 'Compensaci\u00f3n del autopiloto'],
+        'Autopilot hardover': ['Embard\u00e9e du pilote auto', 'Autopilot schl\u00e4gt aus', 'Autopilota a fondo corsa', 'Autopiloto a fondo'],
+        'GPWS failed or false alert': ['GPWS en panne ou fausse alerte', 'GPWS aus oder Fehlalarm', 'GPWS guasto o falso allarme', 'GPWS fall\u00f3 o alerta falsa'],
+        'Ditching': ['Amerrissage', 'Notwasserung', 'Ammaraggio', 'Amaraje'],
+        'Forced landing': ['Atterrissage forc\u00e9', 'Notlandung', 'Atterraggio forzato', 'Aterrizaje forzoso'],
+        'Evacuation': ['\u00c9vacuation', 'Evakuierung', 'Evacuazione', 'Evacuaci\u00f3n'],
+        'Bird strike': ['Collision aviaire', 'Vogelschlag', 'Impatto con volatili', 'Choque con ave'],
+        'Cracked windshield': ['Pare-brise fissur\u00e9', 'Scheibe gerissen', 'Parabrezza incrinato', 'Parabrisas agrietado'],
+        'Door light': ['Porte d\u00e9verrouill\u00e9e', 'T\u00fcr nicht verriegelt', 'Porta non bloccata', 'Puerta sin trabar'],
+        'Landing below -40 \u00b0C': ['Atterrissage sous -40 \u00b0C', 'Landung unter -40 \u00b0C', 'Atterraggio sotto -40 \u00b0C', 'Aterrizaje bajo -40 \u00b0C'],
+        'Structural damage': ['Dommage structurel', 'Strukturschaden', 'Danno strutturale', 'Da\u00f1o estructural'],
+        'Real failure': ['Panne r\u00e9elle', 'Echte St\u00f6rung', 'Guasto reale', 'Falla real'],
+        'Warnings and gauges only': ['Alarmes et cadrans seuls', 'Nur Anzeigen, Warnungen', 'Solo avvisi e strumenti', 'Solo avisos e indicadores'],
+        'List only': ['Liste seule', 'Nur Liste', 'Solo lista', 'Solo la lista'],
+        'tap to discharge': ['touchez pour percuter', 'antippen zum Ausl\u00f6sen', 'tocca per scaricare', 'toque para descargar'],
+        'Right now': ['Maintenant', 'Sofort', 'Subito', 'Ahora'],
+        'After the list': ['Apr\u00e8s la liste', 'Nach der Liste', 'Dopo la lista', 'Tras la lista'],
+        'Mended': ['R\u00e9par\u00e9', 'Behoben', 'Risolto', 'Resuelto'],
+        'Stays': ['Persiste', 'Bleibt', 'Resta', 'Persiste'],
+        'End them all ({0})': ['Tout terminer ({0})', 'Alle beenden ({0})', 'Termina tutti ({0})', 'Terminar todas ({0})'],
+        'No failure': ['Aucune panne', 'Keine St\u00f6rung', 'Nessun guasto', 'Ninguna falla'],
+        'Active': ['Active', 'Aktiv', 'Attivo', 'Activa'],
+        'In {0} s': ['Dans {0} s', 'In {0} s', 'Tra {0} s', 'En {0} s'],
+        'End the failure': ['Terminer la panne', 'St\u00f6rung beenden', 'Termina guasto', 'Terminar la falla'],
+        'Simulate': ['Simuler', 'Simulieren', 'Simula', 'Simular'],
+        'Red edge: from memory, before reading the list.': ['Bord rouge : de m\u00e9moire, avant de lire la liste.', 'Roter Rand: auswendig, vor dem Lesen der Liste.', 'Bordo rosso: a memoria, prima di leggere la lista.', 'Borde rojo: de memoria, antes de leer la lista.'],
+        'Pull the fire handle in the cockpit first': ["Tirez d'abord la poign\u00e9e feu dans le poste", 'Zuerst den Feuergriff im Cockpit ziehen', 'Prima tira la maniglia antincendio in cabina', 'Antes tire de la manija de fuego en la cabina'],
+        'The bottle is empty': ['La bouteille est vide', 'Die Flasche ist leer', 'La bombola \u00e8 vuota', 'La botella est\u00e1 vac\u00eda'],
+        'Emerg.': ['Urgence', 'Notfall', 'Emerg.', 'Emerg.'],
     };
 
     const PHASES = ['prep', 'board', 'out', 'fly', 'down', 'in'];
@@ -1838,6 +2828,9 @@
             // checklists: "n0:3" = normal list 0, item 3
             this.list = { emerg: false, i: 0, page: 0 };
             this.ticks = {};
+            // emergencies: the page open, and the failures waiting for their time (seconds of sim)
+            this.em = { ch: 'air', id: 'depress', side: 1, page: 0, wait: 0 };
+            this.armed = [];
             this.sysTab = 'eng';
             this.table = 'eng';
             this.tv = { nose: 45, stick: 3, read: 3, nm: 300, pay: 2500, fl: 250, zoom: 0 };
@@ -1896,6 +2889,7 @@
             this.missing = [];
             this.over = {};
             this.ticks = {};
+            this.armed = [];
             this.ofpPage = -1;
             this.metar = {};
             this.stopLoad();
@@ -1940,6 +2934,9 @@
             const was = this.live;
             this.sample();
             const l = this.live, now = this.sim.now();
+            for (const q of this.armed.filter((k) => l.sim >= k.at))
+                this.startFailure(q.x, q.bit);
+            this.watchSteps();
             if (this.note && now > this.note.until)
                 this.note = null;
             if (this.set.autoNight && was.tod !== l.tod)
@@ -2011,6 +3008,60 @@
             }
         }
         pick(p) { this.phase = p; this.screen = 'now'; }
+        // ---- emergencies ----
+        failed(x, bit) { return !!x.fail && failing(this.sim, x.fail, bit); }
+        /** Those the aircraft has now, by the first page that tells of each. */
+        failures() { return TROUBLES.filter((x, i) => x.fail && failing(this.sim, x.fail, 7) && TROUBLES.findIndex((q) => q.fail === x.fail) === i); }
+        /** Seconds until a failure that waits; -1 = none waits. */
+        due(x, bit) { const q = this.armed.find((k) => k.x === x && k.bit === bit); return q ? Math.max(0, Math.ceil(q.at - this.live.sim)) : -1; }
+        /** The side already failed, else the first. */
+        sideOf(x) { var _a, _b; return (_b = (_a = (x.sides ? SIDES[x.sides].find(([b]) => this.failed(x, b)) : null)) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : 1; }
+        failBits(x) { return Math.round(this.sim.get('L:' + failVar(x.fail), 'number')) & FAILURES[x.fail]; }
+        unarm(x, bit) { this.armed = this.armed.filter((q) => q.x !== x || q.bit !== bit); }
+        startFailure(x, bit, secs = 0) {
+            if (!x.fail)
+                return;
+            this.unarm(x, bit);
+            if (secs > 0) {
+                this.armed.push({ x, bit, at: this.live.sim + secs });
+                return;
+            }
+            this.clearSteps(x);
+            this.sim.setL(failVar(x.fail), this.failBits(x) | bit);
+        }
+        endFailure(x, bit) { this.unarm(x, bit); if (x.fail)
+            this.sim.setL(failVar(x.fail), this.failBits(x) & ~bit); }
+        endAll() { this.armed = []; clearFailures(this.sim); }
+        /** What the crew does not mend: it stays until ended here. */
+        get stay() { return this.sim.get('L:EMB120_FAIL_STAY', 'bool') > 0; }
+        setStay(on) { this.sim.setL('EMB120_FAIL_STAY', on ? 1 : 0); }
+        /** The breaker that popped, once it has been pushed back or the list says to find it. */
+        tripped(x) { const n = Math.round(this.sim.get('L:EMB120_FAIL_CB', 'number')); return x.fail === 'CB_TRIP' && this.failed(x, 1) && n > 0 ? `(${TRIPS[n - 1]})` : ''; }
+        stepKey(x, i) { return `f${x.id}:${i}`; }
+        /** Read from the sim itself: a dead box makes its switch look OFF to the units, not to the crew. */
+        stepDone(x, i) { return !!this.ticks[this.stepKey(x, i)]; }
+        /** Ticks what the aircraft has done of the open list. A lever that has to go there and back is ticked in that order. */
+        watchSteps() {
+            var _a;
+            const x = TROUBLES.find((q) => q.id === this.em.id);
+            if (!x || !this.set.autoTick || this.screen !== 'emerg')
+                return;
+            const s = (_a = this.sim.raw) !== null && _a !== void 0 ? _a : this.sim, side = this.em.side === 2 ? 2 : 1, last = {};
+            x.steps.forEach((q, i) => {
+                if (/^[#-]/.test(q))
+                    return;
+                const step = q.replace(/^!/, ''), item = step.split('|')[0], k = this.stepKey(x, i), f = MEASURES[step];
+                if (f && last[item] !== false && !this.ticks[k] && f(s, side))
+                    this.ticks[k] = true;
+                if (f)
+                    last[item] = !!this.ticks[k];
+            });
+        }
+        clearSteps(x) { x.steps.forEach((_, i) => delete this.ticks[this.stepKey(x, i)]); }
+        discharge(bottle) {
+            if (!discharge(this.sim, bottle, this.em.side))
+                this.tell(bottle !== 'BAG' && this.sim.get(`L:EMB120_FIRE_HANDLE_${this.em.side}`, 'bool') <= 0 ? this.t('Puxe antes o punho de fogo na cabine', 'Pull the fire handle in the cockpit first') : this.t('Garrafa j\u00e1 vazia', 'The bottle is empty'), true);
+        }
         // ---- places ----
         locate() {
             void this.sv.nearest(this.live.lat, this.live.lon).then((id) => { this.nearest = id !== null && id !== void 0 ? id : ''; if (id && this.live.ground && !this.ofp && !this.orig)
@@ -2995,6 +4046,36 @@
             void a.openChart(q.c); }, { cls: 'line', on: q.c.guid === ((_a = c.open) === null || _a === void 0 ? void 0 : _a.guid) }); }) : small(t('Abra uma carta e toque em Fixar.', 'Open a chart and tap Pin.')))), seg([['LIDO', 'LIDO'], ['FAA', t('FAA (EUA)', 'FAA (US)')]], c.from, (f) => { c.from = f; void a.openAirport(c.apt); }, 'two')), h('div.grow.stack', null, sheet(a), bar)));
     }
 
+    const PER$1 = 9;
+    const KINDS = { real: ['Pane real', 'Real failure', 'ok'], show: ['S\u00f3 avisos e ponteiros', 'Warnings and gauges only', 'warn'], list: ['S\u00f3 a lista', 'List only', 'none'] };
+    /** Lines to a page: a condition never stays alone at the foot, away from its first step. */
+    function pagesOf(steps) {
+        const out = [[]];
+        steps.forEach((q, i) => { const p = out[out.length - 1]; if (p.length >= PER$1 || (p.length === PER$1 - 1 && q[0] === '#'))
+            out.push([i]);
+        else
+            p.push(i); });
+        return out;
+    }
+    function emerg(a) {
+        const { t } = a, E = a.em, x = TROUBLES.find((q) => q.id === E.id), list = TROUBLES.filter((q) => q.ch === E.ch), n = a.failures().length, sides = x.sides ? SIDES[x.sides] : null, pages = pagesOf(x.steps), page = Math.min(E.page, pages.length - 1);
+        const live = a.failed(x, E.side), due = a.due(x, E.side), pick = (q) => { E.id = q.id; E.page = 0; E.side = a.sideOf(q); };
+        const line = (i) => {
+            const q = x.steps[i];
+            if (q[0] === '#')
+                return h('div.item.slim.head', null, q.slice(1));
+            if (q[0] === '-')
+                return h('div.item.slim.dim', null, q.slice(1));
+            const memory = q[0] === '!', s = memory ? q.slice(1) : q, [item, want] = s.split('|'), auto = !!MEASURES[s], bottle = BOTTLES[s], on = a.stepDone(x, i), k = a.stepKey(x, i);
+            return h('div.item.slim', { class: [on ? 'on' : '', memory ? 'memory' : ''].filter(Boolean).join(' ') || undefined, tap: () => { if (bottle)
+                    a.discharge(bottle);
+                else
+                    a.ticks[k] = !a.ticks[k]; } }, h('div.check', { class: on ? 'on' : undefined }, on ? h('i', null) : null), h('span.grow', null, item), bottle && !on ? h('span.auto', null, t('toque para disparar', 'tap to discharge')) : auto ? h('span.auto', null, t('mede', 'auto')) : null, h('span.mono', null, want));
+        };
+        const waits = [['0', t('Agora', 'Right now')], ['1', '1 min'], ['5', '5 min']];
+        return h('div.page', null, h('div.cols.whole', null, h('div.stack.emch', null, CHAPTERS.map(([k, pt, en]) => btn([t(pt, en), a.failures().some((q) => q.ch === k) ? h('i.mark', null) : null], () => { E.ch = k; pick(TROUBLES.find((q) => q.ch === k)); }, { on: k === E.ch, cls: 'line fill' })), small(t('Ao fazer a lista', 'After the list')), seg([['0', t('Resolve', 'Mended')], ['1', t('Persiste', 'Stays')]], a.stay ? '1' : '0', (v) => a.setStay(v === '1'), 'two'), btn(n ? t('Encerrar todas ({0})', 'End them all ({0})', n) : t('Nenhuma pane', 'No failure'), () => a.endAll(), { off: !n && !a.armed.length, cls: 'full' })), h('div.stack.emls', { key: E.ch }, list.map((q) => btn([t(...q.name), a.failed(q, 7) ? h('i.mark', null) : null], () => pick(q), { on: q === x, cls: 'line' }))), h('div.card.grow.col.emc', null, title(t(...x.name), live ? tag$1(t('Ativa', 'Active'), 'bad') : due >= 0 ? tag$1(t('Em {0} s', 'In {0} s', due), 'warn') : null, tag$1(t(KINDS[x.kind][0], KINDS[x.kind][1]), KINDS[x.kind][2])), h('p.small.emnote', null, t(NOTES[x.note][0], NOTES[x.note][1]), a.tripped(x) ? h('b', null, ` ${a.tripped(x)}`) : null), x.fail ? h('div.bar.emgo', { class: sides && sides.length > 2 ? 'many' : undefined }, sides ? seg(sides.map(([bit, pt, en]) => [String(bit), t(pt, en)]), String(E.side), (v) => { E.side = Number(v); a.clearSteps(x); }) : null, live || due >= 0 ? null : seg(waits, String(E.wait), (v) => { E.wait = Number(v); }), h('span.grow', null), live || due >= 0 ? btn(t('Encerrar a pane', 'End the failure'), () => a.endFailure(x, E.side), { cls: 'stop' }) : btn(t('Simular', 'Simulate'), () => a.startFailure(x, E.side, E.wait * 60), { main: true })) : null, h('div.emsteps', { key: `${x.id}${page}` }, pages[page].map(line)), h('span.grow', null), h('div.bar', null, h('span.dim.grow', null, x.steps.some((q) => q[0] === '!') ? t('Faixa vermelha: de mem\u00f3ria, antes de ler a lista.', 'Red edge: from memory, before reading the list.') : ''), btn(t('Limpar', 'Clear'), () => a.clearSteps(x)), pages.length > 1 ? btn(t('P\u00e1gina {0} de {1}', 'Page {0} of {1}', page + 1, pages.length), () => { E.page = (page + 1) % pages.length; }, { main: page < pages.length - 1 }) : null))));
+    }
+
     /** Altitudes of the plan against distance: from the navlog when it has them, else climb, cruise and the 3:1 descent. */
     function profile(a) {
         var _a, _b, _c, _d;
@@ -3123,7 +4204,7 @@
     function now(a) {
         var _a, _b, _c, _d, _e;
         const { t, n, w } = a, b = a.balance(), l = a.live, o = a.ofp, dep = (_b = (_a = a.orig) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : '----', arr = (_d = (_c = a.dest) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : '----', go = (s) => () => a.go(s);
-        const list = (name) => { const i = NORMAL.findIndex((c) => c.title === name), c = NORMAL[i], q = c.lines.map((x, k) => [x, k]).filter(([x]) => x[1]), d = q.filter(([, k]) => a.ticks[`n${i}:${k}`]).length; return [`Checklist ${name}`, t('{0} de {1} itens', '{0} of {1} items', d, q.length), () => a.openList(name)]; };
+        const list = (name) => { const i = NORMAL.findIndex((c) => c.title === name), c = NORMAL[i], q = c.lines.map((x, k) => [x, k]).filter(([x]) => x[1]), d = q.filter(([, k]) => { var _a; return a.ticks[`n${i}:${k}`] || (a.set.autoTick && measured(a.sim, name, c.lines[k][0], (_a = c.lines[k][1]) !== null && _a !== void 0 ? _a : '') === true); }).length; return [`Checklist ${name}`, t('{0} de {1} itens', '{0} of {1} items', d, q.length), () => a.openList(name), d === q.length]; };
         const perf = (tab) => () => { a.perfTab = tab; a.go('perf'); }, rw = a.runway('dep'), rl = a.runway('arr'), m = (v) => (v ? n(Math.round(v / 10) * 10) + ' m' : '---');
         const cl = climbLimit(a.field('dep').pa, a.field('dep').oat), over = cl.v !== undefined && b.tow > lbOf(cl.v);
         const d = a.toDest(), tod = a.tod(), gsx = a.gsxOn();
@@ -3166,7 +4247,7 @@
         };
         const f = F[a.phase], end = a.phase === 'prep' || a.phase === 'board' || a.phase === 'out' ? 'dep' : 'arr', r = a.runway(end), ap = end === 'dep' ? a.orig : a.dest, mt = ap ? a.metar[ap.id] : null;
         const x = r && mt && mt.dir !== null ? windOn(r.crs, mt.dir, mt.kt) : null;
-        return h('div.page', null, title(f[0], h('span.dim', null, f[1]), a.phase === 'in' && a.still ? btn(t('Come\u00e7ar outro voo', 'Start another flight'), () => { a.ask = { text: t('Apaga o plano, as marcas das checklists e os n\u00fameros deste voo.', 'Clears the plan, the checklist ticks and the figures of this flight.'), yes: t('Come\u00e7ar outro', 'Start another'), go: () => a.newFlight() }; }) : null), h('div.cols', null, h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))), h('div.stack.w400', null, card(t('N\u00fameros desta fase', 'Figures for now'), null, f[3].map((k) => row(k[0], k[1]))), cardC('grow', t('Tempo', 'Weather'), btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar(['dep', 'arr'])), [a.orig, a.dest].map((q) => (q ? wxLine(a, q.id) : null)), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo, ou toque no bot\u00e3o e digite o aeroporto.', 'Import a flight, or tap the button and type the airport.')) : null, x && r ? h('p.dim', null, x.head >= 0 ? t('Na {0}: {1} kt de proa e {2} kt de trav\u00e9s.', 'On {0}: {1} kt headwind and {2} kt across.', r.id, n(Math.abs(x.head)), n(Math.abs(x.cross))) : t('Na {0}: {1} kt de cauda e {2} kt de trav\u00e9s.', 'On {0}: {1} kt tailwind and {2} kt across.', r.id, n(Math.abs(x.head)), n(Math.abs(x.cross)))) : null))));
+        return h('div.page', null, title(f[0], h('span.dim', null, f[1]), a.phase === 'in' && a.still ? btn(t('Come\u00e7ar outro voo', 'Start another flight'), () => { a.ask = { text: t('Apaga o plano, as marcas das checklists e os n\u00fameros deste voo.', 'Clears the plan, the checklist ticks and the figures of this flight.'), yes: t('Come\u00e7ar outro', 'Start another'), go: () => a.newFlight() }; }) : null), h('div.cols', null, h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { class: k[3] ? 'ok' : undefined, tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))), h('div.stack.w400', null, card(t('N\u00fameros desta fase', 'Figures for now'), null, f[3].map((k) => row(k[0], k[1]))), cardC('grow', t('Tempo', 'Weather'), btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar(['dep', 'arr'])), [a.orig, a.dest].map((q) => (q ? wxLine(a, q.id) : null)), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo, ou toque no bot\u00e3o e digite o aeroporto.', 'Import a flight, or tap the button and type the airport.')) : null, x && r ? h('p.dim', null, x.head >= 0 ? t('Na {0}: {1} kt de proa e {2} kt de trav\u00e9s.', 'On {0}: {1} kt headwind and {2} kt across.', r.id, n(Math.abs(x.head)), n(Math.abs(x.cross))) : t('Na {0}: {1} kt de cauda e {2} kt de trav\u00e9s.', 'On {0}: {1} kt tailwind and {2} kt across.', r.id, n(Math.abs(x.head)), n(Math.abs(x.cross)))) : null))));
     }
 
     /** Kilograms on the screen: the plan's, or what the pilot set. */
@@ -3296,7 +4377,9 @@
     const apuBleed = (s) => is(s, 'BLEED AIR APU') && is(s, 'L:EMB120_APU_READY') && ![1, 2].some((k) => (k === 1 || sw(s, 'XBLD') > 0) && engBleed(s, k) && is(s, `GENERAL ENG COMBUSTION:${k}`));
     const timer = (id, get, key) => ({ want: (s) => sw(s, id) !== 1, get, toggle: [key], back: (s, on) => s.setL(`EMB120_SW_${id}`, on ? 2 : 1) });
     /** The electrical feathering of a propeller is commanded and has its breaker, ELEC FEATHER, in. */
-    const elecFeather = (s, i) => !cb(s, `C${6 + i}`) && (sw(s, `FTHR${i}`) > 0 || is(s, `L:EMB120_FIRE_HANDLE_${i}`) || is(s, `L:EMB120_AF_FTHR_${i}`));
+    const elecFeather = (s, i) => !cb(s, `C${6 + i}`) && (sw(s, `FTHR${i}`) > 0 || is(s, `L:EMB120_FIRE_HANDLE_${i}`) || is(s, `L:EMB120_AF_FTHR_${i}`) || failing(s, 'FEATHER', i));
+    /** A hydraulic system without fluid. */
+    const dry = (s, i) => failing(s, i === 1 ? 'GREEN' : 'BLUE') || failing(s, 'HYD_BOTH');
     [
         simple('BELTS', 'CABIN SEATBELTS ALERT SWITCH', 'CABIN_SEATBELTS_ALERT_SWITCH_TOGGLE'),
         ...PUMP_LIST.map(([id, eng, pumpIdx]) => ({
@@ -3306,7 +4389,7 @@
         })),
         ...([].concat(...ENG.map((i) => [
             // The sim's HYDRAULIC SWITCH is the whole pump of that side, engine-driven too: keep ON while engine runs or electric pump runs (avoids 0.8.2 gear-stuck bug).
-            { want: (s) => nh(s, i) >= 50 || hydAuto(s, i), get: `HYDRAULIC SWITCH:${i}`, toggle: ['HYDRAULIC_SWITCH_TOGGLE', i] },
+            { want: (s) => !dry(s, i) && (failing(s, 'HYD_PUMP', i) ? s.get(`L:EMB120_HYD_${i === 1 ? 'GRN' : 'BLU'}_PSI`, 'number') > 1000 : nh(s, i) >= 50 || hydAuto(s, i)), get: `HYDRAULIC SWITCH:${i}`, toggle: ['HYDRAULIC_SWITCH_TOGGLE', i] },
             { want: (s) => engBleed(s, i), get: `BLEED AIR ENGINE:${i}`, toggle: ['ENGINE_BLEED_AIR_SOURCE_TOGGLE', i] },
             simple(`INL${i}`, `ENG ANTI ICE:${i}`, `ANTI_ICE_TOGGLE_ENG${i}`),
             Object.assign(Object.assign({}, simple(`FTHR${i}`, `PROP FEATHER SWITCH:${i}`, `TOGGLE_FEATHER_SWITCH_${i}`)), { want: (s) => elecFeather(s, i) }),
@@ -3364,7 +4447,7 @@
     /** MONITOR test, 7 s: INOP alone for 2 s, every light of the deicing panel for 2 s, then all dark until it ends. */
     const monLit = (s) => held(s, 'MON', 4) && !held(s, 'MON', 2);
     const mon = (r) => [r[0], r[1], (s) => { var _a; return (held(s, 'MON', 7) ? monLit(s) : !!((_a = r[2]) === null || _a === void 0 ? void 0 : _a.call(r, s))); }];
-    const boot = (t) => [t, Y, (s) => sw(s, 'LETMR') !== 1 && !boots(s)];
+    const boot = (t) => [t, Y, (s) => sw(s, 'LETMR') !== 1 && (!boots(s) || (t.endsWith('WING|OUTBD') && failing(s, 'BOOTS', t[0] === 'L' ? 1 : 2)))];
     /** Bleed air at pack i: its engine, or the other engine or the APU through the crossbleed valve. */
     const bleedOk = (s, i) => {
         const eng = (k) => engBleed(s, k) && is(s, `GENERAL ENG COMBUSTION:${k}`), apu = apuBleed(s);
@@ -3379,7 +4462,7 @@
     });
     const tag = (o, f) => { const q = {}; for (const k in o)
         q[f(k)] = o[k]; return q; };
-    const TABLE = Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ INV1: ['INOP', Y, (s) => !sw(s, 'INV1') || busDead(s, 3)], INV2: ['INOP', Y, (s) => !sw(s, 'INV2') || busDead(s, 6)], ESS115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 10)], ESS26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 10)], EMG115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 11)], EMG26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 11)], AUXG1: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 1)], AUXG2: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 2)], EMBUS: ['EMERG|BUS OFF', Y, (s) => busDead(s, 6) || busDead(s, 7)], XFER: ['TRANSFER|FAIL', Y, (s) => s.get('L:EMB120_ELEC_XFER_FAIL', 'bool') > 0], CBUS: ['CENTRAL|BUS OFF', Y, (s) => busDead(s, 1)], BATT: ['BATT|OFF BUS', Y, (s) => !is(s, 'ELECTRICAL MASTER BATTERY:1') || is(s, 'L:EMB120_ELEC_EMERG')], BUS1: ['BUS 1|OFF', Y, (s) => busDead(s, 2)], BUS2: ['BUS 2|OFF', Y, (s) => busDead(s, 3)], GEN1: ['GEN 1|OFF BUS', Y, (s) => !gen(s, 1)], GEN2: ['GEN 2|OFF BUS', Y, (s) => !gen(s, 2)], DR_ACT: ['FWD|ACTUATOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2 && hydSidePsi(s, 1) < 1000], DR_FWD: ['FWD|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2], DR_CRG: ['CARGO|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:1', 'percent') > 2], DR_SVC: ['SERVICE', R, (s) => is(s, 'L:EMB120_FUEL_HATCH') || is(s, 'L:EMB120_ADAPTER_HATCH')], APU_START: ['START|CONTACTOR', W, (s) => is(s, 'APU SWITCH') && apuRpm(s) < 50], APU_OIL: ['LOW|PRESS', Y, (s) => (apuOn(s) && apuRpm(s) < 50) || s.get('L:EMB120_APU_OIL_FAIL', 'bool') > 0], APU_FUEL: ['LOW|PRESS', Y, (s) => (apuOn(s) && (sw(s, 'APUSOV') > 0 || (s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, 2) < 9))) || s.get('L:EMB120_APU_FUEL_FAIL', 'bool') > 0], APU_FSOV: ['CLOSED', W, (s) => is(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || sw(s, 'APUSOV') > 0) || is(s, 'L:EMB120_FIRE_TEST')], APU_GEN: ['GEN|OFF BUS', Y, (s) => apuOn(s) && !apuGen(s)], APU_BLD: ['CLOSED', W, (s) => is(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || !apuBleed(s))], APU_DUCT: ['DUCT|LEAK', R, (s) => s.get('L:EMB120_APU_DUCT_LEAK', 'bool') > 0], APU_FIRE: ['FIRE', R, (s) => (is(s, 'APU ON FIRE DETECTED') && !is(s, 'L:EMB120_APU_EXTG')) || is(s, 'L:EMB120_FIRE_TEST')], APU_DET: ['INOP', Y, (s) => s.get('L:EMB120_APU_DET_FAIL', 'bool') > 0 || is(s, 'L:EMB120_FIRE_TEST')], APU_BTL: ['INOP', Y, (s) => sw(s, 'APUSOV') === 2 || is(s, 'L:EMB120_FIRE_TEST')], APU_ABLE: ['ABLE', G, (s) => (apuOn(s) && apuRpm(s) > 95 && !is(s, 'APU ON FIRE DETECTED')) || is(s, 'L:EMB120_FIRE_TEST')], FILT1: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_1', 'bool') > 0], FILT2: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_2', 'bool') > 0], FTMP1: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 1) < 50], FTMP2: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 2) < 50], FPRS1: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 1) < 9 && !PUMPS[0].some((p) => fuelAuto(s, p, 1))], FPRS2: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 2) < 9 && !PUMPS[1].some((p) => fuelAuto(s, p, 2))], XFEED: ['CROSSFEED|OPEN', W, (s) => sw(s, 'XFEED') > 0], PMP_LF: pump('PMP_LF', 1), PMP_LR: pump('PMP_LR', 1), PMP_RR: pump('PMP_RR', 2), PMP_RF: pump('PMP_RF', 2), AFTHR: ['ARMED', G, (s) => is(s, 'L:EMB120_AFTHR_ARMED')], EEC1: ['MANUAL', W, (s) => !sw(s, 'EEC1') || is(s, 'L:EMB120_EEC_FAULT_1') || is(s, 'L:EMB120_EEC_OFF_1')], EEC2: ['MANUAL', W, (s) => !sw(s, 'EEC2') || is(s, 'L:EMB120_EEC_FAULT_2') || is(s, 'L:EMB120_EEC_OFF_2')], IGN1: ['IGNITION', W, (s) => ign(s, 1)], IGN2: ['IGNITION', W, (s) => ign(s, 2)], RUD_G: ['INOP', Y, (s) => rudInop(s, 1)], RUD_B: ['INOP', Y, (s) => rudInop(s, 2)], RUD_OB: ['OVERBOOST', Y, (s) => s.get('L:EMB120_RUD_OVB', 'bool') > 0], FLP_ASY: ['ASYMMETRY', Y, (s) => Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - s.get('TRAILING EDGE FLAPS RIGHT ANGLE', 'degrees')) > 7], FLP_CTL: ['CONTROL|FAULT', Y, (s) => s.get('L:EMB120_FLP_CTL_FAULT', 'bool') > 0 || s.get('L:EMB120_FLP_OVR_ON', 'bool') > 0 || flapBit(s) > 0], FLP_DIS: ['DISAGREE-|MENT', Y, (s) => s.get('L:EMB120_FLP_DISAGREE', 'bool') > 0], BRK_LO: ['OUTBOARD', G, (s) => brk(s, 'LEFT', 'O')], BRK_LI: ['INBOARD', G, (s) => brk(s, 'LEFT', 'I')], BRK_RI: ['INBOARD', G, (s) => brk(s, 'RIGHT', 'I')], BRK_RO: ['OUTBOARD', G, (s) => brk(s, 'RIGHT', 'O')], PARK_LP: ['LOW|PRESS', Y, (s) => is(s, 'L:EMB120_HYD_READY') && s.get('L:EMB120_BRK_ACC_PSI', 'number') < 1500], ASK_O: ['INOP', Y, (s) => !antiskid(s, 'O') && gearLever(s)], ASK_I: ['INOP', Y, (s) => !antiskid(s, 'I') && gearLever(s)], ICE_INOP: ['INOP', Y, (s) => held(s, 'ICETEST', 3) || is(s, 'L:EMB120_ICE_DET_FAIL')] }, tag(hyd(1), (k) => `HY1_${k}`)), tag(hyd(2), (k) => `HY2_${k}`)), { LE0: boot('L STAB|OUTBD'), LE1: boot('L STAB|INBD'), LE2: boot('R STAB|INBD'), LE3: boot('R STAB|OUTBD'), LE4: ['NORMAL', G, (s) => (sw(s, 'LETMR') !== 1 && boots(s))], LE5: boot('VERTICAL|FIN'), LE6: boot('L WING|OUTBD'), LE7: boot('L WING|MIDDLE'), LE8: boot('L WING|INBD'), LE9: boot('R WING|INBD'), LE10: boot('R WING|MIDDLE'), LE11: boot('R WING|OUTBD'), PRP_L: ['LEFT|INOP', Y, (s) => is(s, 'L:EMB120_PROP1_DEICE_FAIL') || is(s, 'L:EMB120_PROP_ICE_OIL_1')], PRP_R: ['RIGHT|INOP', Y, (s) => is(s, 'L:EMB120_PROP2_DEICE_FAIL') || is(s, 'L:EMB120_PROP_ICE_OIL_2')], PRP_N: ['NORMAL', G, (s) => (sw(s, 'PRTMR') !== 1 && ENG.some((i) => is(s, `GENERAL ENG COMBUSTION:${i}`)))], INL_N1: ['NORMAL', G, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) >= 80)], INL_N2: ['NORMAL', G, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) >= 80)], INL_F1: ['INOP', Y, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) < 80 && is(s, 'GENERAL ENG COMBUSTION:1'))], INL_F2: ['INOP', Y, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) < 80 && is(s, 'GENERAL ENG COMBUSTION:2'))], MON: ['INOP', Y, (s) => held(s, 'MON', 4)], TAT: off('TAT'), PIT1: off('PIT1'), PIT2: off('PIT2'), PITX: off('PITX'), SLIP: off('SLIP'), AOA1: off('AOA1'), AOA2: off('AOA2'), WS_ON1: ['ON', G, (s) => sw(s, 'WSH1') > 0], WS_ON2: ['ON', G, (s) => sw(s, 'WSH2') > 0], WS_F1: ['INOP', Y, (s) => held(s, 'WSTL', 3) || s.get('L:EMB120_WSH_FAIL_1', 'bool') > 0], WS_F2: ['INOP', Y, (s) => held(s, 'WSTR', 3) || s.get('L:EMB120_WSH_FAIL_2', 'bool') > 0] }), tag(air$1(1), (k) => `${k}1`)), tag(air$1(2), (k) => `${k}2`)), { XBLD: ['OPEN', W, (s) => sw(s, 'XBLD') > 0] });
+    const TABLE = Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ INV1: ['INOP', Y, (s) => !sw(s, 'INV1') || busDead(s, 3)], INV2: ['INOP', Y, (s) => !sw(s, 'INV2') || busDead(s, 6)], ESS115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 10)], ESS26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 10)], EMG115: ['115 VAC|BUS OFF', Y, (s) => busDead(s, 11)], EMG26: ['26 VAC|BUS OFF', Y, (s) => busDead(s, 11)], AUXG1: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 1)], AUXG2: ['AUX GEN|OFF BUS', Y, (s) => !auxGen(s, 2)], EMBUS: ['EMERG|BUS OFF', Y, (s) => busDead(s, 6) || busDead(s, 7)], XFER: ['TRANSFER|FAIL', Y, (s) => s.get('L:EMB120_ELEC_XFER_FAIL', 'bool') > 0], CBUS: ['CENTRAL|BUS OFF', Y, (s) => busDead(s, 1)], BATT: ['BATT|OFF BUS', Y, (s) => !is(s, 'ELECTRICAL MASTER BATTERY:1') || is(s, 'L:EMB120_ELEC_EMERG')], BUS1: ['BUS 1|OFF', Y, (s) => busDead(s, 2)], BUS2: ['BUS 2|OFF', Y, (s) => busDead(s, 3)], GEN1: ['GEN 1|OFF BUS', Y, (s) => !gen(s, 1)], GEN2: ['GEN 2|OFF BUS', Y, (s) => !gen(s, 2)], DR_ACT: ['FWD|ACTUATOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2 && hydSidePsi(s, 1) < 1000], DR_FWD: ['FWD|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:0', 'percent') > 2], DR_CRG: ['CARGO|DOOR', R, (s) => s.get('INTERACTIVE POINT OPEN:1', 'percent') > 2], DR_SVC: ['SERVICE', R, (s) => is(s, 'L:EMB120_FUEL_HATCH') || is(s, 'L:EMB120_ADAPTER_HATCH')], APU_START: ['START|CONTACTOR', W, (s) => (is(s, 'APU SWITCH') && apuRpm(s) < 50) || failing(s, 'APU_START')], APU_OIL: ['LOW|PRESS', Y, (s) => (apuOn(s) && apuRpm(s) < 50) || s.get('L:EMB120_APU_OIL_FAIL', 'bool') > 0], APU_FUEL: ['LOW|PRESS', Y, (s) => (apuOn(s) && (sw(s, 'APUSOV') > 0 || (s.get('L:EMB120_FUEL_READY', 'bool') > 0 && fuelLinePsi(s, 2) < 9))) || s.get('L:EMB120_APU_FUEL_FAIL', 'bool') > 0], APU_FSOV: ['CLOSED', W, (s) => is(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || sw(s, 'APUSOV') > 0) || is(s, 'L:EMB120_FIRE_TEST')], APU_GEN: ['GEN|OFF BUS', Y, (s) => apuOn(s) && !apuGen(s)], APU_BLD: ['CLOSED', W, (s) => is(s, 'L:EMB120_APU_PNL') && (!apuOn(s) || !apuBleed(s))], APU_DUCT: ['DUCT|LEAK', R, (s) => s.get('L:EMB120_APU_DUCT_LEAK', 'bool') > 0], APU_FIRE: ['FIRE', R, (s) => (is(s, 'APU ON FIRE DETECTED') && !is(s, 'L:EMB120_APU_EXTG')) || is(s, 'L:EMB120_FIRE_TEST')], APU_DET: ['INOP', Y, (s) => s.get('L:EMB120_APU_DET_FAIL', 'bool') > 0 || is(s, 'L:EMB120_FIRE_TEST')], APU_BTL: ['INOP', Y, (s) => sw(s, 'APUSOV') === 2 || is(s, 'L:EMB120_FIRE_TEST')], APU_ABLE: ['ABLE', G, (s) => (apuOn(s) && apuRpm(s) > 95 && !is(s, 'APU ON FIRE DETECTED')) || is(s, 'L:EMB120_FIRE_TEST')], FILT1: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_1', 'bool') > 0], FILT2: ['FILTER', Y, (s) => s.get('L:EMB120_FUEL_FILT_2', 'bool') > 0], FTMP1: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 1) < 50 || failing(s, 'FUEL_COLD', 1)], FTMP2: ['LOW|TEMP', Y, (s) => s.get('AMBIENT TEMPERATURE', 'celsius') < -35 && nh(s, 2) < 50 || failing(s, 'FUEL_COLD', 2)], FPRS1: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 1) < 9 && !PUMPS[0].some((p) => fuelAuto(s, p, 1))], FPRS2: ['LOW|PRESS', Y, (s) => fuelLinePsi(s, 2) < 9 && !PUMPS[1].some((p) => fuelAuto(s, p, 2))], XFEED: ['CROSSFEED|OPEN', W, (s) => sw(s, 'XFEED') > 0], PMP_LF: pump('PMP_LF', 1), PMP_LR: pump('PMP_LR', 1), PMP_RR: pump('PMP_RR', 2), PMP_RF: pump('PMP_RF', 2), AFTHR: ['ARMED', G, (s) => is(s, 'L:EMB120_AFTHR_ARMED')], EEC1: ['MANUAL', W, (s) => !sw(s, 'EEC1') || is(s, 'L:EMB120_EEC_FAULT_1') || is(s, 'L:EMB120_EEC_OFF_1')], EEC2: ['MANUAL', W, (s) => !sw(s, 'EEC2') || is(s, 'L:EMB120_EEC_FAULT_2') || is(s, 'L:EMB120_EEC_OFF_2')], IGN1: ['IGNITION', W, (s) => ign(s, 1)], IGN2: ['IGNITION', W, (s) => ign(s, 2)], RUD_G: ['INOP', Y, (s) => rudInop(s, 1)], RUD_B: ['INOP', Y, (s) => rudInop(s, 2)], RUD_OB: ['OVERBOOST', Y, (s) => s.get('L:EMB120_RUD_OVB', 'bool') > 0], FLP_ASY: ['ASYMMETRY', Y, (s) => Math.abs(s.get('TRAILING EDGE FLAPS LEFT ANGLE', 'degrees') - s.get('TRAILING EDGE FLAPS RIGHT ANGLE', 'degrees')) > 7], FLP_CTL: ['CONTROL|FAULT', Y, (s) => s.get('L:EMB120_FLP_CTL_FAULT', 'bool') > 0 || s.get('L:EMB120_FLP_OVR_ON', 'bool') > 0 || flapBit(s) > 0], FLP_DIS: ['DISAGREE-|MENT', Y, (s) => s.get('L:EMB120_FLP_DISAGREE', 'bool') > 0], BRK_LO: ['OUTBOARD', G, (s) => brk(s, 'LEFT', 'O')], BRK_LI: ['INBOARD', G, (s) => brk(s, 'LEFT', 'I')], BRK_RI: ['INBOARD', G, (s) => brk(s, 'RIGHT', 'I')], BRK_RO: ['OUTBOARD', G, (s) => brk(s, 'RIGHT', 'O')], PARK_LP: ['LOW|PRESS', Y, (s) => is(s, 'L:EMB120_HYD_READY') && s.get('L:EMB120_BRK_ACC_PSI', 'number') < 1500], ASK_O: ['INOP', Y, (s) => !antiskid(s, 'O') && gearLever(s)], ASK_I: ['INOP', Y, (s) => !antiskid(s, 'I') && gearLever(s)], ICE_INOP: ['INOP', Y, (s) => held(s, 'ICETEST', 3) || is(s, 'L:EMB120_ICE_DET_FAIL')] }, tag(hyd(1), (k) => `HY1_${k}`)), tag(hyd(2), (k) => `HY2_${k}`)), { LE0: boot('L STAB|OUTBD'), LE1: boot('L STAB|INBD'), LE2: boot('R STAB|INBD'), LE3: boot('R STAB|OUTBD'), LE4: ['NORMAL', G, (s) => (sw(s, 'LETMR') !== 1 && boots(s))], LE5: boot('VERTICAL|FIN'), LE6: boot('L WING|OUTBD'), LE7: boot('L WING|MIDDLE'), LE8: boot('L WING|INBD'), LE9: boot('R WING|INBD'), LE10: boot('R WING|MIDDLE'), LE11: boot('R WING|OUTBD'), PRP_L: ['LEFT|INOP', Y, (s) => is(s, 'L:EMB120_PROP1_DEICE_FAIL') || is(s, 'L:EMB120_PROP_ICE_OIL_1')], PRP_R: ['RIGHT|INOP', Y, (s) => is(s, 'L:EMB120_PROP2_DEICE_FAIL') || is(s, 'L:EMB120_PROP_ICE_OIL_2')], PRP_N: ['NORMAL', G, (s) => (sw(s, 'PRTMR') !== 1 && ENG.some((i) => is(s, `GENERAL ENG COMBUSTION:${i}`)))], INL_N1: ['NORMAL', G, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) >= 80)], INL_N2: ['NORMAL', G, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) >= 80)], INL_F1: ['INOP', Y, (s) => (sw(s, 'INL1') > 0 && nh(s, 1) < 80 && is(s, 'GENERAL ENG COMBUSTION:1')) || failing(s, 'INLET', 1)], INL_F2: ['INOP', Y, (s) => (sw(s, 'INL2') > 0 && nh(s, 2) < 80 && is(s, 'GENERAL ENG COMBUSTION:2')) || failing(s, 'INLET', 2)], MON: ['INOP', Y, (s) => held(s, 'MON', 4) || (!held(s, 'MON', 7) && failing(s, 'MONITOR'))], TAT: off('TAT'), PIT1: off('PIT1'), PIT2: off('PIT2'), PITX: off('PITX'), SLIP: off('SLIP'), AOA1: off('AOA1'), AOA2: off('AOA2'), WS_ON1: ['ON', G, (s) => sw(s, 'WSH1') > 0], WS_ON2: ['ON', G, (s) => sw(s, 'WSH2') > 0], WS_F1: ['INOP', Y, (s) => held(s, 'WSTL', 3) || s.get('L:EMB120_WSH_FAIL_1', 'bool') > 0], WS_F2: ['INOP', Y, (s) => held(s, 'WSTR', 3) || s.get('L:EMB120_WSH_FAIL_2', 'bool') > 0] }), tag(air$1(1), (k) => `${k}1`)), tag(air$1(2), (k) => `${k}2`)), { XBLD: ['OPEN', W, (s) => sw(s, 'XBLD') > 0] });
     for (const id in DARK) {
         const [t, c, lit] = TABLE[id], out = DARK[id];
         TABLE[id] = [t, c, lit && ((s) => !cb(s, ...out) && lit(s))];
@@ -3388,7 +4471,7 @@
         if (/^(LE\d+|PRP_[LRN]|INL_[NF]\d|TAT|PIT.|SLIP|AOA\d|WS_(ON|F)\d)$/.test(id))
             TABLE[id] = mon(TABLE[id]);
     const RULES = TABLE; // complete: checked by tools/test-overhead.mjs
-    function ign(s, i) { const p = s.get(`TURB ENG IGNITION SWITCH EX1:${i}`, 'enum'); return !cb(s, `D${11 + i}`) && (p === 2 || (p === 1 && is(s, `GENERAL ENG STARTER:${i}`) && nh(s, i) < 50)); }
+    function ign(s, i) { const p = s.get(`TURB ENG IGNITION SWITCH EX1:${i}`, 'enum'); return !cb(s, `D${11 + i}`) && (failing(s, 'IGNITION', i) || p === 2 || (p === 1 && is(s, `GENERAL ENG STARTER:${i}`) && nh(s, i) < 50)); }
 
     const sides = (f) => [...f(1, 'esquerdo', 'left'), ...f(2, 'direito', 'right')];
     const grade = (v, ok, warn) => (v >= ok[0] && v <= ok[1] ? 'ok' : v >= warn[0] && v <= warn[1] ? 'warn' : 'bad');
@@ -3616,6 +4699,7 @@
     const NAV = [
         ['now', 'Agora', 'Now', 'M12 3v9l6 3M12 21a9 9 0 1 1 0-18a9 9 0 0 1 0 18', now], ['flight', 'Voo', 'Flight', 'M4 19L20 5M4 19h5M20 5v5M4 5h4M16 19h4', flight], ['charts', 'Cartas', 'Charts', 'M4 5l5-2l6 2l5-2v16l-5 2l-6-2l-5 2ZM9 3v16M15 5v16', charts],
         ['perf', 'Desemp.', 'Perform.', 'M8 3L4 21M16 3l4 18M12 4v3M12 10v4M12 17v4', perf], ['load', 'Pesos', 'Weights', 'M12 4v16M5 20h14M4 8h16M4 8l-2 6h5ZM20 8l-2 6h5Z', load], ['lists', 'Listas', 'Lists', 'M4 6l2 2l3-4M4 14l2 2l3-4M12 6h8M12 14h8M12 20h8', lists],
+        ['emerg', 'Emerg.', 'Emerg.', 'M12 3L2 20h20ZM12 9v5M12 16v2', emerg],
         ['tables', 'Tabelas', 'Tables', 'M4 4h16v16H4ZM4 9h16M4 14h16M10 4v16', tables], ['ground', 'Solo', 'Ground', 'M3 17h13V7H3ZM16 11h4l2 3v3h-6M7 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4M18 20a2 2 0 1 0 0-4a2 2 0 0 0 0 4', ground], ['sys', 'Sistemas', 'Systems', 'M3 12h4l2-6l4 12l3-9l2 3h3', sys], ['set', 'Ajustes', 'Setup', 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6', setup],
     ];
     const PH = { prep: ['Preparar', 'Prepare'], board: ['Embarcar', 'Board'], out: ['Sair', 'Leave'], fly: ['Voar', 'Fly'], down: ['Descer', 'Descend'], in: ['Chegar', 'Arrive'] };
@@ -3648,7 +4732,7 @@
             this.services = realServices();
             this.last = 0;
             this.errors = 0;
-            this.app = new App(realSim, this.services);
+            this.app = new App(withFailures(realSim), this.services);
             this.view = new View(instrument.querySelector('#EMB120EfbRoot'), () => this.show());
             this.show();
         }

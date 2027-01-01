@@ -8,7 +8,7 @@ Já compilado, é só instalar: feche o simulador, apague a pasta `emb120-brasil
 
 Código-fonte do mod do **EMB-120ER Brasilia** para o Microsoft Flight Simulator 2024: avião próprio, feito do zero, com aviônica Collins EFIS-85, motores PW118 e 20 pinturas: Passaredo (`PT-SLE`) e mais 19.
 
-Versão atual: **0.9.10** (protótipo). Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
+Versão atual do código: **0.9.11** (protótipo). O download acima ainda é o da 0.9.10. Ela passou nas verificações feitas fora do simulador, mas **ainda não foi conferida em voo**.
 
 ### Novidades desde a 0.9.0
 

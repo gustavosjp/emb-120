@@ -2,6 +2,17 @@
 
 **English** | [Português (BR)](CHANGELOG.pt-BR.md)
 
+## 0.9.11 (alpha), January 1, 2027
+
+> **Not checked in flight yet.** It passed the checks we run outside the simulator. No download of its own for now: to use it, compile the source.
+
+- **Tablet, Emergencies page:** 114 lists of what to do, and 95 of them cause the failure in the aircraft, at once or after 1 or 5 minutes. There are no flames or smoke, some failures only move warnings and pointers, and the steps are in English.
+- **Now working:** elevator trim wheels, emergency lights, yoke clocks, ELT and the trim tabs outside.
+- **Cockpit:** 8K sheets in light gray, overhead knobs with the shape of the real ones, and brake tests, LOW PRESS and INOP corrected.
+- **Outside:** rebuilt from the wing back, pilots seen in their seats, and 20 liveries, eight of them new.
+- **Start of the flight:** on the runway the aircraft starts ready, with engines running; at the gate everything is off.
+- **Tablet, Now page:** a finished checklist turns green, and items the aircraft ticks by itself count too.
+
 ## 0.9.10 (alpha), December 30, 2026
 
 > **Not checked in flight yet.** Everything below passed the checks we run outside the simulator. Please pay extra attention to takeoff, climb with one engine out, stall, landing flare and the emergency gear extension, and report problems in [Issues](https://github.com/gustavosjp/emb-120/issues).

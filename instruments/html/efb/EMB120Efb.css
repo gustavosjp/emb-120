@@ -112,6 +112,7 @@
 .efb .task { flex: 1 1 0; display: flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 22px; }
 .efb .task .num { font-family: "B612Mono", monospace; font-size: 24px; color: var(--muted); width: 46px; }
 .efb .task .dim { font-size: 17px; margin-top: 4px; }
+.efb .task.ok { background: var(--okbg); border-color: var(--ok); } .efb .task.ok .num, .efb .task.ok .big, .efb .task.ok .dim { color: var(--ok); }
 .efb .wx { font-family: "B612Mono", monospace; white-space: normal; font-size: 17px; line-height: 1.45; margin-bottom: 12px; }
 
 /* drawings */

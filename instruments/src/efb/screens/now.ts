@@ -3,18 +3,19 @@ import { climbLimit, landingRunway, lbOf, kgOf, takeoffRunway, windOn } from '..
 import { h, VNode } from '../vdom';
 import { btn, card, cardC, row, title, wxLine } from '../ui';
 import { NORMAL } from '../../units/checklists';
+import { measured } from '../measured';
 
 /** Runway needed for the plan, metres: takeoff or landing; undefined outside the tables. */
 export const needed = (a: App, which: 'dep' | 'arr'): number | undefined => {
   const f = a.field(which), b = a.balance();
   return which === 'dep' ? takeoffRunway(kgOf(b.tow), f.pa, f.oat).v : landingRunway(kgOf(b.ldw), f.pa).v;
 };
-type Task = [string, string, () => void];
+type Task = [string, string, () => void, boolean?];   // last: a checklist with every item done
 
 /** What to do in this phase of the flight, each a tap away. */
 export function now(a: App): VNode {
   const { t, n, w } = a, b = a.balance(), l = a.live, o = a.ofp, dep = a.orig?.id ?? '----', arr = a.dest?.id ?? '----', go = (s: Screen) => () => a.go(s);
-  const list = (name: string): Task => { const i = NORMAL.findIndex((c) => c.title === name), c = NORMAL[i], q = c.lines.map((x, k) => [x, k] as const).filter(([x]) => x[1]), d = q.filter(([, k]) => a.ticks[`n${i}:${k}`]).length; return [`Checklist ${name}`, t('{0} de {1} itens', '{0} of {1} items', d, q.length), () => a.openList(name)]; };
+  const list = (name: string): Task => { const i = NORMAL.findIndex((c) => c.title === name), c = NORMAL[i], q = c.lines.map((x, k) => [x, k] as const).filter(([x]) => x[1]), d = q.filter(([, k]) => a.ticks[`n${i}:${k}`] || (a.set.autoTick && measured(a.sim, name, c.lines[k][0], c.lines[k][1] ?? '') === true)).length; return [`Checklist ${name}`, t('{0} de {1} itens', '{0} of {1} items', d, q.length), () => a.openList(name), d === q.length]; };
   const perf = (tab: 'to' | 'des' | 'ld') => () => { a.perfTab = tab; a.go('perf'); }, rw = a.runway('dep'), rl = a.runway('arr'), m = (v: number | undefined): string => (v ? n(Math.round(v / 10) * 10) + ' m' : '---');
   const cl = climbLimit(a.field('dep').pa, a.field('dep').oat), over = cl.v !== undefined && b.tow > lbOf(cl.v);
   const d = a.toDest(), tod = a.tod(), gsx = a.gsxOn();
@@ -53,7 +54,7 @@ export function now(a: App): VNode {
   const f = F[a.phase], end = a.phase === 'prep' || a.phase === 'board' || a.phase === 'out' ? 'dep' : 'arr', r = a.runway(end), ap = end === 'dep' ? a.orig : a.dest, mt = ap ? a.metar[ap.id] : null;
   const x = r && mt && mt.dir !== null ? windOn(r.crs, mt.dir, mt.kt) : null;
   return h('div.page', null, title(f[0], h('span.dim', null, f[1]), a.phase === 'in' && a.still ? btn(t('Começar outro voo', 'Start another flight'), () => { a.ask = { text: t('Apaga o plano, as marcas das checklists e os números deste voo.', 'Clears the plan, the checklist ticks and the figures of this flight.'), yes: t('Começar outro', 'Start another'), go: () => a.newFlight() }; }) : null), h('div.cols', null,
-    h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))),
+    h('div.grow.stack', null, f[2].map((k, i) => h('div.task', { class: k[3] ? 'ok' : undefined, tap: k[2] }, h('span.num', null, String(i + 1)), h('div.grow', null, h('div.big', null, k[0]), h('div.dim', null, k[1])), h('span.accent', null, t('Abrir', 'Open'))))),
     h('div.stack.w400', null, card(t('Números desta fase', 'Figures for now'), null, f[3].map((k) => row(k[0], k[1]))),
       cardC('grow', t('Tempo', 'Weather'), btn(a.wxBusy ? t('Buscando...', 'Fetching...') : t('Importar METAR', 'Import METAR'), () => a.importMetar(['dep', 'arr'])), [a.orig, a.dest].map((q) => (q ? wxLine(a, q.id) : null)), !a.orig && !a.dest ? h('p.dim', null, t('Importe um voo, ou toque no botão e digite o aeroporto.', 'Import a flight, or tap the button and type the airport.')) : null,
         x && r ? h('p.dim', null, x.head >= 0 ? t('Na {0}: {1} kt de proa e {2} kt de través.', 'On {0}: {1} kt headwind and {2} kt across.', r.id, n(Math.abs(x.head)), n(Math.abs(x.cross))) : t('Na {0}: {1} kt de cauda e {2} kt de través.', 'On {0}: {1} kt tailwind and {2} kt across.', r.id, n(Math.abs(x.head)), n(Math.abs(x.cross)))) : null))));
