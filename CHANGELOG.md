@@ -4,14 +4,69 @@
 
 ## 0.9.11 (alpha), January 1, 2027
 
-> **Not checked in flight yet.** It passed the checks we run outside the simulator. No download of its own for now: to use it, compile the source.
+> **Not checked in flight yet.** Everything below passed the checks we run outside the simulator. Please report problems in [Issues](https://github.com/gustavosjp/emb-120/issues).
 
-- **Tablet, Emergencies page:** 114 lists of what to do, and 95 of them cause the failure in the aircraft, at once or after 1 or 5 minutes. There are no flames or smoke, some failures only move warnings and pointers, and the steps are in English.
-- **Now working:** elevator trim wheels, emergency lights, yoke clocks, ELT and the trim tabs outside.
-- **Cockpit:** 8K sheets in light gray, overhead knobs with the shape of the real ones, and brake tests, LOW PRESS and INOP corrected.
-- **Outside:** rebuilt from the wing back, pilots seen in their seats, and 20 liveries, eight of them new.
-- **Start of the flight:** on the runway the aircraft starts ready, with engines running; at the gate everything is off.
-- **Tablet, Now page:** a finished checklist turns green, and items the aircraft ticks by itself count too.
+### Tablet: new Emergencies page
+
+- 114 lists of what to do, in 11 chapters: air and cabin, APU, electrical, engines, propeller and fuel, smoke, flight controls, hydraulics and gear, ice, displays and autopilot, landing and other.
+- 95 of them cause the failure in the aircraft: right now, or after 1 or 5 minutes. Where it applies, you choose the side.
+- You choose whether the list mends the failure or it stays.
+- Steps the aircraft can measure tick by themselves. Steps to do from memory have a red edge.
+- Each list says what it does: a real failure, only warnings and gauges, or only the list.
+- A new flight clears all failures.
+- Limits: no flames or smoke are drawn, and the steps are in English. Titles come in the tablet's six languages.
+
+### Tablet: Now page
+
+- A finished checklist turns green, and items the aircraft ticks by itself count too.
+
+### Start of the flight
+
+- On the runway, the aircraft starts ready to fly, with engines running and switches set.
+- At the gate, it starts cold and dark.
+
+### Now working (before, they were only drawn)
+
+- **Elevator trim wheels** on the pedestal: they turn with the trim and can be moved with the mouse.
+- **Emergency lights:** cabin, exit signs and the lamps outside near the wing, with their own batteries, good for about 17 minutes.
+- **Yoke clocks:** they time the flight, one for each pilot.
+- **ELT:** guard, switch and red light. It does not alert the simulator's ATC.
+- **Trim tabs** on the elevators and ailerons now move outside.
+
+### Brakes
+
+- BRAKES TEST lights now come on only while the button is held and there is pressure in the line, each pair on its own hydraulic system: outboard on green, inboard on blue. A short click holds the button for 10 seconds, so you can test both with the mouse.
+- LOW PRESS now follows the pressure of the emergency brake accumulator.
+- The white ON light shows that the emergency brake has pressure.
+- Anti-skid INOP also comes on when its electrical bus is dead.
+
+### Cockpit
+
+- Main cockpit sheets in 8K: sharper lettering, fine scratches, worn edges and relief on the legends.
+- The whole cockpit in one light gray, overhead and breaker panels included, with a matt black glareshield and nickel toggle switches.
+- DC POWER, pack, wiper, EEC, temperature and panel light knobs with the shape of the real ones.
+- Dark rudder trim knob, greener APU and landing gear panels, and a PEDAL placard you can read.
+- Thank you to **Hudson Frota**, whose textures on GitHub started this new look!
+
+### Outside
+
+- Rebuilt from the wing back: tail, smoother fuselage skin, wing tips, outboard flap and its fairing. A hole at the root of the tailplane is closed.
+- Rudder in two parts, with the rear one turning further than the front one.
+- All 21 static dischargers, plus vortex generators, the stall fences between flap and aileron, and the antennas on the fin.
+- The pilots can now be seen in their seats from outside.
+
+### Liveries: now 20, eight of them new
+
+- Pantanal (PT-MFB)
+- META (PT-FLY)
+- TRIP, squares (PP-PTA)
+- TRIP, brush strokes (PP-PTA)
+- InterBrasil Star, stripes (PP-ISA)
+- Passaredo, PAZ (PP-PSA)
+- Air Minas (PR-UHT)
+- "Silver bullet", polished metal (PR-STZ)
+
+The paintkit was updated for the new tail. If you made your own livery, please check it on the new shape.
 
 ## 0.9.10 (alpha), December 30, 2026
 
